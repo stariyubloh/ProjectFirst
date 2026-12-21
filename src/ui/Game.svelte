@@ -4,6 +4,7 @@
   import FighterProfile from './FighterProfile.svelte';
   import Flag from './Flag.svelte';
   import { styleLabels } from '../data/styles';
+  import { matchupLines, STYLE_BONUS } from '../data/styles';
 
   let { playerCode, onexit }: { playerCode: string; onexit: () => void } = $props();
 
@@ -68,6 +69,11 @@
   <button onclick={fight}>Провести бій обраної бійчині</button>
   <button onclick={nextWeek}>Наступний тиждень</button>
   <button onclick={onexit}>У головне меню</button>
+
+   <details>
+    <summary>Переваги стилів (±{Math.round(STYLE_BONUS * 100)}%)</summary>
+    {#each matchupLines as line}<p>{line}</p>{/each}
+  </details>
 
   {#if fightLog.length}
     <h3>Результат</h3>

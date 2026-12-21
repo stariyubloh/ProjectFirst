@@ -1,4 +1,5 @@
 import type { Fighter, GameState } from './types';
+import { styleLabels, styleModifier, type Style } from '../data/styles';
 
 export type FightResult = {
   winnerId: string;
@@ -12,13 +13,35 @@ export const power = (f: Fighter) =>
   f.stats.stamina * 0.15 + f.stats.toughness * 0.1 -
   f.fatigue * 0.3 + (f.morale - 50) * 0.1;
 
+// Другорядний стиль обираємо лише якщо він строго кращий проти основного стилю суперниці
+function chooseStyle(f: Fighter, opponent: Fighter): Style {
+  const mainMod = styleModifier(f.mainStyle, opponent.mainStyle);
+  const secondMod = styleModifier(f.secondStyle, opponent.mainStyle);
+  return secondMod > mainMod ? f.secondStyle : f.mainStyle;
+}
+
+const pct = (m: number) => `${m > 0 ? '+' : ''}${Math.round(m * 100)}%`;
+
+function styleLine(f: Fighter, style: Style, mod: number): string {
+  const tag = style === f.mainStyle ? '' : ' (другорядний)';
+  return `${f.name}: ${styleLabels[style]}${tag}, вплив стилю ${pct(mod)}`;
+}
+
 export function simulateFight(a: Fighter, b: Fighter): FightResult {
   const log: string[] = [];
+
+  const styleA = chooseStyle(a, b);
+  const styleB = chooseStyle(b, a);
+  const modA = styleModifier(styleA, styleB);
+  const modB = styleModifier(styleB, styleA);
+  log.push(styleLine(a, styleA, modA));
+  log.push(styleLine(b, styleB, modB));
+
   let scoreA = 0, scoreB = 0;
 
   for (let r = 1; r <= 3; r++) {
-    const pa = power(a) + (Math.random() - 0.5) * 30;
-    const pb = power(b) + (Math.random() - 0.5) * 30;
+    const pa = power(a) * (1 + modA) + (Math.random() - 0.5) * 30;
+    const pb = power(b) * (1 + modB) + (Math.random() - 0.5) * 30;
     const roundWinner = pa > pb ? a : b;
     const gap = Math.abs(pa - pb);
 
