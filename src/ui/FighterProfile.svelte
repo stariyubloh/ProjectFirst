@@ -1,0 +1,109 @@
+<script lang="ts">
+  import type { Fighter } from '../core/types';
+  import { styleLabels } from '../data/styles';
+
+  let { fighter, onclose }: { fighter: Fighter; onclose: () => void } = $props();
+
+  const labels: Record<string, string> = {
+    strength: 'Сила', speed: 'Швидкість', technique: 'Техніка',
+    stamina: 'Витривалість', toughness: 'Міцність',
+  };
+
+  let ovr = $derived(
+    Math.round(Object.values(fighter.stats).reduce((a, b) => a + b, 0) / 5)
+  );
+
+  // колір заглушки залежить від id, щоб у кожної дівчини був свій
+  let hue = $derived(
+    [...fighter.id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 0)
+  );
+
+  let imgFailed = $state(false);
+</script>
+
+<svelte:window onkeydown={(e) => e.key === 'Escape' && onclose()} />
+
+<div class="backdrop" onclick={onclose} role="presentation">
+  <div class="card" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+    <div class="top">
+      <div class="photo" style="background: hsl({hue}, 45%, 30%)">
+        {#if !imgFailed}
+          <img
+            src={`/portraits/${fighter.portrait}`}
+            alt={fighter.name}
+            onerror={() => (imgFailed = true)}
+          />
+        {:else}
+          <span>{fighter.name.slice(0, 1)}</span>
+        {/if}
+      </div>
+
+      <div class="info">
+        <h2>{fighter.name}</h2>
+        <p>Файл: <b>{fighter.portrait ?? 'не задано'}</b></p>
+        <p>Вік: <b>{fighter.age}</b> · OVR: <b class="accent">{ovr}</b></p>
+        <p>Країна: <b>{fighter.country}</b></p>
+        <p>Стиль: <b>{styleLabels[fighter.mainStyle]}</b>
+        <span class="second">+ {styleLabels[fighter.secondStyle]}</span></p>
+        <p>Рекорд: <b>{fighter.wins}/{fighter.losses}</b> · Зарплата: <b>${fighter.salary}</b></p>
+      </div>
+    </div>
+
+    <h4>Характеристики</h4>
+    {#each Object.entries(fighter.stats) as [key, value]}
+      <div class="stat">
+        <span class="label">{labels[key]}</span>
+        <div class="bar"><div class="fill" style="width: {value}%"></div></div>
+        <span class="num">{value}</span>
+      </div>
+    {/each}
+
+    <h4>Стан</h4>
+    <div class="stat">
+      <span class="label">Мораль</span>
+      <div class="bar"><div class="fill good" style="width: {fighter.morale}%"></div></div>
+      <span class="num">{fighter.morale}</span>
+    </div>
+    <div class="stat">
+      <span class="label">Втома</span>
+      <div class="bar"><div class="fill bad" style="width: {fighter.fatigue}%"></div></div>
+      <span class="num">{fighter.fatigue}</span>
+    </div>
+
+    <div class="actions">
+      <button onclick={onclose}>Закрити</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7);
+    display: flex; align-items: center; justify-content: center; z-index: 100;
+  }
+  .card {
+    background: #1a1a22; border-top: 4px solid #e8335d; border-radius: 10px;
+    padding: 24px; width: min(560px, 92vw); max-height: 90vh; overflow-y: auto;
+    text-align: left;
+  }
+  .second { opacity: 0.65; }
+  .top { display: flex; gap: 20px; margin-bottom: 12px; }
+  .photo {
+    width: 110px; height: 130px; border-radius: 10px; border: 2px solid #e8335d;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; flex-shrink: 0; font-size: 48px; color: #fff;
+  }
+  .photo img { width: 100%; height: 100%; object-fit: cover; }
+  .info h2 { margin: 0 0 8px; }
+  .info p { margin: 4px 0; }
+  .accent { color: #e8335d; }
+  h4 { margin: 16px 0 8px; opacity: 0.7; text-transform: uppercase; font-size: 12px; }
+  .stat { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+  .label { width: 110px; }
+  .num { width: 30px; text-align: right; }
+  .bar { flex: 1; height: 8px; background: #2c2c38; border-radius: 4px; overflow: hidden; }
+  .fill { height: 100%; background: #e8335d; }
+  .fill.good { background: #3fb950; }
+  .fill.bad { background: #d29922; }
+  .actions { margin-top: 20px; text-align: right; }
+</style>

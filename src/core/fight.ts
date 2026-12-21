@@ -7,7 +7,7 @@ export type FightResult = {
   log: string[];
 };
 
-const power = (f: Fighter) =>
+export const power = (f: Fighter) =>
   f.stats.strength * 0.25 + f.stats.speed * 0.2 + f.stats.technique * 0.3 +
   f.stats.stamina * 0.15 + f.stats.toughness * 0.1 -
   f.fatigue * 0.3 + (f.morale - 50) * 0.1;
@@ -34,7 +34,10 @@ export function simulateFight(a: Fighter, b: Fighter): FightResult {
 
   const winner = scoreA > scoreB ? a : b;
   const loser = winner === a ? b : a;
-  return { winnerId: winner.id, loserId: loser.id, method: `рішення суддів ${Math.max(scoreA, scoreB)}:${Math.min(scoreA, scoreB)}`, log };
+  return {
+    winnerId: winner.id, loserId: loser.id,
+    method: `рішення суддів ${Math.max(scoreA, scoreB)}:${Math.min(scoreA, scoreB)}`, log,
+  };
 }
 
 export function applyResult(state: GameState, res: FightResult) {
