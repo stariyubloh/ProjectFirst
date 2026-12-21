@@ -6,7 +6,7 @@ import { allStyles, type Style } from '../data/styles';
 const rand = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
 
 const TOTAL_FIGHTERS = 100;
-// Скільки файлів p1.jpg ... pN.jpg лежить у public/portraits
+
 const PORTRAIT_COUNT = 48;
 
 const salaryOf = (s: number[]) => Math.round((s.reduce((a, b) => a + b, 0) / s.length) * 10);

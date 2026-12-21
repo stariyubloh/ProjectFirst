@@ -1,6 +1,6 @@
 <script lang="ts">
   import { roster } from '../data/roster';
-  import Flag from './Flag.svelte';
+  import Flag from './flag.svelte';
 
   let { onstart }: { onstart: (code: string) => void } = $props();
   let step = $state<'title' | 'select'>('title');

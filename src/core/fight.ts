@@ -6,7 +6,11 @@ export type FightResult = {
   loserId: string;
   method: string;
   log: string[];
+  styles: [Style, Style];   // стилі, обрані на бій: [a, b]
+  rounds: RoundResult[];    // перебіг по раундах, для вікна бою
 };
+
+export type RoundResult = { winner: 0 | 1; gap: number; ko: boolean };
 
 export const power = (f: Fighter) =>
   f.stats.strength * 0.25 + f.stats.speed * 0.2 + f.stats.technique * 0.3 +
@@ -38,17 +42,20 @@ export function simulateFight(a: Fighter, b: Fighter): FightResult {
   log.push(styleLine(b, styleB, modB));
 
   let scoreA = 0, scoreB = 0;
+  const styles: [Style, Style] = [styleA, styleB];
+  const rounds: RoundResult[] = [];
 
   for (let r = 1; r <= 3; r++) {
     const pa = power(a) * (1 + modA) + (Math.random() - 0.5) * 30;
     const pb = power(b) * (1 + modB) + (Math.random() - 0.5) * 30;
     const roundWinner = pa > pb ? a : b;
     const gap = Math.abs(pa - pb);
+    rounds.push({ winner: pa > pb ? 0 : 1, gap, ko: gap > 28 });
 
     if (gap > 28) {
       const loser = roundWinner === a ? b : a;
       log.push(`Раунд ${r}: ${roundWinner.name} нокаутує ${loser.name}!`);
-      return { winnerId: roundWinner.id, loserId: loser.id, method: `нокаут у раунді ${r}`, log };
+      return { winnerId: roundWinner.id, loserId: loser.id, method: `нокаут у раунді ${r}`, log, styles, rounds };
     }
 
     if (pa > pb) scoreA++; else scoreB++;
@@ -60,6 +67,7 @@ export function simulateFight(a: Fighter, b: Fighter): FightResult {
   return {
     winnerId: winner.id, loserId: loser.id,
     method: `рішення суддів ${Math.max(scoreA, scoreB)}:${Math.min(scoreA, scoreB)}`, log,
+    styles, rounds,
   };
 }
 

@@ -1,0 +1,103 @@
+import type { Fighter } from './types';
+import type { FightResult } from './fight';
+import type { Style } from '../data/styles';
+
+// Один кадр бою. Пари значень завжди у порядку [a, b].
+export type Frame = {
+  round: number;
+  text: string;
+  health: [number, number];
+  stamina: [number, number];
+  dominance: [number, number];
+  energy: number;
+  score: [number, number];
+};
+
+const moves: Record<Style, string[]> = {
+  boxing: ['джеб у голову', 'хук зліва', 'аперкот', 'серія по корпусу'],
+  wrestling: ['прохід у ноги', 'кидок через стегно', 'тейкдаун', 'тиск у партері'],
+  taekwondo: ['удар ногою з розвороту', 'високий кік', 'боковий удар ногою', 'стрибковий удар'],
+  jiujitsu: ['важіль ліктя', 'задушливий прийом', 'перехід у маунт', 'трикутник ногами'],
+  muaitai: ['удар коліном', 'лоу-кік', 'удар ліктем', 'клінч і коліно'],
+  karate: ['гяку-цукі', 'маваші-гері', 'удар ребром долоні', 'швидка контратака'],
+  judo: ['іппон-сеой-наге', 'підсічка', 'утримання на татамі', 'больовий на руку'],
+};
+
+const EXCHANGES = 6; // обмінів ударами в раунді
+
+const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)];
+const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+
+// Кадри лише показують уже вирішений бій: переможниць раундів і нокаут задає simulateFight
+export function buildTimeline(a: Fighter, b: Fighter, result: FightResult): Frame[] {
+  const names = [a.name, b.name];
+  const health: [number, number] = [100, 100];
+  const stamina: [number, number] = [clamp(100 - a.fatigue / 2), clamp(100 - b.fatigue / 2)];
+  const landed: [number, number] = [0, 0];
+  const score: [number, number] = [0, 0];
+  let energy = 30;
+  let round = 1;
+  const frames: Frame[] = [];
+
+  const push = (text: string) => {
+    const total = landed[0] + landed[1];
+    frames.push({
+      round,
+      text,
+      health: [clamp(health[0]), clamp(health[1])],
+      stamina: [clamp(stamina[0]), clamp(stamina[1])],
+      dominance: total
+        ? [clamp((landed[0] / total) * 100), clamp((landed[1] / total) * 100)]
+        : [0, 0],
+      energy: clamp(energy),
+      score: [score[0], score[1]],
+    });
+  };
+
+  push('Бій починається!');
+
+  result.rounds.forEach((r, i) => {
+    round = i + 1;
+    const w = r.winner;
+    const l = w === 0 ? 1 : 0;
+
+    // відпочинок між раундами
+    if (i > 0) {
+      for (const s of [0, 1]) stamina[s] = Math.min(100, stamina[s] + 8);
+    }
+    push(`Раунд ${round}`);
+
+    // переможниця раунду влучає частіше: 4 або 5 разів із 6
+    const hits = r.gap > 14 ? 5 : 4;
+    const order = Array.from({ length: EXCHANGES }, (_, n) => (n < hits ? w : l))
+      .sort(() => Math.random() - 0.5);
+
+    for (const att of order) {
+      const def = att === 0 ? 1 : 0;
+      const fighter = att === 0 ? a : b;
+      const damage = (att === w ? 5 : 3) + Math.random() * 4;
+
+      // без нокауту здоров'я не опускається до нуля
+      health[def] = Math.max(8, health[def] - damage);
+      stamina[att] -= 2 + (100 - fighter.stats.stamina) / 25;
+      stamina[def] -= 1;
+      landed[att] += damage;
+      energy += damage * 0.8 - 2;
+
+      push(`${names[att]}: ${pick(moves[result.styles[att]])}. ${names[def]} пропускає (−${Math.round(damage)}).`);
+    }
+
+    score[w]++;
+    if (r.ko) {
+      health[l] = 0;
+      landed[w] += 25;
+      energy = 100;
+      push(`${names[w]}: ${pick(moves[result.styles[w]])}! ${names[l]} падає. НОКАУТ!`);
+    } else {
+      push(`Гонг. Раунд ${round} за бійчинею ${names[w]}.`);
+    }
+  });
+
+  push(`Переможниця: ${names[result.winnerId === a.id ? 0 : 1]} (${result.method})`);
+  return frames;
+}
