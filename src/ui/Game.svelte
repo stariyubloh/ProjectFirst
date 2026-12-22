@@ -10,6 +10,8 @@
   import { styleLabels } from '../data/styles';
   import { matchupLines, STYLE_BONUS } from '../data/styles';
   import Roster from './Roster.svelte';
+  import { developWeekly } from '../core/growth';
+  import Stars from './Stars.svelte';
 
   let { playerCode, onexit }: { playerCode: string; onexit: () => void } = $props();
 
@@ -69,6 +71,7 @@
   function nextWeek() {
     game.week++;
     for (const f of Object.values(game.fighters)) f.fatigue = Math.max(0, f.fatigue - 10);
+    developWeekly(game);
     fixture = newFixture();
   }
 </script>
@@ -107,7 +110,7 @@
   <h3>Вільні агентки ({agents.length})</h3>
   <table>
     <thead>
-      <tr><th>Ім'я</th><th>Країна</th><th>Вік</th><th>Стиль</th><th>Сила</th><th>Швидк.</th><th>Техніка</th><th>Вит.</th><th>Міцн.</th><th>Зарплата</th></tr>
+      <tr><th>Ім'я</th><th>Країна</th><th>Вік</th><th>Стиль</th><th>Потенціал</th><th>Сила</th><th>Швидк.</th><th>Техніка</th><th>Вит.</th><th>Міцн.</th><th>Зарплата</th></tr>
     </thead>
     <tbody>
       {#each agents as f}
@@ -115,6 +118,7 @@
           <td><button class="link" onclick={() => (profileId = f.id)}>{f.name}</button></td>
           <td>{f.country}</td><td>{f.age}</td>
           <td>{styleLabels[f.mainStyle]} / {styleLabels[f.secondStyle]}</td>
+          <td><Stars value={f.potential} size={14} /></td>
           <td>{f.stats.strength}</td><td>{f.stats.speed}</td><td>{f.stats.technique}</td>
           <td>{f.stats.stamina}</td><td>{f.stats.toughness}</td><td>${f.salary}</td>
         </tr>

@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Fighter } from '../core/types';
   import { styleLabels } from '../data/styles';
+  import Stars from './Stars.svelte';
+  import { ceilingOf } from '../core/rating';
 
   let { fighter, onclose }: { fighter: Fighter; onclose: () => void } = $props();
 
@@ -42,6 +44,7 @@
         <h2>{fighter.name}</h2>
         <p>Файл: <b>{fighter.portrait ?? 'не задано'}</b></p>
         <p>Вік: <b>{fighter.age}</b> · OVR: <b class="accent">{ovr}</b></p>
+        <p>Потенціал: <Stars value={fighter.potential} size={16} /> · стеля <b>{ceilingOf(fighter.potential)}</b></p>
         <p>Країна: <b>{fighter.country}</b></p>
         <p>Стиль: <b>{styleLabels[fighter.mainStyle]}</b>
         <span class="second">+ {styleLabels[fighter.secondStyle]}</span></p>

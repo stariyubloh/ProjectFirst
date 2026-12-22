@@ -4,6 +4,8 @@
   import { roster as rosterData } from '../data/roster';
   import Portrait from './Portrait.svelte';
   import Flag from './Flag.svelte';
+  import Stars from './Stars.svelte';
+  import { ceilingOf } from '../core/rating';
 
   let { fighters, fightingId, onpick }: {
     fighters: Fighter[];
@@ -57,12 +59,14 @@
           <Portrait portrait={f.portrait} name={f.name} width={56} height={64} />
           <div class="title">
             <b>{f.name}</b>
+            <Stars value={f.potential} size={13} />
             {#if f.id === fightingId}<span class="badge">У бою</span>{/if}
           </div>
           <span class="age">Вік: {f.age}</span>
         </div>
         <div class="mini">
           <div><small>OVR</small><b>{ovr(f)}</b></div>
+
           <div><small>Перемоги</small><b>{f.wins}</b></div>
           <div><small>Стиль</small><b>{styleLabels[f.mainStyle]}</b></div>
           <div><small>Мораль</small><b>{f.morale}%</b></div>
@@ -84,6 +88,8 @@
           {selected.country}
         </span>
         <p>Вік {selected.age} · OVR <b class="accent">{ovr(selected)}</b></p>
+        <p>Потенціал: <Stars value={selected.potential} size={18} />
+          · стеля OVR <b class="accent">{ceilingOf(selected.potential)}</b></p>
         <p class="styles">
           <span class="tag main">{styleLabels[selected.mainStyle]}</span>
           <span class="tag second">{styleLabels[selected.secondStyle]}</span>
@@ -115,6 +121,8 @@
 
     <div class="cols">
       <div>
+          <div class="stat"><span>Зараз {ovr(selected)}</span><b>стеля {ceilingOf(selected.potential)}</b></div>
+        {@render bar((ovr(selected) / ceilingOf(selected.potential)) * 100, 'good')}
         <h3>Основні характеристики</h3>
         {#each Object.entries(selected.stats) as [key, value]}
           <div class="stat"><span>{statLabels[key]}</span><b>{value}</b></div>

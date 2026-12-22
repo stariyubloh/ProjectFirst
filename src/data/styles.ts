@@ -14,13 +14,13 @@ export const styleLabels: Record<Style, string> = {
 
 export const allStyles = Object.keys(styleLabels) as Style[];
 
-// Кожен стиль має СПИСОК стилів, які він перемагає (може бути 0, 1, 2 і більше)
+
 export const beats: Record<Style, Style[]> = {
   wrestling: ['jiujitsu', 'judo'],
   jiujitsu:  ['boxing', 'karate'],
   boxing:    ['taekwondo'],
   taekwondo: ['wrestling'],
-  muaitai:   ['boxing', 'taekwondo'],   // сильніший за два
+  muaitai:   ['boxing', 'taekwondo'],   
   karate:    ['wrestling'],
   judo:      ['boxing'],
 };
