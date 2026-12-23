@@ -1,4 +1,5 @@
 import type { Style } from '../data/styles';
+import type { Archetype } from '../data/archtypes';
 export type Potential = 1 | 2 | 3 | 4 | 5;
 
 export type Fighter = {
@@ -16,6 +17,7 @@ export type Fighter = {
   wins: number;
   losses: number;
   salary: number;
+  archetype: Archetype;
 };
 
 export type Club = {
@@ -32,4 +34,16 @@ export type GameState = {
   fighters: Record<string, Fighter>;
   playerClubId: string;
   freeAgents: string[];
+  training: TrainingState;
+};
+
+
+export type StatKey = 'strength' | 'speed' | 'technique' | 'stamina' | 'toughness';
+export type TrainingFocus = 'general' | StatKey | 'rest';
+export type TrainingPlan = { focus: TrainingFocus; intensity: number | null }; // null = як у команди
+export type TrainingReport = { gains: Partial<Record<StatKey, number>>; fatigue: number };
+export type TrainingState = {
+  team: number;                              // командна інтенсивність 1-10
+  plans: Record<string, TrainingPlan>;       // індивідуальні налаштування
+  last: Record<string, TrainingReport>;      // результат минулого тижня
 };

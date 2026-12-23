@@ -6,6 +6,7 @@
   import Flag from './Flag.svelte';
   import Stars from './Stars.svelte';
   import { ceilingOf } from '../core/rating';
+  import { ARCHETYPES } from '../data/archtypes';
 
   let { fighters, fightingId, onpick }: {
     fighters: Fighter[];
@@ -60,6 +61,7 @@
           <div class="title">
             <b>{f.name}</b>
             <Stars value={f.potential} size={13} />
+            <span class="atag">{ARCHETYPES[f.archetype].label}</span>
             {#if f.id === fightingId}<span class="badge">У бою</span>{/if}
           </div>
           <span class="age">Вік: {f.age}</span>
@@ -94,6 +96,9 @@
           <span class="tag main">{styleLabels[selected.mainStyle]}</span>
           <span class="tag second">{styleLabels[selected.secondStyle]}</span>
         </p>
+        <p><span class="atag big" title={ARCHETYPES[selected.archetype].tagline}>
+          {ARCHETYPES[selected.archetype].label}</span>
+          <small class="tagline">{ARCHETYPES[selected.archetype].tagline}</small></p>
         <button class="pick" onclick={() => onpick(selected.id)}
           disabled={selected.id === fightingId}>
           {selected.id === fightingId ? 'Вже обрана для бою' : 'Обрати для бою'}
@@ -119,6 +124,16 @@
       </div>
     </div>
 
+    <div class="cols">
+      <div>
+        <h3>Плюси архетипу</h3>
+        {#each ARCHETYPES[selected.archetype].perks as p}<p class="perk">+ {p}</p>{/each}
+      </div>
+      <div>
+        <h3>Мінуси архетипу</h3>
+        {#each ARCHETYPES[selected.archetype].flaws as p}<p class="flaw">− {p}</p>{/each}
+      </div>
+    </div>
     <div class="cols">
       <div>
           <div class="stat"><span>Зараз {ovr(selected)}</span><b>стеля {ceilingOf(selected.potential)}</b></div>
@@ -214,4 +229,11 @@
   @media (max-width: 900px) {
     .layout, .cols { grid-template-columns: 1fr; }
   }
+
+    .atag { font-size: 11px; background: #2c2c38; border: 1px solid #e8335d; color: #fff;
+    padding: 1px 8px; border-radius: 4px; align-self: flex-start; }
+  .atag.big { font-size: 14px; padding: 3px 12px; }
+  .tagline { opacity: 0.6; margin-left: 8px; }
+  .perk { color: #3fb950; margin: 6px 0; }
+  .flaw { color: #e5534b; margin: 6px 0; }
 </style>

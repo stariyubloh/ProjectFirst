@@ -1,0 +1,72 @@
+import type { GameState, Fighter, StatKey, TrainingFocus, TrainingPlan, TrainingReport } from './types';
+import { ceilingOf } from './rating';
+import { ARCHETYPES, effectsOf } from '../data/archtypes';
+
+export const STAT_KEYS: StatKey[] = ['strength', 'speed', 'technique', 'stamina', 'toughness'];
+const DEFAULT_PLAN: TrainingPlan = { focus: 'general', intensity: null };
+
+// Залежність від інтенсивності 1-10 (їх же використовує інтерфейс для підказок)
+export const gainFactor = (i: number) => (i <= 5 ? 0.3 + (i - 1) * 0.175 : 1 + (i - 5) * 0.2);
+export const focusAccuracy = (i: number) => 0.3 + ((i - 1) * 0.7) / 9;
+export const fatigueGain = (i: number) => (i - 1) * 1.8;
+export const doubleChance = (i: number) => Math.max(0, i - 5) * 0.06;
+
+const clamp = (n: number) => Math.max(0, Math.min(100, n));
+
+function pickStat(f: Fighter, focus: TrainingFocus, accuracy: number): StatKey | null {
+  const open = STAT_KEYS.filter((k) => f.stats[k] < 99);
+  if (open.length === 0) return null;
+  if (focus !== 'general' && focus !== 'rest' && open.includes(focus) && Math.random() < accuracy) {
+    return focus;
+  }
+  const bias = ARCHETYPES[f.archetype].bias;
+  const pool = bias && open.includes(bias) ? [...open, bias, bias] : open;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+// Один тиждень тренувань для всіх бійчинь (замінює і відновлення втоми, і developWeekly)
+export function trainWeekly(state: GameState) {
+  const mine = new Set(state.clubs[state.playerClubId].fighterIds);
+  const last: Record<string, TrainingReport> = {};
+
+  for (const f of Object.values(state.fighters)) {
+    const own = mine.has(f.id);
+    const plan = own ? (state.training.plans[f.id] ?? DEFAULT_PLAN) : DEFAULT_PLAN;
+    const i = own ? (plan.intensity ?? state.training.team) : 5;
+    const before = f.fatigue;
+    const gains: Partial<Record<StatKey, number>> = {};
+
+    if (plan.focus === 'rest') {
+      f.fatigue = clamp(f.fatigue - 22);
+      f.morale = Math.min(100, f.morale + 2);
+    } else {
+      if (f.age <= 30) {
+        const base = f.age <= 22 ? 0.5 : f.age <= 26 ? 0.3 : 0.15;
+        const tired = f.fatigue > 50 ? 1 - (f.fatigue - 50) / 100 : 1;
+        const chance =
+          base * (0.7 + 0.1 * f.potential) * effectsOf(f.archetype).growth * gainFactor(i) * tired;
+
+        if (Math.random() < chance) {
+          const sum = Object.values(f.stats).reduce((a, b) => a + b, 0);
+          let points = Math.min(
+            Math.random() < doubleChance(i) ? 2 : 1,
+            ceilingOf(f.potential) * 5 - sum,   // не вище стелі потенціалу
+          );
+          while (points > 0) {
+            const key = pickStat(f, plan.focus, focusAccuracy(i));
+            if (!key) break;
+            f.stats[key]++;
+            gains[key] = (gains[key] ?? 0) + 1;
+            points--;
+          }
+        }
+      }
+      const load = Math.round(fatigueGain(i) * effectsOf(f.archetype).fatigue);
+      f.fatigue = clamp(f.fatigue - 10 + load);
+    }
+
+    if (own) last[f.id] = { gains, fatigue: f.fatigue - before };
+  }
+
+  state.training.last = last;
+}

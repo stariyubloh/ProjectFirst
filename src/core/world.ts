@@ -4,6 +4,7 @@ import { roster, type RosterRow } from '../data/roster';
 import { allStyles, type Style } from '../data/styles';
 import { minStarsFor, ovrExact } from './rating';
 import type { Potential } from './types';
+import { ARCHETYPES, pickArchetype } from '../data/archtypes';
 
 const rand = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
 
@@ -14,20 +15,22 @@ const PORTRAIT_COUNT = 48;
 const salaryOf = (s: number[]) => Math.round((s.reduce((a, b) => a + b, 0) / s.length) * 10);
 
 function fixedFighter(id: string, country: string, row: RosterRow): Fighter {
-  const [name, age, strength, speed, technique, stamina, toughness, portrait, mainStyle, secondStyle, potential] = row;
+  const [name, age, strength, speed, technique, stamina, toughness, portrait, mainStyle, secondStyle, potential, forced] = row;
   const stats = { strength, speed, technique, stamina, toughness };
+  const pot = Math.max(potential, minStarsFor(ovrExact(stats))) as Potential;
+  const archetype = forced ?? pickArchetype({ name, age, stats, potential: pot });
   return {
     id, name, country,
     portrait: `p${portrait}.jpg`,
     age,
-    mainStyle, secondStyle,
-    // стеля не може бути нижчою за поточний рівень
-    potential: Math.max(potential, minStarsFor(ovrExact(stats))) as Potential,
+    mainStyle, secondStyle, archetype,
+    potential: pot,
     stats,
     morale: 70, fatigue: 0, wins: 0, losses: 0,
-    salary: salaryOf(Object.values(stats)),
+    salary: Math.round(salaryOf(Object.values(stats)) * ARCHETYPES[archetype].fx.salary),
   };
 }
+
 
 
 function randomFighter(id: string, name: string, country: string): Fighter {
@@ -35,20 +38,22 @@ function randomFighter(id: string, name: string, country: string): Fighter {
     strength: rand(30, 80), speed: rand(30, 80), technique: rand(30, 80),
     stamina: rand(30, 80), toughness: rand(30, 80),
   };
+  const age = rand(18, 32);
   const mainStyle: Style = allStyles[rand(0, allStyles.length - 1)];
   const others = allStyles.filter((s) => s !== mainStyle);
   const secondStyle: Style = others[rand(0, others.length - 1)];
   const roll = [1, 2, 2, 3, 3, 3, 4, 4, 5][rand(0, 8)];
   const potential = Math.max(roll, minStarsFor(ovrExact(stats))) as Potential;
+  const archetype = pickArchetype({ name, age, stats, potential });
   return {
     id, name, country,
     portrait: `p${rand(1, PORTRAIT_COUNT)}.jpg`,
-    age: rand(18, 32),
-    mainStyle, secondStyle,
+    age,
+    mainStyle, secondStyle, archetype,
     potential,
     stats,
     morale: 70, fatigue: 0, wins: 0, losses: 0,
-    salary: salaryOf(Object.values(stats)),
+    salary: Math.round(salaryOf(Object.values(stats)) * ARCHETYPES[archetype].fx.salary),
   };
 }
 
@@ -70,6 +75,7 @@ export function createNewGame(playerCode: string): GameState {
     week: 1, clubs: {}, fighters: {},
     playerClubId: `c_${known ? playerCode : roster[0].code}`,
     freeAgents: [],
+    training: { team: 5, plans: {}, last: {} },
   };
 
   const used = new Set<string>();

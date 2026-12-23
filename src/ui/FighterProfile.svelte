@@ -3,6 +3,7 @@
   import { styleLabels } from '../data/styles';
   import Stars from './Stars.svelte';
   import { ceilingOf } from '../core/rating';
+  import { ARCHETYPES } from '../data/archtypes';
 
   let { fighter, onclose }: { fighter: Fighter; onclose: () => void } = $props();
 
@@ -47,7 +48,8 @@
         <p>Потенціал: <Stars value={fighter.potential} size={16} /> · стеля <b>{ceilingOf(fighter.potential)}</b></p>
         <p>Країна: <b>{fighter.country}</b></p>
         <p>Стиль: <b>{styleLabels[fighter.mainStyle]}</b>
-        <span class="second">+ {styleLabels[fighter.secondStyle]}</span></p>
+        <p>Архетип: <b>{ARCHETYPES[fighter.archetype].label}</b></p>
+        <p><span class="second">+ {styleLabels[fighter.secondStyle]}</span></p>
         <p>Рекорд: <b>{fighter.wins}/{fighter.losses}</b> · Зарплата: <b>${fighter.salary}</b></p>
       </div>
     </div>

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { createNewGame } from '../core/world';
-  import type { Fighter } from '../core/types';
+  import type { Fighter,TrainingFocus} from '../core/types';
   import { simulateFight, applyResult, type FightResult } from '../core/fight';
   import { buildTimeline, type Frame } from '../core/timeline';
   import Dashboard, { type Fixture, type MatchRecord } from './Dashboard.svelte';
@@ -12,6 +12,8 @@
   import Roster from './Roster.svelte';
   import { developWeekly } from '../core/growth';
   import Stars from './Stars.svelte';
+  import { trainWeekly } from '../core/training';
+  import Training from './Training.svelte';
 
   let { playerCode, onexit }: { playerCode: string; onexit: () => void } = $props();
 
@@ -22,10 +24,11 @@
   let agents = $derived(game.freeAgents.map((id) => game.fighters[id]));
   let squad = $derived(club.fighterIds.map((id) => game.fighters[id]));
 
-  let tab = $state<'home' | 'squad' | 'agents'>('home');
+  let tab = $state<'home' | 'squad' | 'training' | 'agents'>('home');
   const tabs = [
     { id: 'home', label: 'Головна' },
     { id: 'squad', label: 'Склад' },
+    { id: 'training', label: 'Тренування' },
     { id: 'agents', label: 'Вільні агентки' },
   ] as const;
 
@@ -56,6 +59,18 @@
     match = { a, b, res, codes: [club.code, opp.code], frames: buildTimeline(a, b, res) };
   }
 
+  function setTeamIntensity(value: number) {
+    game.training.team = value;
+  }
+  function setFocus(id: string, focus: TrainingFocus) {
+    const p = game.training.plans[id] ?? { focus: 'general', intensity: null };
+    game.training.plans[id] = { ...p, focus };
+  }
+  function setFighterIntensity(id: string, intensity: number | null) {
+    const p = game.training.plans[id] ?? { focus: 'general', intensity: null };
+    game.training.plans[id] = { ...p, intensity };
+  }
+
   function finishFight() {
     if (!match) return;
     const { a, b, res, codes } = match;
@@ -70,8 +85,7 @@
 
   function nextWeek() {
     game.week++;
-    for (const f of Object.values(game.fighters)) f.fatigue = Math.max(0, f.fatigue - 10);
-    developWeekly(game);
+    trainWeekly(game);   // тренування й відновлення втоми
     fixture = newFixture();
   }
 </script>
@@ -101,11 +115,21 @@
     />
   {:else if tab === 'squad'}
     <Roster fighters={squad} fightingId={selectedId} onpick={(id) => (selectedId = id)} />
-
+  {:else if tab === 'training'}
+    <Training
+      fighters={squad}
+      team={game.training.team}
+      plans={game.training.plans}
+      last={game.training.last}
+      onteam={setTeamIntensity}
+      onfocus={setFocus}
+      onintensity={setFighterIntensity}
+    />
     <details>
       <summary>Переваги стилів (±{Math.round(STYLE_BONUS * 100)}%)</summary>
       {#each matchupLines as line}<p>{line}</p>{/each}
     </details>
+    
   {:else}
   <h3>Вільні агентки ({agents.length})</h3>
   <table>

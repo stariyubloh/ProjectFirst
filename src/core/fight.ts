@@ -1,5 +1,6 @@
 import type { Fighter, GameState } from './types';
 import { styleLabels, styleModifier, type Style } from '../data/styles';
+import { fightBonus, koThreshold, effectsOf } from '../data/archtypes';
 
 export type FightResult = {
   winnerId: string;
@@ -36,31 +37,34 @@ export function simulateFight(a: Fighter, b: Fighter): FightResult {
 
   const styleA = chooseStyle(a, b);
   const styleB = chooseStyle(b, a);
-  const modA = styleModifier(styleA, styleB);
-  const modB = styleModifier(styleB, styleA);
-  log.push(styleLine(a, styleA, modA));
-  log.push(styleLine(b, styleB, modB));
+  const styleModA = styleModifier(styleA, styleB);
+  const styleModB = styleModifier(styleB, styleA);
+  log.push(styleLine(a, styleA, styleModA));
+  log.push(styleLine(b, styleB, styleModB));
+  const modA = fightBonus(a, b, styleModA);
+  const modB = fightBonus(b, a, styleModB);
 
   let scoreA = 0, scoreB = 0;
   const styles: [Style, Style] = [styleA, styleB];
   const rounds: RoundResult[] = [];
 
-  for (let r = 1; r <= 3; r++) {
-    const pa = power(a) * (1 + modA) + (Math.random() - 0.5) * 30;
-    const pb = power(b) * (1 + modB) + (Math.random() - 0.5) * 30;
-    const roundWinner = pa > pb ? a : b;
-    const gap = Math.abs(pa - pb);
-    rounds.push({ winner: pa > pb ? 0 : 1, gap, ko: gap > 28 });
+for (let r = 1; r <= 3; r++) {
+  const pa = power(a) * (1 + modA) + (Math.random() - 0.5) * 30;
+  const pb = power(b) * (1 + modB) + (Math.random() - 0.5) * 30;
+  const roundWinner = pa > pb ? a : b;
+  const roundLoser = roundWinner === a ? b : a;
+  const gap = Math.abs(pa - pb);
+  const ko = gap > koThreshold(roundWinner, roundLoser);
+  rounds.push({ winner: pa > pb ? 0 : 1, gap, ko });
 
-    if (gap > 28) {
-      const loser = roundWinner === a ? b : a;
-      log.push(`Раунд ${r}: ${roundWinner.name} нокаутує ${loser.name}!`);
-      return { winnerId: roundWinner.id, loserId: loser.id, method: `нокаут у раунді ${r}`, log, styles, rounds };
-    }
-
-    if (pa > pb) scoreA++; else scoreB++;
-    log.push(`Раунд ${r}: перемагає ${roundWinner.name}`);
+  if (ko) {
+    log.push(`Раунд ${r}: ${roundWinner.name} нокаутує ${roundLoser.name}!`);
+    return { winnerId: roundWinner.id, loserId: roundLoser.id, method: `нокаут у раунді ${r}`, log, styles, rounds };
   }
+
+  if (pa > pb) scoreA++; else scoreB++;
+  log.push(`Раунд ${r}: перемагає ${roundWinner.name}`);
+}
 
   const winner = scoreA > scoreB ? a : b;
   const loser = winner === a ? b : a;
@@ -74,9 +78,11 @@ export function simulateFight(a: Fighter, b: Fighter): FightResult {
 export function applyResult(state: GameState, res: FightResult) {
   const w = state.fighters[res.winnerId];
   const l = state.fighters[res.loserId];
-  w.wins++; l.losses++;
-  w.fatigue = Math.min(100, w.fatigue + 15);
-  l.fatigue = Math.min(100, l.fatigue + 25);
-  w.morale = Math.min(100, w.morale + 8);
-  l.morale = Math.max(0, l.morale - 10);
+  const fw = effectsOf(w.archetype);
+  const fl = effectsOf(l.archetype);
+  w.fatigue = Math.min(100, w.fatigue + Math.round(15 * fw.fatigue));
+  l.fatigue = Math.min(100, l.fatigue + Math.round(25 * fl.fatigue));
+  w.morale = Math.min(100, w.morale + Math.round(8 * fw.moraleWin));
+  l.morale = Math.max(0, l.morale - Math.round(10 * fl.moraleLoss));
 }
+

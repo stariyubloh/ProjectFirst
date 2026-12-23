@@ -1,5 +1,6 @@
 import type { GameState } from './types';
 import { ceilingOf } from './rating';
+import { ARCHETYPES, effectsOf } from '../data/archtypes';
 
 const KEYS = ['strength', 'speed', 'technique', 'stamina', 'toughness'] as const;
 
@@ -9,7 +10,7 @@ export function developWeekly(state: GameState) {
     if (f.age > 30) continue;
 
     const base = f.age <= 22 ? 0.5 : f.age <= 26 ? 0.3 : 0.15;
-    const chance = base * (0.7 + 0.1 * f.potential);
+    const chance = base * (0.7 + 0.1 * f.potential) * effectsOf(f.archetype).growth;
     if (Math.random() > chance) continue;
 
     const sum = KEYS.reduce((s, k) => s + f.stats[k], 0);
@@ -17,7 +18,9 @@ export function developWeekly(state: GameState) {
 
     const open = KEYS.filter((k) => f.stats[k] < 99);
     if (open.length === 0) continue;
-    const key = open[Math.floor(Math.random() * open.length)];
+      const bias = ARCHETYPES[f.archetype].bias;
+    const pool = bias && open.includes(bias) ? [...open, bias, bias] : open;
+    const key = pool[Math.floor(Math.random() * pool.length)];
     f.stats[key]++;
   }
 }
