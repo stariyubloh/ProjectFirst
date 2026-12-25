@@ -1,0 +1,123 @@
+import type { GameState, Fighter, Club } from './types';
+import { ovrOf } from './rating';
+
+export const MIN_SQUAD = 4;
+export const MAX_SQUAD = 8;
+
+export const signFee = (salary: number) => salary * 8;
+export const severance = (salary: number) => salary * 2;
+
+export type TransferResult = { ok: true; message: string } | { ok: false; reason: string };
+
+export function hireFighter(state: GameState, fighterId: string): TransferResult {
+  const club = state.clubs[state.playerClubId];
+  const f = state.fighters[fighterId];
+  if (!f || !state.freeAgents.includes(fighterId)) {
+    return { ok: false, reason: 'Ця бійчиня вже не є вільною агенткою.' };
+  }
+  if (club.fighterIds.length >= MAX_SQUAD) {
+    return { ok: false, reason: `Склад заповнений (максимум ${MAX_SQUAD}).` };
+  }
+  const fee = signFee(f.salary);
+  if (club.money < fee) {
+    return { ok: false, reason: `Не вистачає грошей: потрібно $${fee}.` };
+  }
+  club.money -= fee;
+  state.freeAgents = state.freeAgents.filter((id) => id !== fighterId);
+  club.fighterIds.push(fighterId);
+  f.fresh = false;
+  return { ok: true, message: `${f.name} підписала контракт. Витрати: $${fee}.` };
+}
+
+export function releaseFighter(state: GameState, fighterId: string): TransferResult {
+  const club = state.clubs[state.playerClubId];
+  const f = state.fighters[fighterId];
+  if (!f || !club.fighterIds.includes(fighterId)) {
+    return { ok: false, reason: 'Цієї бійчині немає у твоєму складі.' };
+  }
+  if (club.fighterIds.length <= MIN_SQUAD) {
+    return { ok: false, reason: `У складі має бути щонайменше ${MIN_SQUAD} бійчини.` };
+  }
+  const cost = severance(f.salary);
+  if (club.money < cost) {
+    return { ok: false, reason: `Не вистачає грошей на компенсацію: $${cost}.` };
+  }
+  club.money -= cost;
+  club.fighterIds = club.fighterIds.filter((id) => id !== fighterId);
+  state.freeAgents.push(fighterId);
+  delete state.training.plans[fighterId];
+  delete state.training.last[fighterId];
+  return { ok: true, message: `${f.name} звільнена. Компенсація: $${cost}.` };
+}
+
+export const AI_MIN = 5;
+export const AI_MAX = 7;
+export const WEEKLY_INCOME = 1500;   // спонсорські для кожного клубу на тиждень
+const AI_ACTION_CHANCE = 0.4;        // шанс, що клуб щось зробить цього тижня
+const AI_RESERVE = 3000;             // скільки грошей ШІ залишає про запас
+
+const value = (f: Fighter) => ovrOf(f) + f.potential * 1.5 - Math.max(0, f.age - 28);
+
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function signTo(state: GameState, club: Club, f: Fighter) {
+  f.fresh = false;
+  club.money -= signFee(f.salary);
+  state.freeAgents = state.freeAgents.filter((id) => id !== f.id);
+  club.fighterIds.push(f.id);
+}
+
+function releaseFrom(state: GameState, club: Club, f: Fighter) {
+  club.money -= severance(f.salary);
+  club.fighterIds = club.fighterIds.filter((id) => id !== f.id);
+  state.freeAgents.push(f.id);
+}
+
+export function weeklyIncome(state: GameState) {
+  for (const club of Object.values(state.clubs)) club.money += WEEKLY_INCOME;
+}
+
+// Один раунд трансферів для всіх ШІ-клубів. Повертає новини для звіту.
+export function aiTransfers(state: GameState): string[] {
+  const news: string[] = [];
+  const clubs = Object.values(state.clubs).filter((c) => c.id !== state.playerClubId);
+
+  for (const club of shuffle(clubs)) {
+    if (state.freeAgents.length === 0) break;
+
+    const short = club.fighterIds.length < AI_MIN;
+    if (!short && Math.random() > AI_ACTION_CHANCE) continue;
+
+    const pool = state.freeAgents.map((id) => state.fighters[id]).sort((a, b) => value(b) - value(a));
+    const squad = club.fighterIds.map((id) => state.fighters[id]);
+    const worst = squad.reduce((w, f) => (value(f) < value(w) ? f : w));
+
+    const reserve = short ? 0 : AI_RESERVE;
+    const target = pool.find((f) => club.money - signFee(f.salary) >= reserve);
+    if (!target) continue;
+
+    const fee = signFee(target.salary);
+
+    if (squad.length < AI_MIN || (squad.length < AI_MAX && value(target) > value(worst) + 2)) {
+      // є місце: просто підписуємо
+      signTo(state, club, target);
+      news.push(`${club.name} підписала ${target.name} (OVR ${ovrOf(target)}, ${target.country}) за $${fee}.`);
+    } else if (
+      value(target) > value(worst) + 5 &&
+      club.money >= severance(worst.salary) + fee + AI_RESERVE
+    ) {
+      // склад повний: міняємо найслабшу на сильнішу
+      releaseFrom(state, club, worst);
+      signTo(state, club, target);
+      news.push(`${club.name} звільнила ${worst.name} і підписала ${target.name} (OVR ${ovrOf(target)}).`);
+    }
+  }
+  return news;
+}

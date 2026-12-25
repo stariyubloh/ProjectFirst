@@ -43,7 +43,6 @@
 
       <div class="info">
         <h2>{fighter.name}</h2>
-        <p>Файл: <b>{fighter.portrait ?? 'не задано'}</b></p>
         <p>Вік: <b>{fighter.age}</b> · OVR: <b class="accent">{ovr}</b></p>
         <p>Потенціал: <Stars value={fighter.potential} size={16} /> · стеля <b>{ceilingOf(fighter.potential)}</b></p>
         <p>Країна: <b>{fighter.country}</b></p>

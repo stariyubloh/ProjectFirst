@@ -2,21 +2,33 @@ import type { GameState, Fighter } from './types';
 import { countries, type Country } from '../data/names';
 import { roster, type RosterRow } from '../data/roster';
 import { allStyles, type Style } from '../data/styles';
-import { minStarsFor, ovrExact } from './rating';
+import { minStarsFor, ovrExact, ceilingOf } from './rating';
 import type { Potential } from './types';
 import { ARCHETYPES, pickArchetype } from '../data/archtypes';
 import { createLeague } from './league';
 
 const rand = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
 
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = rand(0, i);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 const TOTAL_FIGHTERS = 100;
 
-const PORTRAIT_COUNT = 48;
+const FIRST_AGENT_PORTRAIT = 49;
+const LAST_PORTRAIT = 93;
+
+const PORTRAIT_COUNT = 93;
 
 const salaryOf = (s: number[]) => Math.round((s.reduce((a, b) => a + b, 0) / s.length) * 10);
 
 function fixedFighter(id: string, country: string, row: RosterRow): Fighter {
-  const [name, age, strength, speed, technique, stamina, toughness, portrait, mainStyle, secondStyle, potential, forced] = row;
+  const [name, age, strength, speed, technique, stamina, toughness, portrait, mainStyle, potential, forced] = row;
   const stats = { strength, speed, technique, stamina, toughness };
   const pot = Math.max(potential, minStarsFor(ovrExact(stats))) as Potential;
   const archetype = forced ?? pickArchetype({ name, age, stats, potential: pot });
@@ -24,7 +36,7 @@ function fixedFighter(id: string, country: string, row: RosterRow): Fighter {
     id, name, country,
     portrait: `p${portrait}.jpg`,
     age,
-    mainStyle, secondStyle, archetype,
+    mainStyle, archetype,
     potential: pot,
     stats,
     morale: 70, fatigue: 0, wins: 0, losses: 0,
@@ -32,27 +44,40 @@ function fixedFighter(id: string, country: string, row: RosterRow): Fighter {
   };
 }
 
+const POTENTIAL_ODDS: [Potential, number][] = [[1, 50], [2, 20], [3, 15], [4, 10], [5, 5]];
 
+function rollPotential(): Potential {
+  let r = Math.random() * 100;
+  for (const [stars, chance] of POTENTIAL_ODDS) {
+    r -= chance;
+    if (r < 0) return stars;
+  }
+  return 1;
+}
 
-function randomFighter(id: string, name: string, country: string): Fighter {
+function randomFighter(id: string, name: string, country: string, portrait: string): Fighter {
+  const potential = rollPotential();
   const stats = {
     strength: rand(30, 80), speed: rand(30, 80), technique: rand(30, 80),
     stamina: rand(30, 80), toughness: rand(30, 80),
   };
+  // якщо вона вийшла сильнішою за стелю своїх зірок, зменшуємо характеристики
+  const over = Math.ceil(ovrExact(stats) - ceilingOf(potential));
+  if (over > 0) {
+    for (const k of Object.keys(stats) as (keyof typeof stats)[]) {
+      stats[k] = Math.max(25, stats[k] - over);
+    }
+  }
   const age = rand(18, 32);
   const mainStyle: Style = allStyles[rand(0, allStyles.length - 1)];
-  const others = allStyles.filter((s) => s !== mainStyle);
-  const secondStyle: Style = others[rand(0, others.length - 1)];
-  const roll = [1, 2, 2, 3, 3, 3, 4, 4, 5][rand(0, 8)];
-  const potential = Math.max(roll, minStarsFor(ovrExact(stats))) as Potential;
   const archetype = pickArchetype({ name, age, stats, potential });
   return {
-    id, name, country,
-    portrait: `p${rand(1, PORTRAIT_COUNT)}.jpg`,
+    id, name, country, portrait,
     age,
-    mainStyle, secondStyle, archetype,
+    mainStyle, archetype,
     potential,
     stats,
+    fresh: true,
     morale: 70, fatigue: 0, wins: 0, losses: 0,
     salary: Math.round(salaryOf(Object.values(stats)) * ARCHETYPES[archetype].fx.salary),
   };
@@ -76,6 +101,7 @@ export function createNewGame(playerCode: string): GameState {
     week: 1, clubs: {}, fighters: {},
     playerClubId: `c_${known ? playerCode : roster[0].code}`,
     freeAgents: [],
+    nextAgentId: 0,
     training: { team: 5, plans: {}, last: {} },
     league: { season: 1, round: 0, schedule: [], standings: {}, champions: [] },
   };
@@ -97,18 +123,50 @@ export function createNewGame(playerCode: string): GameState {
     state.clubs[club.id] = club;
   }
 
-  state.league = createLeague(Object.keys(state.clubs));   // ← НОВИЙ РЯДОК ТУТ
-  // 2. Випадкові вільні агентки до 100 осіб
+  state.league = createLeague(Object.keys(state.clubs));
+
+  // 2. Випадкові вільні агентки до 100 осіб, портрети лише з нових (49..93)
+  const agentPortraits = shuffle(
+    Array.from({ length: 93 - 49 + 1 }, (_, i) => 49 + i),
+  );
+
   let n = 0;
   while (Object.keys(state.fighters).length < TOTAL_FIGHTERS) {
     const country = countries[n % countries.length];
     const name = pickName(country, used);
     used.add(`${country.code}:${name}`);
-    const f = randomFighter(`fa${n}`, name, country.name);
+    const portrait = `p${agentPortraits[n % agentPortraits.length]}.jpg`;
+    const f = randomFighter(`fa${n}`, name, country.name, portrait);
     state.fighters[f.id] = f;
     state.freeAgents.push(f.id);
     n++;
   }
+  state.nextAgentId = n;
 
   return state;
+}
+
+// Нова вільна агентка (для щотижневого оновлення ринку)
+export function spawnAgent(state: GameState): Fighter {
+  const used = new Set<string>();
+  for (const f of Object.values(state.fighters)) {
+    const c = countries.find((x) => x.name === f.country);
+    if (c) used.add(`${c.code}:${f.name}`);
+  }
+  const country = countries[rand(0, countries.length - 1)];
+  const name = pickName(country, used);
+
+  // портрет: серед нових, бажано ще не зайнятий іншою агенткою
+  const taken = new Set(state.freeAgents.map((id) => state.fighters[id].portrait));
+  const open: number[] = [];
+  for (let p = 49; p <= 93; p++) {
+    if (!taken.has(`p${p}.jpg`)) open.push(p);
+  }
+  const num = open.length ? open[rand(0, open.length - 1)] : rand(49, 93);
+
+  const id = `fa${state.nextAgentId++}`;
+  const f = randomFighter(id, name, country.name, `p${num}.jpg`);
+  state.fighters[id] = f;
+  state.freeAgents.push(id);
+  return f;
 }

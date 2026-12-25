@@ -9,7 +9,6 @@ export type Fighter = {
   portrait: string;
   age: number;
   mainStyle: Style;     
-  secondStyle: Style;   
   potential: Potential;
   stats: { strength: number; speed: number; technique: number; stamina: number; toughness: number };
   morale: number;
@@ -18,6 +17,7 @@ export type Fighter = {
   losses: number;
   salary: number;
   archetype: Archetype;
+  fresh?: boolean; 
 };
 
 export type Club = {
@@ -36,6 +36,7 @@ export type GameState = {
   freeAgents: string[];
   training: TrainingState;
   league: LeagueState;
+  nextAgentId: number;
 };
 
 

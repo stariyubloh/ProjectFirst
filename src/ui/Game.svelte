@@ -17,6 +17,9 @@
   import WeekReport, { type ReportRow } from './WeekReport.svelte';
   import League from './League.svelte';
   import { resolveMatch, recordMatch, playOtherMatches, finishRound, currentMatchOf } from '../core/league';
+  import { hireFighter, releaseFighter, signFee, aiTransfers, weeklyIncome, MIN_SQUAD, MAX_SQUAD } from '../core/transfers';
+  import { ovrOf } from '../core/rating';
+  import { refreshAgents } from '../core/market';
 
   let { playerCode, onexit }: { playerCode: string; onexit: () => void } = $props();
 
@@ -24,7 +27,9 @@
   let game = $state(createNewGame(playerCode));
   let club = $derived(game.clubs[game.playerClubId]);
   let selectedId = $state(game.clubs[game.playerClubId].fighterIds[0]);
-  let agents = $derived(game.freeAgents.map((id) => game.fighters[id]));
+  let agents = $derived(
+    game.freeAgents.map((id) => game.fighters[id]).sort((a, b) => ovrOf(b) - ovrOf(a)),
+  );
   let squad = $derived(club.fighterIds.map((id) => game.fighters[id]));
 
   let tab = $state<'home' | 'squad' | 'training' | 'league' | 'agents'>('home');
@@ -68,6 +73,26 @@
     const res = simulateFight(a, b);
     match = { a, b, res, codes: [club.code, opp.code], frames: buildTimeline(a, b, res) };
   }
+  
+  let notice = $state<{ text: string; ok: boolean } | null>(null);
+  $effect(() => {
+    tab;
+    notice = null;   // повідомлення зникає при зміні вкладки
+  });
+
+  function hire(id: string) {
+    const r = hireFighter(game, id);
+    notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
+  }
+
+  function release(id: string) {
+    const r = releaseFighter(game, id);
+    notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
+    if (r.ok) {
+      if (selectedId === id) selectedId = club.fighterIds[0];
+      if (profileId === id) profileId = null;
+    }
+  }
 
   function setTeamIntensity(value: number) {
     game.training.team = value;
@@ -106,6 +131,9 @@
     playOtherMatches(game, game.playerClubId);
     finishRound(game);
 
+    const news = [...aiTransfers(game), ...refreshAgents(game)];
+    weeklyIncome(game);
+
     game.week++;
     trainWeekly(game);
     fixture = newFixture();
@@ -119,7 +147,7 @@
       }));
       if (gains.length) rows.push({ name: f.name, gains });
     }
-    report = { week: done, rows };
+    report = { week: done, rows, news };
   }
 </script>
 <main>
@@ -127,7 +155,7 @@
     <Flag code={club.code} size={48} />
     <div>
       <h1>{club.name}</h1>
-      <p>Тиждень {game.week} · бійчинь: {squad.length}</p>
+      <p>Тиждень {game.week} · бійчинь: {squad.length}/{MAX_SQUAD} · бюджет ${club.money}</p>
     </div>
     <button class="exit" onclick={onexit}>Вийти</button>
   </div>
@@ -137,6 +165,13 @@
       <button class:active={tab === t.id} onclick={() => (tab = t.id)}>{t.label}</button>
     {/each}
   </nav>
+  
+  {#if notice}
+    <div class="notice" class:bad={!notice.ok}>
+      <span>{notice.text}</span>
+      <button onclick={() => (notice = null)} aria-label="Закрити">×</button>
+    </div>
+  {/if}
 
   {#if tab === 'home'}
     <Dashboard
@@ -146,7 +181,8 @@
       onfight={fight} onnextweek={nextWeek} onprofile={(id) => (profileId = id)}
     />
   {:else if tab === 'squad'}
-    <Roster fighters={squad} fightingId={selectedId} onpick={(id) => (selectedId = id)} />
+        <Roster fighters={squad} fightingId={selectedId}
+      onpick={(id) => (selectedId = id)} onrelease={release} minSquad={MIN_SQUAD} />
   {:else if tab === 'training'}
     <Training
       fighters={squad}
@@ -166,24 +202,34 @@
     <League league={game.league} clubs={game.clubs} playerClubId={game.playerClubId} />
   {:else}
   <h3>Вільні агентки ({agents.length})</h3>
+  <p class="hint">Склад: {squad.length}/{MAX_SQUAD} · бюджет ${club.money}. Найм коштує вісім зарплат.</p>
   <table>
     <thead>
-      <tr><th>Ім'я</th><th>Країна</th><th>Вік</th><th>Стиль</th><th>Потенціал</th><th>Сила</th><th>Швидк.</th><th>Техніка</th><th>Вит.</th><th>Міцн.</th><th>Зарплата</th></tr>
+      <tr><th>Ім'я</th><th>Країна</th><th>Вік</th><th>Стиль</th><th>OVR</th><th>Потенціал</th><th>Сила</th><th>Швидк.</th><th>Техніка</th><th>Вит.</th><th>Міцн.</th><th>Зарплата</th><th></th></tr>
     </thead>
     <tbody>
-      {#each agents as f}
+      {#each agents as f (f.id)}
+        {@const fee = signFee(f.salary)}
+        {@const full = squad.length >= MAX_SQUAD}
+        {@const poor = club.money < fee}
         <tr>
           <td><button class="link" onclick={() => (profileId = f.id)}>{f.name}</button></td>
           <td>{f.country}</td><td>{f.age}</td>
-          <td>{styleLabels[f.mainStyle]} / {styleLabels[f.secondStyle]}</td>
+          <td>{styleLabels[f.mainStyle]}</td>
+          <td>{ovrOf(f)}</td>
           <td><Stars value={f.potential} size={14} /></td>
           <td>{f.stats.strength}</td><td>{f.stats.speed}</td><td>{f.stats.technique}</td>
           <td>{f.stats.stamina}</td><td>{f.stats.toughness}</td><td>${f.salary}</td>
+          <td>
+            <button class="hire" disabled={full || poor} onclick={() => hire(f.id)}
+              title={full ? 'Склад заповнений' : poor ? 'Не вистачає грошей' : ''}>
+              Найняти · ${fee}
+            </button>
+          </td>
         </tr>
       {/each}
     </tbody>
   </table>
-
   {/if}
 
   {#if match}
@@ -199,7 +245,7 @@
   {/if}
 
   {#if report}
-    <WeekReport week={report.week} rows={report.rows} onclose={() => (report = null)} />
+    <WeekReport week={report.week} rows={report.rows} news={report.news} onclose={() => (report = null)} />
   {/if}
 </main>
 
@@ -222,4 +268,17 @@
     background: none; border: none; padding: 0; cursor: pointer;
     color: #e8335d; font: inherit; text-decoration: underline;
   }
+  .notice {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    margin: 12px 0; padding: 10px 14px; border-left: 3px solid #3fb950;
+    background: #14201a; border-radius: 6px;
+  }
+  .notice.bad { border-left-color: #e5534b; background: #241416; }
+  .notice button { background: none; border: none; color: inherit; font-size: 18px; cursor: pointer; }
+  .hint { opacity: 0.7; margin: 0 0 8px; }
+  .hire {
+    background: #e8335d; color: #fff; border: none; border-radius: 6px;
+    padding: 6px 12px; cursor: pointer; white-space: nowrap;
+  }
+  .hire:disabled { background: #2c2c38; opacity: 0.6; cursor: default; }
 </style>

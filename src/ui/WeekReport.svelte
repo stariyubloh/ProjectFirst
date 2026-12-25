@@ -8,9 +8,10 @@
 </script>
 
 <script lang="ts">
-  let { week, rows, onclose }: {
+  let { week, rows, news = [], onclose }: {
     week: number;
     rows: ReportRow[];
+    news?: string[];
     onclose: () => void;
   } = $props();
 
@@ -55,6 +56,12 @@
         </ul>
         <p class="total">Усього покращень: <b>{total}</b></p>
       {/if}
+        {#if news.length}
+        <h3 class="market">📰 Ринок трансферів</h3>
+        <ul>
+          {#each news as n}<li class="news">{n}</li>{/each}
+        </ul>
+      {/if}
     </div>
 
     <div class="foot">
@@ -97,4 +104,6 @@
     padding: 12px 38px; font-weight: bold; letter-spacing: 0.1em; cursor: pointer;
   }
   .close:hover { background: #ff4a75; }
+  .market { margin-top: 18px; }
+  .news { font-size: 14px; opacity: 0.9; }
 </style>

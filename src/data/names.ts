@@ -7,7 +7,7 @@ export type Country = {
 export const countries: Country[] = [
   {
     name: 'Україна', code: 'ua',
-    names: ['Аня', 'Софія', 'Катя', 'Олександра', 'Юля', 'Настя', 'Вероніка', 'Яна'],
+    names: ['Anya', 'Sofia', 'Katya', 'Oleksandra', 'Yulia', 'Nastya', 'Veronica', 'Yana'],
   },
   {
     name: 'Італія', code: 'it',

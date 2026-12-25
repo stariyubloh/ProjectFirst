@@ -7,15 +7,24 @@
   import Stars from './Stars.svelte';
   import { ceilingOf } from '../core/rating';
   import { ARCHETYPES } from '../data/archtypes';
+  import { severance } from '../core/transfers';
 
-  let { fighters, fightingId, onpick }: {
+  let { fighters, fightingId, onpick, onrelease, minSquad }: {
     fighters: Fighter[];
     fightingId: string;
     onpick: (id: string) => void;
+    onrelease: (id: string) => void;
+    minSquad: number;
   } = $props();
 
   let selectedId = $state<string | null>(null);
   let selected = $derived(fighters.find((f) => f.id === selectedId) ?? fighters[0]);
+
+  let confirmId = $state<string | null>(null);
+  $effect(() => {
+    selected?.id;
+    confirmId = null;
+  });
 
   const statLabels: Record<string, string> = {
     strength: 'Сила', speed: 'Швидкість', technique: 'Техніка',
@@ -26,17 +35,12 @@
     Math.round(Object.values(f.stats).reduce((a, b) => a + b, 0) / 5);
   const clamp = (n: number) => Math.max(1, Math.min(99, n));
 
-  // Відображення «наскільки їй підходить стиль» (на бій не впливає)
   function affinity(f: Fighter, s: Style): number {
     const o = ovr(f);
-    if (s === f.mainStyle) return clamp(o + 8);
-    if (s === f.secondStyle) return clamp(o - 2);
-    return clamp(o - 18);
+    return s === f.mainStyle ? clamp(o + 8) : clamp(o - 18);
   }
   function role(f: Fighter, s: Style): string {
-    if (s === f.mainStyle) return 'ОСНОВНИЙ';
-    if (s === f.secondStyle) return 'ДРУГОРЯДНИЙ';
-    return 'НЕ ПІДХОДИТЬ';
+    return s === f.mainStyle ? 'ОСНОВНИЙ' : 'НЕ ПІДХОДИТЬ';
   }
 
   const countryCode = (f: Fighter) =>
@@ -94,7 +98,6 @@
           · стеля OVR <b class="accent">{ceilingOf(selected.potential)}</b></p>
         <p class="styles">
           <span class="tag main">{styleLabels[selected.mainStyle]}</span>
-          <span class="tag second">{styleLabels[selected.secondStyle]}</span>
         </p>
         <p><span class="atag big" title={ARCHETYPES[selected.archetype].tagline}>
           {ARCHETYPES[selected.archetype].label}</span>
@@ -103,6 +106,17 @@
           disabled={selected.id === fightingId}>
           {selected.id === fightingId ? 'Вже обрана для бою' : 'Обрати для бою'}
         </button>
+          <div class="release">
+          {#if confirmId === selected.id}
+            <span>Звільнити {selected.name}? Компенсація ${severance(selected.salary)}.</span>
+            <button class="danger" onclick={() => { onrelease(selected.id); confirmId = null; }}>Так, звільнити</button>
+            <button class="cancel" onclick={() => (confirmId = null)}>Скасувати</button>
+          {:else}
+            <button class="outline" disabled={fighters.length <= minSquad}
+              title={fighters.length <= minSquad ? `Мінімум ${minSquad} бійчини у складі` : ''}
+              onclick={() => (confirmId = selected.id)}>Звільнити</button>
+          {/if}
+        </div>
       </div>
     </div>
 
@@ -236,4 +250,10 @@
   .tagline { opacity: 0.6; margin-left: 8px; }
   .perk { color: #3fb950; margin: 6px 0; }
   .flaw { color: #e5534b; margin: 6px 0; }
+  .release { margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+  .release button { border-radius: 6px; padding: 7px 14px; cursor: pointer; font: inherit; }
+  .outline { background: none; color: #e5534b; border: 1px solid #e5534b; }
+  .outline:disabled { opacity: 0.4; cursor: default; }
+  .danger { background: #e5534b; color: #fff; border: none; }
+  .cancel { background: #2c2c38; color: inherit; border: none; }
 </style>

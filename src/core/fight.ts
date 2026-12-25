@@ -18,25 +18,18 @@ export const power = (f: Fighter) =>
   f.stats.stamina * 0.15 + f.stats.toughness * 0.1 -
   f.fatigue * 0.3 + (f.morale - 50) * 0.1;
 
-// Другорядний стиль обираємо лише якщо він строго кращий проти основного стилю суперниці
-function chooseStyle(f: Fighter, opponent: Fighter): Style {
-  const mainMod = styleModifier(f.mainStyle, opponent.mainStyle);
-  const secondMod = styleModifier(f.secondStyle, opponent.mainStyle);
-  return secondMod > mainMod ? f.secondStyle : f.mainStyle;
-}
 
 const pct = (m: number) => `${m > 0 ? '+' : ''}${Math.round(m * 100)}%`;
 
 function styleLine(f: Fighter, style: Style, mod: number): string {
-  const tag = style === f.mainStyle ? '' : ' (другорядний)';
-  return `${f.name}: ${styleLabels[style]}${tag}, вплив стилю ${pct(mod)}`;
+  return `${f.name}: ${styleLabels[style]}, вплив стилю ${pct(mod)}`;
 }
 
 export function simulateFight(a: Fighter, b: Fighter): FightResult {
   const log: string[] = [];
 
-  const styleA = chooseStyle(a, b);
-  const styleB = chooseStyle(b, a);
+  const styleA = a.mainStyle;
+  const styleB = b.mainStyle;
   const styleModA = styleModifier(styleA, styleB);
   const styleModB = styleModifier(styleB, styleA);
   log.push(styleLine(a, styleA, styleModA));
