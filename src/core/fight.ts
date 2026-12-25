@@ -78,6 +78,10 @@ for (let r = 1; r <= 3; r++) {
 export function applyResult(state: GameState, res: FightResult) {
   const w = state.fighters[res.winnerId];
   const l = state.fighters[res.loserId];
+
+  w.wins++;
+  l.losses++;
+
   const fw = effectsOf(w.archetype);
   const fl = effectsOf(l.archetype);
   w.fatigue = Math.min(100, w.fatigue + Math.round(15 * fw.fatigue));
