@@ -5,6 +5,7 @@ import { allStyles, type Style } from '../data/styles';
 import { minStarsFor, ovrExact } from './rating';
 import type { Potential } from './types';
 import { ARCHETYPES, pickArchetype } from '../data/archtypes';
+import { createLeague } from './league';
 
 const rand = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
 
@@ -76,6 +77,7 @@ export function createNewGame(playerCode: string): GameState {
     playerClubId: `c_${known ? playerCode : roster[0].code}`,
     freeAgents: [],
     training: { team: 5, plans: {}, last: {} },
+    league: { season: 1, round: 0, schedule: [], standings: {}, champions: [] },
   };
 
   const used = new Set<string>();
@@ -95,6 +97,7 @@ export function createNewGame(playerCode: string): GameState {
     state.clubs[club.id] = club;
   }
 
+  state.league = createLeague(Object.keys(state.clubs));   // ← НОВИЙ РЯДОК ТУТ
   // 2. Випадкові вільні агентки до 100 осіб
   let n = 0;
   while (Object.keys(state.fighters).length < TOTAL_FIGHTERS) {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { createNewGame } from '../core/world';
-  import type { Fighter,TrainingFocus} from '../core/types';
+  import type { Fighter, TrainingFocus, StatKey } from '../core/types';
   import { simulateFight, applyResult, type FightResult } from '../core/fight';
   import { buildTimeline, type Frame } from '../core/timeline';
   import Dashboard, { type Fixture, type MatchRecord } from './Dashboard.svelte';
@@ -14,6 +14,9 @@
   import Stars from './Stars.svelte';
   import { trainWeekly } from '../core/training';
   import Training from './Training.svelte';
+  import WeekReport, { type ReportRow } from './WeekReport.svelte';
+  import League from './League.svelte';
+  import { resolveMatch, recordMatch, playOtherMatches, finishRound, currentMatchOf } from '../core/league';
 
   let { playerCode, onexit }: { playerCode: string; onexit: () => void } = $props();
 
@@ -24,23 +27,30 @@
   let agents = $derived(game.freeAgents.map((id) => game.fighters[id]));
   let squad = $derived(club.fighterIds.map((id) => game.fighters[id]));
 
-  let tab = $state<'home' | 'squad' | 'training' | 'agents'>('home');
+  let tab = $state<'home' | 'squad' | 'training' | 'league' | 'agents'>('home');
   const tabs = [
     { id: 'home', label: 'Головна' },
     { id: 'squad', label: 'Склад' },
     { id: 'training', label: 'Тренування' },
+    { id: 'league', label: 'Ліга' },
     { id: 'agents', label: 'Вільні агентки' },
   ] as const;
 
-  // суперницю тижня обираємо заздалегідь, щоб показати її на головній
   function newFixture(): Fixture {
-    const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
-    const opp = pick(Object.values(game.clubs).filter((c) => c.id !== game.playerClubId));
-    return { oppClubId: opp.id, oppId: pick(opp.fighterIds), home: Math.random() < 0.5, played: false };
+    const m = currentMatchOf(game, game.playerClubId)!;
+    const oppClubId = m.home === game.playerClubId ? m.away : m.home;
+    const opp = game.clubs[oppClubId];
+    return {
+      oppClubId,
+      oppId: opp.fighterIds[Math.floor(Math.random() * opp.fighterIds.length)],
+      home: m.home === game.playerClubId,
+      played: false,
+    };
   }
   let fixture = $state(newFixture());
   let history = $state<MatchRecord[]>([]);
 
+  let report = $state.raw<{ week: number; rows: ReportRow[] } | null>(null);
   let profileId = $state<string | null>(null);
   let profile = $derived(profileId ? game.fighters[profileId] : null);
 
@@ -75,6 +85,9 @@
     if (!match) return;
     const { a, b, res, codes } = match;
     applyResult(game, res);
+    const winnerClub = res.winnerId === a.id ? game.playerClubId : fixture.oppClubId;
+    const loserClub = winnerClub === game.playerClubId ? fixture.oppClubId : game.playerClubId;
+    recordMatch(game, winnerClub, loserClub, res);
     history.unshift({
       week: game.week, me: a.name, opp: b.name, oppCode: codes[1],
       won: res.winnerId === a.id, method: res.method, log: res.log,
@@ -84,12 +97,31 @@
   }
 
   function nextWeek() {
+    const done = game.week;
+
+    // якщо свій бій не проведено, він іде автоматично з обраною бійчинею
+    if (!fixture.played) {
+      resolveMatch(game, game.playerClubId, selectedId, fixture.oppClubId, fixture.oppId);
+    }
+    playOtherMatches(game, game.playerClubId);
+    finishRound(game);
+
     game.week++;
-    trainWeekly(game);   // тренування й відновлення втоми
+    trainWeekly(game);
     fixture = newFixture();
+
+    const rows: ReportRow[] = [];
+    for (const f of squad) {
+      const gains = Object.entries(game.training.last[f.id]?.gains ?? {}).map(([key, delta]) => ({
+        key: key as StatKey,
+        delta: delta as number,
+        value: f.stats[key as StatKey],
+      }));
+      if (gains.length) rows.push({ name: f.name, gains });
+    }
+    report = { week: done, rows };
   }
 </script>
-
 <main>
   <div class="header">
     <Flag code={club.code} size={48} />
@@ -129,7 +161,9 @@
       <summary>Переваги стилів (±{Math.round(STYLE_BONUS * 100)}%)</summary>
       {#each matchupLines as line}<p>{line}</p>{/each}
     </details>
-    
+
+    {:else if tab === 'league'}
+    <League league={game.league} clubs={game.clubs} playerClubId={game.playerClubId} />
   {:else}
   <h3>Вільні агентки ({agents.length})</h3>
   <table>
@@ -162,6 +196,10 @@
 
   {#if profile}
     <FighterProfile fighter={profile} onclose={() => (profileId = null)} />
+  {/if}
+
+  {#if report}
+    <WeekReport week={report.week} rows={report.rows} onclose={() => (report = null)} />
   {/if}
 </main>
 

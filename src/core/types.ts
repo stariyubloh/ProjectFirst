@@ -35,6 +35,7 @@ export type GameState = {
   playerClubId: string;
   freeAgents: string[];
   training: TrainingState;
+  league: LeagueState;
 };
 
 
@@ -46,4 +47,18 @@ export type TrainingState = {
   team: number;                              // командна інтенсивність 1-10
   plans: Record<string, TrainingPlan>;       // індивідуальні налаштування
   last: Record<string, TrainingReport>;      // результат минулого тижня
+};
+
+
+export type Standing = {
+  played: number; wins: number; losses: number;
+  roundsWon: number; roundsLost: number; points: number;
+};
+export type LeagueMatch = { home: string; away: string };
+export type LeagueState = {
+  season: number;
+  round: number;                                   // поточний тур, з 0
+  schedule: LeagueMatch[][];
+  standings: Record<string, Standing>;
+  champions: { season: number; clubId: string }[]; // переможці минулих сезонів
 };

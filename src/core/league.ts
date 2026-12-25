@@ -1,0 +1,116 @@
+import type { GameState, LeagueMatch, LeagueState, Standing } from './types';
+import { simulateFight, applyResult, power, type FightResult } from './fight';
+
+export const POINTS_PER_WIN = 3;
+
+const emptyStanding = (): Standing => ({
+  played: 0, wins: 0, losses: 0, roundsWon: 0, roundsLost: 0, points: 0,
+});
+
+const freshStandings = (ids: string[]) =>
+  Object.fromEntries(ids.map((id) => [id, emptyStanding()])) as Record<string, Standing>;
+
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Кожен клуб грає з кожним по одному разу (потрібна парна кількість клубів)
+export function makeSchedule(clubIds: string[]): LeagueMatch[][] {
+  const ids = [...clubIds];
+  const n = ids.length;
+  const rounds: LeagueMatch[][] = [];
+  for (let r = 0; r < n - 1; r++) {
+    const round: LeagueMatch[] = [];
+    for (let i = 0; i < n / 2; i++) {
+      const a = ids[i];
+      const b = ids[n - 1 - i];
+      round.push(r % 2 === 0 ? { home: a, away: b } : { home: b, away: a });
+    }
+    rounds.push(round);
+    ids.splice(1, 0, ids.pop()!);
+  }
+  return rounds;
+}
+
+export function createLeague(clubIds: string[]): LeagueState {
+  return {
+    season: 1, round: 0,
+    schedule: makeSchedule(shuffle(clubIds)),
+    standings: freshStandings(clubIds),
+    champions: [],
+  };
+}
+
+// Матч клубу в поточному турі
+export function currentMatchOf(state: GameState, clubId: string): LeagueMatch | null {
+  const round = state.league.schedule[state.league.round] ?? [];
+  return round.find((m) => m.home === clubId || m.away === clubId) ?? null;
+}
+
+// Рахунок за раундами береться з тексту результату: «рішення суддів 2:1», нокаут = 3:0
+function roundsOf(res: FightResult): [number, number] {
+  const m = /(\d+):(\d+)/.exec(res.method);
+  return m ? [Number(m[1]), Number(m[2])] : [3, 0];
+}
+
+export function recordMatch(state: GameState, winnerClub: string, loserClub: string, res: FightResult) {
+  const [w, l] = roundsOf(res);
+  const W = state.league.standings[winnerClub];
+  const L = state.league.standings[loserClub];
+  W.played++; W.wins++; W.points += POINTS_PER_WIN; W.roundsWon += w; W.roundsLost += l;
+  L.played++; L.losses++; L.roundsWon += l; L.roundsLost += w;
+}
+
+// Провести бій, застосувати наслідки для бійчинь і записати в таблицю
+export function resolveMatch(
+  state: GameState, clubA: string, fighterA: string, clubB: string, fighterB: string,
+): FightResult {
+  const res = simulateFight(state.fighters[fighterA], state.fighters[fighterB]);
+  applyResult(state, res);
+  const aWon = res.winnerId === fighterA;
+  recordMatch(state, aWon ? clubA : clubB, aWon ? clubB : clubA, res);
+  return res;
+}
+
+function bestFighter(state: GameState, clubId: string): string {
+  const ids = state.clubs[clubId].fighterIds;
+  return ids.reduce((best, id) =>
+    power(state.fighters[id]) > power(state.fighters[best]) ? id : best, ids[0]);
+}
+
+// Усі матчі поточного туру, крім матчу гравця
+export function playOtherMatches(state: GameState, playerClubId: string) {
+  for (const m of state.league.schedule[state.league.round] ?? []) {
+    if (m.home === playerClubId || m.away === playerClubId) continue;
+    resolveMatch(state, m.home, bestFighter(state, m.home), m.away, bestFighter(state, m.away));
+  }
+}
+
+export type TableRow = Standing & { clubId: string; diff: number };
+
+export function tableOf(league: LeagueState): TableRow[] {
+  return Object.entries(league.standings)
+    .map(([clubId, s]) => ({ ...s, clubId, diff: s.roundsWon - s.roundsLost }))
+    .sort((a, b) =>
+      b.points - a.points || b.diff - a.diff || b.roundsWon - a.roundsWon ||
+      a.clubId.localeCompare(b.clubId));
+}
+
+// Перейти до наступного туру; після останнього починається новий сезон
+export function finishRound(state: GameState) {
+  const lg = state.league;
+  lg.round++;
+  if (lg.round >= lg.schedule.length) {
+    lg.champions.push({ season: lg.season, clubId: tableOf(lg)[0].clubId });
+    lg.season++;
+    lg.round = 0;
+    const ids = Object.keys(state.clubs);
+    lg.standings = freshStandings(ids);
+    lg.schedule = makeSchedule(shuffle(ids));
+  }
+}
