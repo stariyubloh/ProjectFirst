@@ -1,5 +1,6 @@
 import type { GameState, LeagueMatch, LeagueState, Standing } from './types';
 import { simulateFight, applyResult, power, type FightResult } from './fight';
+import { kindBetween } from './relations';
 
 export const POINTS_PER_WIN = 3;
 
@@ -70,8 +71,9 @@ export function recordMatch(state: GameState, winnerClub: string, loserClub: str
 export function resolveMatch(
   state: GameState, clubA: string, fighterA: string, clubB: string, fighterB: string,
 ): FightResult {
-  const res = simulateFight(state.fighters[fighterA], state.fighters[fighterB]);
-  applyResult(state, res);
+  const res = simulateFight(
+    state.fighters[fighterA], state.fighters[fighterB], kindBetween(state, fighterA, fighterB),
+  );
   const aWon = res.winnerId === fighterA;
   recordMatch(state, aWon ? clubA : clubB, aWon ? clubB : clubA, res);
   return res;

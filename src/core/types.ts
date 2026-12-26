@@ -37,6 +37,8 @@ export type GameState = {
   training: TrainingState;
   league: LeagueState;
   nextAgentId: number;
+  relations: Record<string, Relation>;
+  relNews: string[];
 };
 
 
@@ -62,4 +64,16 @@ export type LeagueState = {
   schedule: LeagueMatch[][];
   standings: Record<string, Standing>;
   champions: { season: number; clubId: string }[]; // переможці минулих сезонів
+};
+
+export type RelationKind =
+  | 'acquaintances' | 'friends' | 'bestFriends' | 'lovers'
+  | 'rivals' | 'friendlyRivals' | 'enemies' | 'dislike';
+
+export type Relation = {
+  bond: number;       // дружба, −100…100
+  rivalry: number;    // суперництво, 0…100
+  romance: number;    // романтика, 0…100
+  kind: RelationKind | null;
+  notes: string[];    // останні події пари
 };

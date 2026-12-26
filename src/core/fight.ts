@@ -1,6 +1,8 @@
-import type { Fighter, GameState } from './types';
+import type { Fighter, GameState, RelationKind } from './types';
+import { recordFight, koShift } from './relations';
 import { styleLabels, styleModifier, type Style } from '../data/styles';
 import { fightBonus, koThreshold, effectsOf } from '../data/archtypes';
+
 
 export type FightResult = {
   winnerId: string;
@@ -25,7 +27,7 @@ function styleLine(f: Fighter, style: Style, mod: number): string {
   return `${f.name}: ${styleLabels[style]}, вплив стилю ${pct(mod)}`;
 }
 
-export function simulateFight(a: Fighter, b: Fighter): FightResult {
+export function simulateFight(a: Fighter, b: Fighter, kind: RelationKind | null = null): FightResult {
   const log: string[] = [];
 
   const styleA = a.mainStyle;
@@ -50,7 +52,7 @@ for (let r = 1; r <= 3; r++) {
   const ko = gap > koThreshold(roundWinner, roundLoser);
   rounds.push({ winner: pa > pb ? 0 : 1, gap, ko });
 
-  if (ko) {
+  if (gap > koThreshold(roundWinner, roundLoser, 28 + koShift(kind))) { 
     log.push(`Раунд ${r}: ${roundWinner.name} нокаутує ${roundLoser.name}!`);
     return { winnerId: roundWinner.id, loserId: roundLoser.id, method: `нокаут у раунді ${r}`, log, styles, rounds };
   }
@@ -82,4 +84,5 @@ export function applyResult(state: GameState, res: FightResult) {
   l.fatigue = Math.min(100, l.fatigue + Math.round(25 * fl.fatigue));
   w.morale = Math.min(100, w.morale + Math.round(8 * fw.moraleWin));
   l.morale = Math.max(0, l.morale - Math.round(10 * fl.moraleLoss));
+  recordFight(state, res);
 }

@@ -8,13 +8,16 @@
   import { ceilingOf } from '../core/rating';
   import { ARCHETYPES } from '../data/archtypes';
   import { severance } from '../core/transfers';
+  import { KIND_INFO } from '../data/relationKinds';
+  import type { RelationLine } from '../core/relations';
 
-  let { fighters, fightingId, onpick, onrelease, minSquad }: {
+  let { fighters, fightingId, onpick, onrelease, minSquad, relationsFor }: {
     fighters: Fighter[];
     fightingId: string;
     onpick: (id: string) => void;
     onrelease: (id: string) => void;
     minSquad: number;
+    relationsFor: (id: string) => RelationLine[];
   } = $props();
 
   let selectedId = $state<string | null>(null);
@@ -171,6 +174,17 @@
           </div>
         {/each}
       </div>
+          <h3>Відносини</h3>
+    {#each relationsFor(selected.id).slice(0, 6) as rl (rl.otherId)}
+      <div class="relrow">
+        <span>{rl.name}</span>
+        <span class="reltag" style="color: {KIND_INFO[rl.kind].color}; border-color: {KIND_INFO[rl.kind].color}">
+          {KIND_INFO[rl.kind].icon} {KIND_INFO[rl.kind].label}
+        </span>
+      </div>
+    {:else}
+      <p class="muted">Особливих стосунків поки немає.</p>
+    {/each}
     </div>
   </div>
 </div>
@@ -256,4 +270,7 @@
   .outline:disabled { opacity: 0.4; cursor: default; }
   .danger { background: #e5534b; color: #fff; border: none; }
   .cancel { background: #2c2c38; color: inherit; border: none; }
+  .relrow { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #2c2c38; }
+  .reltag { border: 1px solid; border-radius: 20px; padding: 2px 12px; font-size: 13px; }
+  .muted { opacity: 0.6; }
 </style>

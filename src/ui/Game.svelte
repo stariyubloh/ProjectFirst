@@ -20,6 +20,9 @@
   import { hireFighter, releaseFighter, signFee, aiTransfers, weeklyIncome, MIN_SQUAD, MAX_SQUAD } from '../core/transfers';
   import { ovrOf } from '../core/rating';
   import { refreshAgents } from '../core/market';
+  import Relationships from './Relationships.svelte';
+  import { weeklyRelations, kindBetween, relationsOf } from '../core/relations';
+  import { KIND_INFO } from '../data/relationKinds';
 
   let { playerCode, onexit }: { playerCode: string; onexit: () => void } = $props();
 
@@ -32,11 +35,12 @@
   );
   let squad = $derived(club.fighterIds.map((id) => game.fighters[id]));
 
-  let tab = $state<'home' | 'squad' | 'training' | 'league' | 'agents'>('home');
+  let tab = $state<'home' | 'squad' | 'training' | 'relations' | 'league' | 'agents'>('home');
   const tabs = [
     { id: 'home', label: 'Головна' },
     { id: 'squad', label: 'Склад' },
     { id: 'training', label: 'Тренування' },
+    { id: 'relations', label: 'Відносини' },
     { id: 'league', label: 'Ліга' },
     { id: 'agents', label: 'Вільні агентки' },
   ] as const;
@@ -55,7 +59,8 @@
   let fixture = $state(newFixture());
   let history = $state<MatchRecord[]>([]);
 
-  let report = $state.raw<{ week: number; rows: ReportRow[] } | null>(null);
+  let report = $state.raw<{ week: number; rows: ReportRow[]; news: string[]; social: string[] } | null>(null);
+  let matchKind = $derived(kindBetween(game, selectedId, fixture.oppId));
   let profileId = $state<string | null>(null);
   let profile = $derived(profileId ? game.fighters[profileId] : null);
 
@@ -70,7 +75,7 @@
     const opp = game.clubs[fixture.oppClubId];
     const a = game.fighters[selectedId];
     const b = game.fighters[fixture.oppId];
-    const res = simulateFight(a, b);
+    const res = simulateFight(a, b, kindBetween(game, a.id, b.id));
     match = { a, b, res, codes: [club.code, opp.code], frames: buildTimeline(a, b, res) };
   }
   
@@ -121,17 +126,18 @@
     match = null;
   }
 
-  function nextWeek() {
+    function nextWeek() {
     const done = game.week;
 
-    // якщо свій бій не проведено, він іде автоматично з обраною бійчинею
     if (!fixture.played) {
       resolveMatch(game, game.playerClubId, selectedId, fixture.oppClubId, fixture.oppId);
     }
     playOtherMatches(game, game.playerClubId);
     finishRound(game);
 
+    weeklyRelations(game);
     const news = [...aiTransfers(game), ...refreshAgents(game)];
+    const social = game.relNews.splice(0);
     weeklyIncome(game);
 
     game.week++;
@@ -147,8 +153,9 @@
       }));
       if (gains.length) rows.push({ name: f.name, gains });
     }
-    report = { week: done, rows, news };
+    report = { week: done, rows, news, social };
   }
+  
 </script>
 <main>
   <div class="header">
@@ -174,6 +181,12 @@
   {/if}
 
   {#if tab === 'home'}
+      {#if matchKind && matchKind !== 'acquaintances'}
+      <div class="relbanner" style="border-color: {KIND_INFO[matchKind].color}">
+        <b>{KIND_INFO[matchKind].icon} {game.fighters[selectedId].name} і {game.fighters[fixture.oppId].name}: {KIND_INFO[matchKind].label}</b>
+        <span>{KIND_INFO[matchKind].fight}</span>
+      </div>
+    {/if}
     <Dashboard
       {club} week={game.week} fighters={squad}
       opponentClub={game.clubs[fixture.oppClubId]} opponent={game.fighters[fixture.oppId]}
@@ -181,8 +194,9 @@
       onfight={fight} onnextweek={nextWeek} onprofile={(id) => (profileId = id)}
     />
   {:else if tab === 'squad'}
-        <Roster fighters={squad} fightingId={selectedId}
-      onpick={(id) => (selectedId = id)} onrelease={release} minSquad={MIN_SQUAD} />
+    <Roster fighters={squad} fightingId={selectedId}
+      onpick={(id) => (selectedId = id)} onrelease={release} minSquad={MIN_SQUAD}
+      relationsFor={(id) => relationsOf(game, id)} />
   {:else if tab === 'training'}
     <Training
       fighters={squad}
@@ -197,7 +211,13 @@
       <summary>Переваги стилів (±{Math.round(STYLE_BONUS * 100)}%)</summary>
       {#each matchupLines as line}<p>{line}</p>{/each}
     </details>
-
+  {:else if tab === 'relations'}
+    <Relationships
+      fighters={game.fighters}
+      clubs={game.clubs}
+      relations={game.relations}
+      myClubId={game.playerClubId}
+    />
     {:else if tab === 'league'}
     <League league={game.league} clubs={game.clubs} playerClubId={game.playerClubId} />
   {:else}
@@ -245,7 +265,7 @@
   {/if}
 
   {#if report}
-    <WeekReport week={report.week} rows={report.rows} news={report.news} onclose={() => (report = null)} />
+    <WeekReport week={report.week} rows={report.rows} news={report.news} social={report.social} onclose={() => (report = null)} />
   {/if}
 </main>
 
@@ -281,4 +301,10 @@
     padding: 6px 12px; cursor: pointer; white-space: nowrap;
   }
   .hire:disabled { background: #2c2c38; opacity: 0.6; cursor: default; }
+    .relbanner {
+    display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center;
+    margin: 12px 0; padding: 10px 14px; background: #14141b;
+    border-left: 3px solid; border-radius: 6px;
+  }
+  .relbanner span { opacity: 0.75; font-size: 14px; }
 </style>

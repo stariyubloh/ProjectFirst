@@ -6,6 +6,7 @@ import { minStarsFor, ovrExact, ceilingOf } from './rating';
 import type { Potential } from './types';
 import { ARCHETYPES, pickArchetype } from '../data/archtypes';
 import { createLeague } from './league';
+import { seedRelations } from './relations';
 
 const rand = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
 
@@ -21,9 +22,9 @@ function shuffle<T>(arr: T[]): T[] {
 const TOTAL_FIGHTERS = 100;
 
 const FIRST_AGENT_PORTRAIT = 49;
-const LAST_PORTRAIT = 93;
+const LAST_PORTRAIT = 107;
 
-const PORTRAIT_COUNT = 93;
+const PORTRAIT_COUNT = 107;
 
 const salaryOf = (s: number[]) => Math.round((s.reduce((a, b) => a + b, 0) / s.length) * 10);
 
@@ -103,6 +104,8 @@ export function createNewGame(playerCode: string): GameState {
     freeAgents: [],
     nextAgentId: 0,
     training: { team: 5, plans: {}, last: {} },
+    relations: {},
+    relNews: [],
     league: { season: 1, round: 0, schedule: [], standings: {}, champions: [] },
   };
 
@@ -124,10 +127,11 @@ export function createNewGame(playerCode: string): GameState {
   }
 
   state.league = createLeague(Object.keys(state.clubs));
+  seedRelations(state); 
 
   // 2. Випадкові вільні агентки до 100 осіб, портрети лише з нових (49..93)
   const agentPortraits = shuffle(
-    Array.from({ length: 93 - 49 + 1 }, (_, i) => 49 + i),
+    Array.from({ length: 100 - 49 + 1 }, (_, i) => 49 + i),
   );
 
   let n = 0;
