@@ -1,0 +1,264 @@
+<script lang="ts">
+  import type { Fighter, GameState } from '../core/types';
+  import type { TransferRecord } from '../core/transferLog';
+  import { offersOf, historyOf } from '../core/transferLog';
+  import { askingPrice, clubOf, poachBlockReason } from '../core/transferMarket';
+  import { ovrOf } from '../core/rating';
+  import { styleLabels } from '../data/styles';
+  import Flag from './flag.svelte';
+  import Portrait from './Portrait.svelte';
+  import Stars from './Stars.svelte';
+
+  let { game, minSquad, onpoach, onaccept, onreject, onprofile }: {
+    game: GameState;
+    minSquad: number;
+    onpoach: (fighterId: string) => void;
+    onaccept: (offerId: number) => void;
+    onreject: (offerId: number) => void;
+    onprofile: (fighterId: string) => void;
+  } = $props();
+
+  let section = $state<'offers' | 'poach' | 'history'>('offers');
+
+  let me = $derived(game.clubs[game.playerClubId]);
+  let offers = $derived(offersOf(game));
+
+  // ---------- переманювання ----------
+  let clubFilter = $state('all');
+  let sortBy = $state<'ovr' | 'potential' | 'age' | 'price'>('ovr');
+
+  type Row = { f: Fighter; clubId: string; price: number; block: string | null };
+  let rows = $derived.by<Row[]>(() => {
+    const list: Row[] = [];
+    for (const c of Object.values(game.clubs)) {
+      if (c.id === game.playerClubId) continue;
+      if (clubFilter !== 'all' && clubFilter !== c.id) continue;
+      for (const id of c.fighterIds) {
+        const f = game.fighters[id];
+        list.push({ f, clubId: c.id, price: askingPrice(game, f), block: poachBlockReason(game, id) });
+      }
+    }
+    const key = (r: Row) =>
+      sortBy === 'ovr' ? ovrOf(r.f) : sortBy === 'potential' ? r.f.potential
+      : sortBy === 'age' ? -r.f.age : r.price;
+    return list.sort((a, b) => key(b) - key(a) || a.f.name.localeCompare(b.f.name, 'uk'));
+  });
+
+  // ---------- історія ----------
+  let kindFilter = $state<'all' | 'poach' | 'free'>('all');
+  let limit = $state(40);
+  let history = $derived(
+    historyOf(game).filter((r) =>
+      kindFilter === 'all' ? true : kindFilter === 'poach' ? r.kind === 'poach' : r.kind !== 'poach'),
+  );
+
+  const clubName = (id: string | null, fallback: string) => (id ? game.clubs[id].name : fallback);
+  const mineRec = (r: TransferRecord) => r.fromClubId === game.playerClubId || r.toClubId === game.playerClubId;
+  const kindLabel = { poach: 'Трансфер', signing: 'Підписання', release: 'Звільнення' } as const;
+</script>
+
+<h2>Трансфери</h2>
+<p class="sub">
+  Бюджет: <b>${me.money}</b> · Склад: <b>{me.fighterIds.length}</b>.
+  Переманюй бійчинь з інших клубів, а ШІ-клуби можуть пропонувати гроші за твоїх.
+</p>
+
+<div class="tabs">
+  <button class={{ active: section === 'offers' }} onclick={() => (section = 'offers')}>
+    Пропозиції {#if offers.length}<span class="badge">{offers.length}</span>{/if}
+  </button>
+  <button class={{ active: section === 'poach' }} onclick={() => (section = 'poach')}>Переманити</button>
+  <button class={{ active: section === 'history' }} onclick={() => (section = 'history')}>
+    Історія (2 сезони)
+  </button>
+</div>
+
+{#if section === 'offers'}
+  {#if offers.length === 0}
+    <p class="empty">Поки що пропозицій немає. Клуби придивляються до сильніших бійчинь, і пропозиції приходитимуть сюди щотижня.</p>
+  {:else}
+    {#each offers as o (o.id)}
+      {@const f = game.fighters[o.fighterId]}
+      {@const buyer = game.clubs[o.fromClubId]}
+      {@const left = Math.max(0, o.expiresWeek - game.week)}
+      {@const market = askingPrice(game, f)}
+      {@const tooSmall = me.fighterIds.length <= minSquad}
+      <div class="card offer">
+        <button class="who" onclick={() => onprofile(f.id)}>
+          <Portrait portrait={f.portrait} name={f.name} width={56} height={64} />
+          <span class="fname">
+            <b>{f.name}</b>
+            <small>Вік {f.age} · {styleLabels[f.mainStyle]} · OVR {ovrOf(f)}</small>
+            <Stars value={f.potential} size={13} />
+          </span>
+        </button>
+        <div class="deal">
+          <span><Flag code={buyer.code} size={18} /> <b>{buyer.name}</b> пропонує</span>
+          <b class="fee">${o.fee}</b>
+          <small>ринкова ціна ${market} · діє ще {left} {left === 1 ? 'тиждень' : 'тижні'}</small>
+        </div>
+        <div class="btns">
+          <button class="yes" disabled={tooSmall} onclick={() => onaccept(o.id)}
+            title={tooSmall ? `У складі має лишитись щонайменше ${minSquad}` : ''}>Прийняти</button>
+          <button class="no" onclick={() => onreject(o.id)}>Відхилити</button>
+        </div>
+      </div>
+    {/each}
+  {/if}
+
+{:else if section === 'poach'}
+  <div class="filters">
+    <label>Клуб
+      <select bind:value={clubFilter}>
+        <option value="all">Усі клуби</option>
+        {#each Object.values(game.clubs).filter((c) => c.id !== game.playerClubId) as c}
+          <option value={c.id}>{c.name}</option>
+        {/each}
+      </select>
+    </label>
+    <label>Сортувати
+      <select bind:value={sortBy}>
+        <option value="ovr">за OVR</option>
+        <option value="potential">за потенціалом</option>
+        <option value="age">за віком (молодші)</option>
+        <option value="price">за ціною</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="wrap">
+    <table>
+      <thead>
+        <tr><th class="l">Бійчиня</th><th class="l">Клуб</th><th>Вік</th><th>Стиль</th><th>OVR</th><th>Потенціал</th><th>Ціна</th><th></th></tr>
+      </thead>
+      <tbody>
+        {#each rows as r (r.f.id)}
+          {@const c = game.clubs[r.clubId]}
+          <tr>
+            <td class="l">
+              <button class="link person" onclick={() => onprofile(r.f.id)}>
+                <Portrait portrait={r.f.portrait} name={r.f.name} width={34} height={40} />{r.f.name}
+              </button>
+            </td>
+            <td class="l"><span class="clubcell"><Flag code={c.code} size={18} /> {c.name}</span></td>
+            <td>{r.f.age}</td>
+            <td>{styleLabels[r.f.mainStyle]}</td>
+            <td><b>{ovrOf(r.f)}</b></td>
+            <td><Stars value={r.f.potential} size={13} /></td>
+            <td>${r.price}</td>
+            <td>
+              <button class="buy" disabled={r.block !== null} title={r.block ?? ''}
+                onclick={() => onpoach(r.f.id)}>Переманити</button>
+            </td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
+  <p class="legend">Клуб просить більше за свою найкращу (+50%) і другу за силою (+25%) бійчиню. Гроші йдуть клубу-продавцю.</p>
+
+{:else}
+  <div class="chips">
+    <button class={{ active: kindFilter === 'all' }} onclick={() => { kindFilter = 'all'; limit = 40; }}>Усі</button>
+    <button class={{ active: kindFilter === 'poach' }} onclick={() => { kindFilter = 'poach'; limit = 40; }}>Між клубами</button>
+    <button class={{ active: kindFilter === 'free' }} onclick={() => { kindFilter = 'free'; limit = 40; }}>Вільні агентки</button>
+  </div>
+
+  {#if history.length === 0}
+    <p class="empty">Трансферів ще не було.</p>
+  {:else}
+    <div class="list">
+      {#each history.slice(0, limit) as r (r.id)}
+        <div class={{ rec: true, mine: mineRec(r) }}>
+          <span class="when">С{r.season} · Т{r.week}</span>
+          <span class={`kind ${r.kind}`}>{kindLabel[r.kind]}</span>
+          <button class="link" onclick={() => onprofile(r.fighterId)}>{r.fighterName}</button>
+          <span class="route">
+            {clubName(r.fromClubId, 'Вільна агентка')} → {clubName(r.toClubId, 'Звільнена')}
+          </span>
+          <span class="amount">${r.fee}</span>
+        </div>
+      {/each}
+    </div>
+    {#if history.length > limit}
+      <button class="more" onclick={() => (limit += 40)}>Показати ще ({history.length - limit})</button>
+    {/if}
+  {/if}
+{/if}
+
+<style>
+  h2 { margin: 0; color: #fff; }
+  .sub { opacity: 0.7; margin: 4px 0 14px; }
+  .empty { opacity: 0.65; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  .tabs, .chips { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tabs button, .chips button {
+    background: #1a1a22; border: 1px solid #2c2c38; border-radius: 6px; padding: 8px 14px;
+  }
+  .tabs button.active, .chips button.active { border-color: #e8335d; color: #e8335d; }
+  .badge {
+    background: #e8335d; color: #fff; border-radius: 10px; padding: 0 7px;
+    font-size: 12px; font-weight: 700; margin-left: 4px;
+  }
+
+  .card {
+    background: #14141b; border: 1px solid #2c2c38; border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 10px;
+  }
+  .offer { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; border-left: 4px solid #f2c230; }
+  .who { display: flex; align-items: center; gap: 12px; background: none; border: none; text-align: left; padding: 0; min-width: 240px; }
+  .fname { display: flex; flex-direction: column; gap: 2px; }
+  small { opacity: 0.6; font-size: 12px; }
+  .deal { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 200px; }
+  .deal span { display: inline-flex; align-items: center; gap: 6px; }
+  .fee { font-size: 24px; color: #3fb950; }
+  .btns { display: flex; gap: 8px; }
+  .yes, .no, .buy {
+    border: none; border-radius: 6px; padding: 8px 16px; font-weight: 700; color: #fff;
+  }
+  .yes { background: #1f9d55; }
+  .no { background: #2c2c38; }
+  .buy { background: #e8335d; padding: 6px 12px; white-space: nowrap; }
+  .yes:disabled, .buy:disabled { background: #2c2c38; opacity: 0.55; cursor: default; }
+
+  .filters { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filters label { display: flex; align-items: center; gap: 8px; opacity: 0.85; }
+  select {
+    font: inherit; background: #1f1f28; color: inherit;
+    border: 1px solid #363644; border-radius: 6px; padding: 6px;
+  }
+  .wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.6;
+    padding: 10px 8px; border-bottom: 1px solid #2c2c38; text-align: center; white-space: nowrap;
+  }
+  td { padding: 8px; text-align: center; border-bottom: 1px solid #1e1e28; }
+  .l { text-align: left; }
+  .link { background: none; border: none; padding: 0; color: #e8335d; text-decoration: underline; }
+  .person { display: inline-flex; align-items: center; gap: 10px; }
+  .clubcell { display: inline-flex; align-items: center; gap: 8px; }
+  .legend { margin: 12px 0 0; font-size: 12px; opacity: 0.55; }
+
+  .list { display: flex; flex-direction: column; gap: 6px; }
+  .rec {
+    display: grid; grid-template-columns: 90px 110px minmax(100px, 1fr) minmax(180px, 2fr) 80px;
+    align-items: center; gap: 10px; padding: 8px 12px;
+    background: #14141b; border: 1px solid #22222c; border-radius: 8px; text-align: left;
+  }
+  .rec.mine { border-color: #e8335d; background: #1c141a; }
+  .when { opacity: 0.6; font-size: 13px; }
+  .kind { font-size: 12px; font-weight: 700; text-transform: uppercase; }
+  .kind.poach { color: #f2c230; }
+  .kind.signing { color: #3fb950; }
+  .kind.release { color: #e5534b; }
+  .route { opacity: 0.85; }
+  .amount { text-align: right; font-weight: 700; }
+  .more { margin-top: 12px; background: #1a1a22; border: 1px solid #2c2c38; border-radius: 6px; padding: 8px 14px; }
+
+  @media (max-width: 720px) {
+    .rec { grid-template-columns: 1fr 1fr; }
+    .amount { text-align: left; }
+  }
+</style>

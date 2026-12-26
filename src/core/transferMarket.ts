@@ -1,0 +1,201 @@
+import type { GameState, Fighter, Club } from './types';
+import { ovrOf } from './rating';
+import { MIN_SQUAD, MAX_SQUAD, AI_MIN, type TransferResult } from './transfers';
+import { transferState, logTransfer } from './transferLog';
+
+export const OFFER_LIFETIME = 2;     // скільки тижнів діє пропозиція
+const MAX_PENDING_OFFERS = 3;        // не більше стількох пропозицій одночасно
+const BOT_POACH_CHANCE = 0.15;       // шанс, що ШІ-клуб спробує когось купити цього тижня
+const BOT_RESERVE = 3000;            // скільки грошей ШІ залишає про запас
+const COOLDOWN = 4;                  // тижнів, протягом яких щойно куплену не чіпають знову
+
+const value = (f: Fighter) => ovrOf(f) + f.potential * 1.5 - Math.max(0, f.age - 28);
+const round100 = (n: number) => Math.round(n / 100) * 100;
+
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+export function clubOf(state: GameState, fighterId: string): Club | undefined {
+  return Object.values(state.clubs).find((c) => c.fighterIds.includes(fighterId));
+}
+
+// Базова вартість: залежить від зарплати, потенціалу та віку
+export function baseFee(f: Fighter): number {
+  const age = f.age <= 22 ? 1.2 : f.age >= 31 ? 0.6 : 1;
+  return round100(f.salary * (12 + 3 * f.potential) * age);
+}
+
+// Ціна, за яку клуб погодиться її віддати: зірок клуб цінує дорожче
+export function askingPrice(state: GameState, f: Fighter): number {
+  const club = clubOf(state, f.id);
+  let mult = 1;
+  if (club) {
+    const rank = club.fighterIds
+      .map((id) => state.fighters[id])
+      .sort((a, b) => value(b) - value(a))
+      .findIndex((x) => x.id === f.id);
+    mult = rank === 0 ? 1.5 : rank === 1 ? 1.25 : 1;
+  }
+  return round100(baseFee(f) * mult);
+}
+
+function recentlyMoved(state: GameState, fighterId: string): boolean {
+  return (state.transfers?.history ?? []).some(
+    (r) => r.kind === 'poach' && r.fighterId === fighterId && state.week - r.week <= COOLDOWN,
+  );
+}
+
+// Сам перехід: гроші, склади, історія, скасування інших пропозицій на неї
+function move(state: GameState, f: Fighter, from: Club, to: Club, fee: number) {
+  to.money -= fee;
+  from.money += fee;
+  from.fighterIds = from.fighterIds.filter((id) => id !== f.id);
+  to.fighterIds.push(f.id);
+  f.fresh = false;
+  if (from.id === state.playerClubId) {
+    delete state.training.plans[f.id];
+    delete state.training.last[f.id];
+  }
+  const t = transferState(state);
+  t.offers = t.offers.filter((o) => o.fighterId !== f.id);
+  logTransfer(state, {
+    kind: 'poach', fighterId: f.id, fighterName: f.name,
+    fromClubId: from.id, toClubId: to.id, fee,
+  });
+}
+
+// Чому гравець зараз не може переманити цю бійчиню (null = може)
+export function poachBlockReason(state: GameState, fighterId: string): string | null {
+  const me = state.clubs[state.playerClubId];
+  const f = state.fighters[fighterId];
+  const seller = f ? clubOf(state, fighterId) : undefined;
+  if (!f || !seller) return 'Ця бійчиня не грає в жодному клубі.';
+  if (seller.id === me.id) return 'Вона вже в твоєму клубі.';
+  if (me.fighterIds.length >= MAX_SQUAD) return `Склад заповнений (максимум ${MAX_SQUAD}).`;
+  if (seller.fighterIds.length <= AI_MIN) {
+    return `${seller.name} не продає: у них має лишитись щонайменше ${AI_MIN} бійчинь.`;
+  }
+  if (recentlyMoved(state, fighterId)) {
+    return `${f.name} нещодавно змінила клуб, зачекай кілька тижнів.`;
+  }
+  const price = askingPrice(state, f);
+  if (me.money < price) return `Не вистачає грошей: потрібно $${price}.`;
+  return null;
+}
+
+// Гравець переманює бійчиню з іншого клубу
+export function poachFighter(state: GameState, fighterId: string): TransferResult {
+  const reason = poachBlockReason(state, fighterId);
+  if (reason) return { ok: false, reason };
+
+  const me = state.clubs[state.playerClubId];
+  const f = state.fighters[fighterId];
+  const seller = clubOf(state, fighterId)!;
+  const price = askingPrice(state, f);
+  move(state, f, seller, me, price);
+  return { ok: true, message: `${f.name} переходить із клубу «${seller.name}». Витрати: $${price}.` };
+}
+
+// Прийняти пропозицію ШІ-клубу купити твою бійчиню
+export function acceptOffer(state: GameState, offerId: number): TransferResult {
+  const t = transferState(state);
+  const offer = t.offers.find((o) => o.id === offerId);
+  if (!offer) return { ok: false, reason: 'Ця пропозиція вже недійсна.' };
+  const me = state.clubs[state.playerClubId];
+  const buyer = state.clubs[offer.fromClubId];
+  const f = state.fighters[offer.fighterId];
+
+  if (!me.fighterIds.includes(offer.fighterId)) {
+    t.offers = t.offers.filter((o) => o.id !== offerId);
+    return { ok: false, reason: 'Цієї бійчині вже немає у твоєму складі.' };
+  }
+  if (me.fighterIds.length <= MIN_SQUAD) {
+    return { ok: false, reason: `Після продажу у складі лишиться менше ${MIN_SQUAD} бійчин.` };
+  }
+  if (buyer.fighterIds.length >= MAX_SQUAD || buyer.money < offer.fee) {
+    t.offers = t.offers.filter((o) => o.id !== offerId);
+    return { ok: false, reason: `${buyer.name} вже не може завершити угоду. Пропозицію скасовано.` };
+  }
+  move(state, f, me, buyer, offer.fee);
+  return { ok: true, message: `${f.name} переходить до клубу «${buyer.name}». Ти отримав $${offer.fee}.` };
+}
+
+export function rejectOffer(state: GameState, offerId: number): TransferResult {
+  const t = transferState(state);
+  const offer = t.offers.find((o) => o.id === offerId);
+  if (!offer) return { ok: false, reason: 'Ця пропозиція вже недійсна.' };
+  t.offers = t.offers.filter((o) => o.id !== offerId);
+  const f = state.fighters[offer.fighterId];
+  return { ok: true, message: `Ти відхилив пропозицію клубу «${state.clubs[offer.fromClubId].name}» щодо ${f.name}.` };
+}
+
+// Щотижня: старі пропозиції зникають, а ШІ-клуби намагаються переманити сильніших.
+// Якщо ціль у клубі гравця, ШІ надсилає пропозицію; інакше угода відбувається одразу.
+export function weeklyTransferMarket(state: GameState): string[] {
+  const news: string[] = [];
+  const t = transferState(state);
+  const me = state.clubs[state.playerClubId];
+
+  // 1. прострочені пропозиції
+  t.offers = t.offers.filter((o) => {
+    const mine = me.fighterIds.includes(o.fighterId);
+    const alive = mine && state.week < o.expiresWeek;
+    if (mine && !alive) {
+      news.push(`Пропозиція клубу «${state.clubs[o.fromClubId].name}» щодо ${state.fighters[o.fighterId].name} втратила чинність.`);
+    }
+    return alive;
+  });
+
+  // 2. ШІ-клуби
+  const bots = shuffle(Object.values(state.clubs).filter((c) => c.id !== state.playerClubId));
+  for (const buyer of bots) {
+    if (Math.random() > BOT_POACH_CHANCE) continue;
+    if (buyer.fighterIds.length >= MAX_SQUAD) continue;
+
+    const squad = buyer.fighterIds.map((id) => state.fighters[id]);
+    const worst = squad.reduce((w, f) => (value(f) < value(w) ? f : w));
+
+    const cands: Fighter[] = [];
+    for (const seller of Object.values(state.clubs)) {
+      if (seller.id === buyer.id) continue;
+      const mine = seller.id === me.id;
+      if (seller.fighterIds.length <= (mine ? MIN_SQUAD : AI_MIN)) continue;
+      for (const id of seller.fighterIds) {
+        const f = state.fighters[id];
+        if (value(f) <= value(worst) + 4) continue;              // потрібне помітне посилення
+        if (recentlyMoved(state, id)) continue;
+        if (t.offers.some((o) => o.fighterId === id)) continue;
+        if (buyer.money - askingPrice(state, f) < BOT_RESERVE) continue;
+        cands.push(f);
+        if (mine) cands.push(f, f, f);                            // твої бійчині помітніші для ШІ (вага ×4)
+      }
+    }
+    if (cands.length === 0) continue;
+
+    cands.sort((a, b) => value(b) - value(a));
+    const f = cands[Math.floor(Math.random() * Math.min(10, cands.length))];
+    const seller = clubOf(state, f.id)!;
+    const price = askingPrice(state, f);
+
+    if (seller.id === me.id) {
+      if (t.offers.length >= MAX_PENDING_OFFERS) continue;
+      let fee = round100(price * (1 + Math.random() * 0.25));
+      if (buyer.money - fee < BOT_RESERVE) fee = price;
+      t.offers.push({
+        id: t.nextId++, fighterId: f.id, fromClubId: buyer.id, fee,
+        createdWeek: state.week, expiresWeek: state.week + OFFER_LIFETIME,
+      });
+      news.push(`Клуб «${buyer.name}» пропонує $${fee} за ${f.name}. Відповідь у вкладці «Трансфери».`);
+    } else {
+      move(state, f, seller, buyer, price);
+      news.push(`Трансфер: «${buyer.name}» переманила ${f.name} із клубу «${seller.name}» за $${price}.`);
+    }
+  }
+  return news;
+}

@@ -1,6 +1,8 @@
 import type { Style } from '../data/styles';
+import type { FacilityId } from '../data/facilities';
 import type { Archetype } from '../data/archtypes';
 export type Potential = 1 | 2 | 3 | 4 | 5;
+
 
 export type Fighter = {
   id: string;
@@ -39,6 +41,7 @@ export type GameState = {
   nextAgentId: number;
   relations: Record<string, Relation>;
   relNews: string[];
+  facilities: Record<FacilityId, number>;
 };
 
 

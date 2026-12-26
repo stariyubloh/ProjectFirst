@@ -1,14 +1,28 @@
 <script lang="ts">
-  import type { Club, LeagueState } from '../core/types';
-  import { tableOf } from '../core/league';
+  import type { Club, Fighter, LeagueState } from '../core/types';
+  import { ovrOf } from '../core/rating';
+  import { styleLabels } from '../data/styles';
   import Flag from './flag.svelte';
+  import Portrait from './Portrait.svelte';
+  import { tableOf, prizeFor } from '../core/league';
 
-  let { league, clubs, playerClubId }: {
+  let { league, clubs, playerClubId, fighters, onprofile }: {
     league: LeagueState;
     clubs: Record<string, Club>;
     playerClubId: string;
+    fighters: Record<string, Fighter>;
+    onprofile: (id: string) => void;
   } = $props();
 
+
+  let openClubId = $state<string | null>(null);
+  let openClub = $derived(openClubId ? clubs[openClubId] : null);
+  let squad = $derived(
+    openClub
+      ? openClub.fighterIds.map((id) => fighters[id]).sort((a, b) => ovrOf(b) - ovrOf(a))
+      : [],
+  );
+  
   let rows = $derived(tableOf(league));
   let upcoming = $derived(league.schedule[league.round] ?? []);
 </script>
@@ -34,6 +48,7 @@
           <th title="Програні раунди">РП</th>
           <th title="Різниця раундів">Різн.</th>
           <th title="Очки">Очки</th>
+          <th title="Призові наприкінці сезону">Призові</th>
         </tr>
       </thead>
       <tbody>
@@ -43,7 +58,8 @@
             <td class="l">
               <span class="club">
                 <Flag code={clubs[r.clubId].code} size={22} />
-                <b>{clubs[r.clubId].name}</b>
+              <button class="clublink" onclick={() => (openClubId = r.clubId)}
+              title="Показати склад">{clubs[r.clubId].name}</button>
                 {#if r.clubId === playerClubId}<em>твій клуб</em>{/if}
               </span>
             </td>
@@ -54,6 +70,7 @@
             <td>{r.roundsLost}</td>
             <td class:plus={r.diff > 0} class:minus={r.diff < 0}>{r.diff > 0 ? '+' : ''}{r.diff}</td>
             <td class="pts">{r.points}</td>
+            <td class="prize">${prizeFor(i + 1)}</td>
           </tr>
         {/each}
       </tbody>
@@ -91,7 +108,33 @@
     {/if}
   </section>
 </div>
+{#if openClub}
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div class="backdrop" onclick={() => (openClubId = null)} role="presentation">
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -->
+    <div class="modal" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+      <div class="mhead">
+        <Flag code={openClub.code} size={36} />
+        <div>
+          <h3>{openClub.name}</h3>
+          <p>Бійчинь: {squad.length}{openClubId === playerClubId ? ' · твій клуб' : ''}</p>
+        </div>
+        <button class="x" onclick={() => (openClubId = null)} aria-label="Закрити">×</button>
+      </div>
 
+      <div class="squad">
+        {#each squad as f (f.id)}
+          <button class="fighter" onclick={() => onprofile(f.id)}>
+            <Portrait portrait={f.portrait} name={f.name} width={48} height={56} />
+            <span class="fname"><b>{f.name}</b><small>Вік {f.age} · {styleLabels[f.mainStyle]}</small></span>
+            <span class="fnum"><small>OVR</small><b>{ovrOf(f)}</b></span>
+            <span class="fnum"><small>В/П</small><b>{f.wins}/{f.losses}</b></span>
+          </button>
+        {/each}
+      </div>
+    </div>
+  </div>
+{/if}
 <style>
   h2 { margin: 0; }
   h3 { margin: 0 0 12px; color: #f2c230; font-size: 18px; }
@@ -134,4 +177,37 @@
   .empty { opacity: 0.65; margin: 0; }
 
   @media (max-width: 800px) { .cols { grid-template-columns: 1fr; } }
+  .prize { opacity: 0.75; white-space: nowrap; }
+  .clublink {
+    background: none; border: none; padding: 0; font: inherit; font-weight: 700;
+    color: inherit; cursor: pointer; text-decoration: underline dotted;
+  }
+  .clublink:hover { color: #e8335d; }
+  /* нижче за профіль бійчині (z-index 100), щоб профіль відкривався поверх складу */
+  .backdrop {
+    position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.7);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .modal {
+    background: #1a1a22; border-top: 4px solid #e8335d; border-radius: 10px;
+    padding: 20px; width: min(520px, 92vw); max-height: 88vh; overflow-y: auto; text-align: left;
+  }
+  .mhead { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .mhead h3 { margin: 0; color: #fff; }
+  .mhead p { margin: 2px 0 0; opacity: 0.6; font-size: 14px; }
+  .x {
+    margin-left: auto; background: none; border: none; color: inherit;
+    font-size: 28px; line-height: 1; cursor: pointer;
+  }
+  .squad { display: flex; flex-direction: column; gap: 8px; }
+  .fighter {
+    display: flex; align-items: center; gap: 12px; padding: 8px 12px; text-align: left;
+    background: #121217; border: 1px solid #2c2c38; border-radius: 8px;
+    color: inherit; font: inherit; cursor: pointer;
+  }
+  .fighter:hover { border-color: #e8335d; }
+  .fname { flex: 1; display: flex; flex-direction: column; }
+  .fname small, .fnum small { opacity: 0.6; font-size: 12px; }
+  .fnum { display: flex; flex-direction: column; align-items: center; min-width: 44px; }
+  .fnum b { font-size: 18px; }
 </style>

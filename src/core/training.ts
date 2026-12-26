@@ -1,15 +1,19 @@
 import type { GameState, Fighter, StatKey, TrainingFocus, TrainingPlan, TrainingReport } from './types';
 import { ceilingOf } from './rating';
 import { ARCHETYPES, effectsOf } from '../data/archtypes';
+import { gymMultiplier, rehabFactor } from './facilities';
 
 export const STAT_KEYS: StatKey[] = ['strength', 'speed', 'technique', 'stamina', 'toughness'];
 const DEFAULT_PLAN: TrainingPlan = { focus: 'general', intensity: null };
 
 // Залежність від інтенсивності 1-10 (їх же використовує інтерфейс для підказок)
-export const gainFactor = (i: number) => (i <= 5 ? 0.3 + (i - 1) * 0.175 : 1 + (i - 5) * 0.2);
+// Загальна швидкість росту від тренувань: 1 = як раніше, 2 = удвічі швидше
+export const TRAINING_SPEED = 2;
+export const gainFactor = (i: number) =>
+  (i <= 5 ? 0.3 + (i - 1) * 0.175 : 1 + (i - 5) * 0.2) * TRAINING_SPEED;
 export const focusAccuracy = (i: number) => 0.3 + ((i - 1) * 0.7) / 9;
 export const fatigueGain = (i: number) => (i - 1) * 1.8;
-export const doubleChance = (i: number) => Math.max(0, i - 5) * 0.06;
+export const doubleChance = (i: number) => Math.min(0.6, 0.1 + Math.max(0, i - 5) * 0.08);
 
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
 
@@ -40,11 +44,12 @@ export function trainWeekly(state: GameState) {
       f.fatigue = clamp(f.fatigue - 22);
       f.morale = Math.min(100, f.morale + 2);
     } else {
-      if (f.age <= 30) {
+      if (f.age <= 40) {
         const base = f.age <= 22 ? 0.5 : f.age <= 26 ? 0.3 : 0.15;
         const tired = f.fatigue > 50 ? 1 - (f.fatigue - 50) / 100 : 1;
         const chance =
-          base * (0.7 + 0.1 * f.potential) * effectsOf(f.archetype).growth * gainFactor(i) * tired;
+          base * (0.7 + 0.1 * f.potential) * effectsOf(f.archetype).growth * gainFactor(i) * tired
+          * (own ? gymMultiplier(state) : 1);
 
         if (Math.random() < chance) {
           const sum = Object.values(f.stats).reduce((a, b) => a + b, 0);
@@ -61,7 +66,9 @@ export function trainWeekly(state: GameState) {
           }
         }
       }
-      const load = Math.round(fatigueGain(i) * effectsOf(f.archetype).fatigue);
+    const load = Math.round(
+        fatigueGain(i) * effectsOf(f.archetype).fatigue * (own ? rehabFactor(state) : 1),
+      );
       f.fatigue = clamp(f.fatigue - 10 + load);
     }
 

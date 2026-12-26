@@ -2,6 +2,7 @@ import type { Fighter, GameState, RelationKind } from './types';
 import { recordFight, koShift } from './relations';
 import { styleLabels, styleModifier, type Style } from '../data/styles';
 import { fightBonus, koThreshold, effectsOf } from '../data/archtypes';
+import { rehabFactor } from './facilities';
 
 
 export type FightResult = {
@@ -80,8 +81,11 @@ export function applyResult(state: GameState, res: FightResult) {
 
   const fw = effectsOf(w.archetype);
   const fl = effectsOf(l.archetype);
-  w.fatigue = Math.min(100, w.fatigue + Math.round(15 * fw.fatigue));
-  l.fatigue = Math.min(100, l.fatigue + Math.round(25 * fl.fatigue));
+  const mine = new Set(state.clubs[state.playerClubId].fighterIds);
+  const rw = mine.has(w.id) ? rehabFactor(state) : 1;
+  const rl = mine.has(l.id) ? rehabFactor(state) : 1;
+  w.fatigue = Math.min(100, w.fatigue + Math.round(15 * fw.fatigue * rw));
+  l.fatigue = Math.min(100, l.fatigue + Math.round(25 * fl.fatigue * rl));
   w.morale = Math.min(100, w.morale + Math.round(8 * fw.moraleWin));
   l.morale = Math.max(0, l.morale - Math.round(10 * fl.moraleLoss));
   recordFight(state, res);

@@ -23,6 +23,9 @@
   import Relationships from './Relationships.svelte';
   import { weeklyRelations, kindBetween, relationsOf } from '../core/relations';
   import { KIND_INFO } from '../data/relationKinds';
+  import Facilities from './Facilities.svelte';
+  import { upgradeFacility } from '../core/facilities';
+  import type { FacilityId } from '../data/facilities';
 
   let { playerCode, onexit }: { playerCode: string; onexit: () => void } = $props();
 
@@ -30,20 +33,46 @@
   let game = $state(createNewGame(playerCode));
   let club = $derived(game.clubs[game.playerClubId]);
   let selectedId = $state(game.clubs[game.playerClubId].fighterIds[0]);
-  let agents = $derived(
-    game.freeAgents.map((id) => game.fighters[id]).sort((a, b) => ovrOf(b) - ovrOf(a)),
-  );
+
+      type SortKey = 'name' | 'age' | 'ovr' | 'potential' | 'salary';
+  let sortKey = $state<SortKey>('ovr');
+  let sortDir = $state<1 | -1>(-1);   // 1: за зростанням, -1: за спаданням
+
+  function sortBy(key: SortKey) {
+    if (sortKey === key) sortDir = sortDir === 1 ? -1 : 1;
+    else {
+      sortKey = key;
+      sortDir = key === 'name' ? 1 : -1;   // ім'я від А до Я, решта від більшого до меншого
+    }
+  }
+  const arrow = (key: SortKey) => (sortKey === key ? (sortDir === 1 ? '▲' : '▼') : '');
+
+  let agents = $derived.by(() => {
+    const value = (f: Fighter) =>
+      sortKey === 'age' ? f.age
+      : sortKey === 'ovr' ? ovrOf(f)
+      : sortKey === 'potential' ? f.potential
+      : f.salary;
+    return game.freeAgents
+      .map((id) => game.fighters[id])
+      .sort((a, b) => {
+        if (sortKey === 'name') return a.name.localeCompare(b.name, 'uk') * sortDir;
+        return (value(a) - value(b)) * sortDir || a.name.localeCompare(b.name, 'uk');
+      });
+  });
+  
   let squad = $derived(club.fighterIds.map((id) => game.fighters[id]));
 
-  let tab = $state<'home' | 'squad' | 'training' | 'relations' | 'league' | 'agents'>('home');
+  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'league' | 'agents'>('home');
   const tabs = [
     { id: 'home', label: 'Головна' },
     { id: 'squad', label: 'Склад' },
     { id: 'training', label: 'Тренування' },
+    { id: 'facilities', label: "Об'єкти" },
     { id: 'relations', label: 'Відносини' },
     { id: 'league', label: 'Ліга' },
     { id: 'agents', label: 'Вільні агентки' },
-  ] as const;
+  ] as const;;
 
   function newFixture(): Fixture {
     const m = currentMatchOf(game, game.playerClubId)!;
@@ -84,6 +113,11 @@
     tab;
     notice = null;   // повідомлення зникає при зміні вкладки
   });
+
+  function upgrade(id: FacilityId) {
+    const r = upgradeFacility(game, id);
+    notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
+  }
 
   function hire(id: string) {
     const r = hireFighter(game, id);
@@ -133,10 +167,18 @@
       resolveMatch(game, game.playerClubId, selectedId, fixture.oppClubId, fixture.oppId);
     }
     playOtherMatches(game, game.playerClubId);
-    finishRound(game);
+  const payouts = finishRound(game);
 
     weeklyRelations(game);
     const news = [...aiTransfers(game), ...refreshAgents(game)];
+      if (payouts) {
+      const mine = payouts.find((p) => p.clubId === game.playerClubId)!;
+      const champion = game.clubs[payouts[0].clubId].name;
+      news.unshift(
+        `Сезон завершено! Чемпіон: ${champion}.`,
+        `Твій клуб посів ${mine.place}-те місце й отримав призові $${mine.prize}.`,
+      );
+    }
     const social = game.relNews.splice(0);
     weeklyIncome(game);
 
@@ -211,6 +253,8 @@
       <summary>Переваги стилів (±{Math.round(STYLE_BONUS * 100)}%)</summary>
       {#each matchupLines as line}<p>{line}</p>{/each}
     </details>
+      {:else if tab === 'facilities'}
+    <Facilities levels={game.facilities} money={club.money} onupgrade={upgrade} />
   {:else if tab === 'relations'}
     <Relationships
       fighters={game.fighters}
@@ -219,13 +263,24 @@
       myClubId={game.playerClubId}
     />
     {:else if tab === 'league'}
-    <League league={game.league} clubs={game.clubs} playerClubId={game.playerClubId} />
+    <League league={game.league} clubs={game.clubs} playerClubId={game.playerClubId}
+  fighters={game.fighters} onprofile={(id) => (profileId = id)} />
   {:else}
   <h3>Вільні агентки ({agents.length})</h3>
   <p class="hint">Склад: {squad.length}/{MAX_SQUAD} · бюджет ${club.money}. Найм коштує вісім зарплат.</p>
   <table>
     <thead>
-      <tr><th>Ім'я</th><th>Країна</th><th>Вік</th><th>Стиль</th><th>OVR</th><th>Потенціал</th><th>Сила</th><th>Швидк.</th><th>Техніка</th><th>Вит.</th><th>Міцн.</th><th>Зарплата</th><th></th></tr>
+      <tr>
+        <th><button class="sort" onclick={() => sortBy('name')}>Ім'я {arrow('name')}</button></th>
+        <th>Країна</th>
+        <th><button class="sort" onclick={() => sortBy('age')}>Вік {arrow('age')}</button></th>
+        <th>Стиль</th>
+        <th><button class="sort" onclick={() => sortBy('ovr')}>OVR {arrow('ovr')}</button></th>
+        <th><button class="sort" onclick={() => sortBy('potential')}>Потенціал {arrow('potential')}</button></th>
+        <th>Сила</th><th>Швидк.</th><th>Техніка</th><th>Вит.</th><th>Міцн.</th>
+        <th><button class="sort" onclick={() => sortBy('salary')}>Зарплата {arrow('salary')}</button></th>
+        <th></th>
+      </tr>
     </thead>
     <tbody>
       {#each agents as f (f.id)}
@@ -307,4 +362,9 @@
     border-left: 3px solid; border-radius: 6px;
   }
   .relbanner span { opacity: 0.75; font-size: 14px; }
+  .sort {
+    background: none; border: none; color: inherit; font: inherit; font-weight: bold;
+    cursor: pointer; padding: 0; white-space: nowrap;
+  }
+  .sort:hover { color: #e8335d; }
 </style>

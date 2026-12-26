@@ -19,12 +19,12 @@ function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
-const TOTAL_FIGHTERS = 100;
+const TOTAL_FIGHTERS = 146;
 
-const FIRST_AGENT_PORTRAIT = 49;
-const LAST_PORTRAIT = 107;
+const FIRST_AGENT_PORTRAIT = 97;
+const LAST_PORTRAIT = 121;
 
-const PORTRAIT_COUNT = 107;
+const PORTRAIT_COUNT = 121;
 
 const salaryOf = (s: number[]) => Math.round((s.reduce((a, b) => a + b, 0) / s.length) * 10);
 
@@ -101,6 +101,7 @@ export function createNewGame(playerCode: string): GameState {
   const state: GameState = {
     week: 1, clubs: {}, fighters: {},
     playerClubId: `c_${known ? playerCode : roster[0].code}`,
+    facilities: { gym: 0, rehab: 0 },
     freeAgents: [],
     nextAgentId: 0,
     training: { team: 5, plans: {}, last: {} },
@@ -131,7 +132,7 @@ export function createNewGame(playerCode: string): GameState {
 
   // 2. Випадкові вільні агентки до 100 осіб, портрети лише з нових (49..93)
   const agentPortraits = shuffle(
-    Array.from({ length: 100 - 49 + 1 }, (_, i) => 49 + i),
+    Array.from({ length: 121 - 97 + 1 }, (_, i) => 97 + i),
   );
 
   let n = 0;

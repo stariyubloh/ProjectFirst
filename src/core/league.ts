@@ -4,6 +4,12 @@ import { kindBetween } from './relations';
 
 export const POINTS_PER_WIN = 3;
 
+export const PRIZES = [
+  206000, 165000, 132000, 105000, 84000, 67000, 54000, 43000,
+  35000, 28000, 22000, 18000, 14000, 11000, 9000, 7000,
+];
+export const prizeFor = (place: number) => PRIZES[Math.min(place, PRIZES.length) - 1];
+
 const emptyStanding = (): Standing => ({
   played: 0, wins: 0, losses: 0, roundsWon: 0, roundsLost: 0, points: 0,
 });
@@ -74,6 +80,7 @@ export function resolveMatch(
   const res = simulateFight(
     state.fighters[fighterA], state.fighters[fighterB], kindBetween(state, fighterA, fighterB),
   );
+  applyResult(state, res);
   const aWon = res.winnerId === fighterA;
   recordMatch(state, aWon ? clubA : clubB, aWon ? clubB : clubA, res);
   return res;
@@ -103,16 +110,26 @@ export function tableOf(league: LeagueState): TableRow[] {
       a.clubId.localeCompare(b.clubId));
 }
 
-// Перейти до наступного туру; після останнього починається новий сезон
-export function finishRound(state: GameState) {
+export type SeasonPayout = { clubId: string; place: number; prize: number };
+
+// Перейти до наступного туру; після останнього починається новий сезон.
+// Повертає виплати за сезон, якщо він щойно завершився.
+export function finishRound(state: GameState): SeasonPayout[] | null {
   const lg = state.league;
   lg.round++;
-  if (lg.round >= lg.schedule.length) {
-    lg.champions.push({ season: lg.season, clubId: tableOf(lg)[0].clubId });
-    lg.season++;
-    lg.round = 0;
-    const ids = Object.keys(state.clubs);
-    lg.standings = freshStandings(ids);
-    lg.schedule = makeSchedule(shuffle(ids));
-  }
+  if (lg.round < lg.schedule.length) return null;
+
+  const table = tableOf(lg);
+  const payouts = table.map((row, i) => ({
+    clubId: row.clubId, place: i + 1, prize: prizeFor(i + 1),
+  }));
+  for (const p of payouts) state.clubs[p.clubId].money += p.prize;
+
+  lg.champions.push({ season: lg.season, clubId: table[0].clubId });
+  lg.season++;
+  lg.round = 0;
+  const ids = Object.keys(state.clubs);
+  lg.standings = freshStandings(ids);
+  lg.schedule = makeSchedule(shuffle(ids));
+  return payouts;
 }
