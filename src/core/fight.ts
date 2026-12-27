@@ -1,3 +1,5 @@
+import { masteryOf, stressOf } from './staff';
+import { recordMyFight } from './history';
 import type { Fighter, GameState, RelationKind } from './types';
 import { recordFight, koShift } from './relations';
 import { styleLabels, styleModifier, type Style } from '../data/styles';
@@ -21,7 +23,8 @@ export type RoundResult = { winner: 0 | 1; gap: number; ko: boolean };
 export const power = (f: Fighter) =>
   f.stats.strength * 0.25 + f.stats.speed * 0.2 + f.stats.technique * 0.3 +
   f.stats.stamina * 0.15 + f.stats.toughness * 0.1 -
-  f.fatigue * 0.3 + (f.morale - 50) * 0.1;
+  f.fatigue * 0.3 + (f.morale - 50) * 0.1
+  + masteryOf(f) * 0.06 - Math.max(0, stressOf(f) - 50) * 0.15;
 
 
 const pct = (m: number) => `${m > 0 ? '+' : ''}${Math.round(m * 100)}%`;
@@ -80,6 +83,8 @@ export function applyResult(state: GameState, res: FightResult) {
 
   w.wins++;
   l.losses++;
+  w.stress = Math.min(100, stressOf(w) + 4);
+  l.stress = Math.min(100, stressOf(l) + 12);
   changeAuthority(w, 3);
   changeAuthority(l, -3);
 
@@ -94,4 +99,5 @@ export function applyResult(state: GameState, res: FightResult) {
   l.morale = Math.max(0, l.morale - Math.round(10 * fl.moraleLoss));
   recordFight(state, res);
   recordSeasonStats(state, res);
+  recordMyFight(state, res);
 }

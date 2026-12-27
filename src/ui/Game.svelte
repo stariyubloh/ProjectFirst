@@ -13,15 +13,24 @@
   import { matchupLines, STYLE_BONUS } from '../data/styles';
   import Roster from './Roster.svelte';
   import { developWeekly } from '../core/growth';
-  import Stars from './Stars.svelte';
+  import Underground from './Underground.svelte';
+  import { fightUnderground, signBeaten } from '../core/underground';
   import { trainWeekly } from '../core/training';
   import Training from './Training.svelte';
   import WeekReport, { type ReportRow } from './WeekReport.svelte';
   import League from './League.svelte';
   import { resolveMatch, recordMatch, playOtherMatches, finishRound, currentMatchOf } from '../core/league';
-  import { hireFighter, signFee, aiTransfers, weeklyIncome, MIN_SQUAD, MAX_SQUAD } from '../core/transfers';
+  import { hireFighter, aiTransfers, weeklyIncome, MIN_SQUAD, MAX_SQUAD } from '../core/transfers';
   import { ovrOf } from '../core/rating';
-  import { refreshAgents } from '../core/market';
+  import FreeAgents from './FreeAgents.svelte';
+  import Activities from './Activities.svelte';
+  import { weeklyEvent } from '../core/events';
+  import EventWindow from './EventWindow.svelte';
+  import Cups from './Cups.svelte';
+  import Staff from './Staff.svelte';
+  import { hireCoach, fireCoach, weeklyStaff } from '../core/staff';
+  import { cupsOf, scheduleCups, startCup, playCupRound, type CupKind, type CupFight } from '../core/cups';
+  import { doActivity } from '../core/activities';
   import Relationships from './Relationships.svelte';
   import { weeklyRelations, kindBetween, relationsOf } from '../core/relations';
   import { KIND_INFO } from '../data/relationKinds';
@@ -31,6 +40,7 @@
   import { poachFighter, acceptOffer, rejectOffer, weeklyTransferMarket, listFighter, unlistFighter, askingPrice, maxListPrice } from '../core/transferMarket';
   import type { FacilityId } from '../data/facilities';
   import HallOfFame from './HallOfFame.svelte';
+  import History from './History.svelte';
   import Calendar from './Calendar.svelte';
 
   let { playerCode, save, onexit }: { playerCode: string; save: SaveData | null; onexit: () => void } = $props();
@@ -41,47 +51,30 @@
   // svelte-ignore state_referenced_locally
   let selectedId = $state(save?.selectedId ?? game.clubs[game.playerClubId].fighterIds[0]);
 
-      type SortKey = 'name' | 'age' | 'ovr' | 'potential' | 'salary';
-  let sortKey = $state<SortKey>('ovr');
-  let sortDir = $state<1 | -1>(-1);   // 1: за зростанням, -1: за спаданням
-
-  function sortBy(key: SortKey) {
-    if (sortKey === key) sortDir = sortDir === 1 ? -1 : 1;
-    else {
-      sortKey = key;
-      sortDir = key === 'name' ? 1 : -1;   // ім'я від А до Я, решта від більшого до меншого
-    }
-  }
-  const arrow = (key: SortKey) => (sortKey === key ? (sortDir === 1 ? '▲' : '▼') : '');
-
-  let agents = $derived.by(() => {
-    const value = (f: Fighter) =>
-      sortKey === 'age' ? f.age
-      : sortKey === 'ovr' ? ovrOf(f)
-      : sortKey === 'potential' ? f.potential
-      : f.salary;
-    return game.freeAgents
-      .map((id) => game.fighters[id])
-      .sort((a, b) => {
-        if (sortKey === 'name') return a.name.localeCompare(b.name, 'uk') * sortDir;
-        return (value(a) - value(b)) * sortDir || a.name.localeCompare(b.name, 'uk');
-      });
-  });
-  
   let squad = $derived(club.fighterIds.map((id) => game.fighters[id]));
 
-  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'transfers' | 'calendar' | 'league' | 'hall' | 'agents'>('home');
-  const tabs = [
-    { id: 'home', label: 'Головна' },
-    { id: 'squad', label: 'Склад' },
-    { id: 'training', label: 'Тренування' },
-    { id: 'facilities', label: "Об'єкти" },
-    { id: 'relations', label: 'Відносини' },
-    { id: 'transfers', label: 'Трансфери' },
-    { id: 'league', label: 'Ліга' },
-    { id: 'hall', label: 'Зал слави' },
-    { id: 'agents', label: 'Вільні агентки' },
-    { id: 'calendar', label: 'Календар' },
+  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'transfers' | 'calendar' | 'league' | 'hall' | 'history' | 'agents' | 'underground' | 'cups' | 'staff'>('home');
+  const groups = [
+    { title: '', tabs: [{ id: 'home', label: 'Головна' }] },
+    { title: 'Клуб', tabs: [
+      { id: 'squad', label: 'Склад' },
+      { id: 'training', label: 'Тренування' },
+      { id: 'facilities', label: "Об'єкти" },
+      { id: 'staff', label: 'Персонал' },
+    ] },
+    { title: 'Люди', tabs: [
+      { id: 'relations', label: 'Відносини' },
+      { id: 'transfers', label: 'Трансфери' },
+      { id: 'agents', label: 'Вільні агентки' },
+      { id: 'underground', label: 'Підпільні бої' },
+    ] },
+    { title: 'Змагання', tabs: [
+      { id: 'league', label: 'Ліга' },
+      { id: 'cups', label: 'Турніри' },
+      { id: 'calendar', label: 'Календар' },
+      { id: 'hall', label: 'Зал слави' },
+      { id: 'history', label: 'Історія' },
+    ] },
   ] as const;
 
   function newFixture(): Fixture {
@@ -117,6 +110,8 @@
     a: Fighter; b: Fighter; codes: [string, string];
     res: FightResult; frames: Frame[];
     title?: boolean;   // бій за титул альфи, а не матч ліги
+    pit?: string;      // заголовок бою, результат якого вже зараховано
+    cup?: boolean;     // турнірний бій
   } | null>(null);
 
   let challenge = $derived(pendingChallenge(game));
@@ -149,9 +144,47 @@
     notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
   }
 
+  function fightPit(fighterId: string, place: number) {
+    const r = fightUnderground(game, fighterId, place);
+    if (!r) return;
+    const { me, opp, res } = r;
+    match = { a: me, b: opp, res, codes: [club.code, opp.code], frames: buildTimeline(me, opp, res), pit: 'Підпільний бій' };
+  }
+  function signPit(place: number) {
+    const r = signBeaten(game, place);
+    notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
+  }
+
   function hire(id: string) {
     const r = hireFighter(game, id);
     notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
+  }
+
+  let trainTab = $state<'plan' | 'team'>('plan');
+  function runActivity(id: string) {
+    const r = doActivity(game, id);
+    notice = { text: r.text, ok: r.ok };
+  }
+
+  let event = $state<{ text: string; good: boolean } | null>(null);
+
+  let cupQueue = $state.raw<CupFight[]>([]);
+  function nextCupFight() {
+    const [f, ...rest] = cupQueue;
+    cupQueue = rest;
+    match = f ? { a: f.a, b: f.b, res: f.res, codes: f.codes, frames: buildTimeline(f.a, f.b, f.res), pit: f.title, cup: true } : null;
+  }
+  function beginCup(kind: CupKind, ids: string[]) {
+    startCup(game, kind, ids);
+  }
+  function playRound() {
+    cupQueue = playCupRound(game);
+    nextCupFight();
+  }
+
+  function hireStaff(id: string) {
+    const r = hireCoach(game, id);
+    notice = { text: r.text, ok: r.ok };
   }
 
   function list(id: string, price: number) {
@@ -200,6 +233,16 @@
   function finishFight() {
     if (!match) return;
     const { a, b, res, codes } = match;
+    if (match.cup) {
+      nextCupFight();
+      return;
+    }
+    if (match.pit) {
+      const won = res.winnerId === a.id;
+      notice = { text: won ? `${a.name} перемогла ${b.name}. Тепер їй можна запропонувати контракт.` : `${a.name} програла ${b.name}.`, ok: won };
+      match = null;
+      return;
+    }
     if (match.title) {
       notice = { text: resolveChallenge(game, game.playerClubId, a.id, b.id, res), ok: true };
       match = null;
@@ -227,12 +270,14 @@
 
     const hallBefore = game.hallOfFame.length;
     const payouts = finishRound(game);   // один виклик
+    if (payouts) scheduleCups(game, game.league.season - 1);
     const inducted = game.hallOfFame.length > hallBefore
       ? game.hallOfFame[game.hallOfFame.length - 1]
       : null;
 
     weeklyRelations(game);
-    const news = [...weeklyHierarchy(game), ...weeklyTransferMarket(game), ...aiTransfers(game), ...refreshAgents(game)];
+    event = weeklyEvent(game);
+    const news = [...weeklyHierarchy(game), ...weeklyTransferMarket(game), ...aiTransfers(game), ];
       if (payouts) {
       const mine = payouts.find((p) => p.clubId === game.playerClubId)!;
       const champion = game.clubs[payouts[0].clubId].name;
@@ -246,6 +291,8 @@
 
     game.week++;
     trainWeekly(game);
+    const staffNews = weeklyStaff(game);
+    if (staffNews.length) notice = { text: staffNews.join(' '), ok: false };
     if (!club.fighterIds.includes(selectedId)) selectedId = club.fighterIds[0];
     fixture = newFixture();
 
@@ -268,21 +315,30 @@
   
 </script>
 <main>
-  <div class="header">
-    <Flag code={club.code} size={48} />
-    <div>
+  <aside>
+    <div class="header">
+      <Flag code={club.code} size={32} />
       <h1>{club.name}</h1>
-      <p>Тиждень {game.week} · бійчинь: {squad.length}/{MAX_SQUAD} · бюджет ${club.money}</p>
     </div>
-    <button class="exit" onclick={onexit}>Вийти</button>
-  </div>
+    <div class="stats">
+      <p><span>Тиждень</span><b>{game.week}</b></p>
+      <p><span>Бюджет</span><b>${club.money}</b></p>
+      <p><span>Бійчинь</span><b>{squad.length}/{MAX_SQUAD}</b></p>
+    </div>
 
-  <nav>
-    {#each tabs as t}
-      <button class:active={tab === t.id} onclick={() => (tab = t.id)}>{t.label}</button>
-    {/each}
-  </nav>
-  
+    <nav>
+      {#each groups as g}
+        {#if g.title}<h4>{g.title}</h4>{/if}
+        {#each g.tabs as t}
+          <button class={{ active: tab === t.id }} onclick={() => (tab = t.id)}>{t.label}</button>
+        {/each}
+      {/each}
+    </nav>
+
+    <button class="exit" onclick={onexit}>Вийти</button>
+  </aside>
+
+  <div class="content">
   {#if notice}
     <div class="notice" class:bad={!notice.ok}>
       <span>{notice.text}</span>
@@ -295,6 +351,13 @@
       <b>👑 Бій за титул альфи: {game.fighters[challenge.challengerId].name} проти {game.fighters[challenge.alphaId].name}</b>
       <span>Якщо перейти до наступного тижня, бій пройде без тебе.</span>
       <button class="hire" onclick={fightChallenge}>Провести бій</button>
+    </div>
+  {/if}
+
+  {#if cupsOf(game).pending.length && tab !== 'cups'}
+    <div class="relbanner" style="border-color: #d29922">
+      <b>🏆 Відкрито турнір</b>
+      <button class="hire" onclick={() => (tab = 'cups')}>Перейти до турнірів</button>
     </div>
   {/if}
 
@@ -322,6 +385,13 @@
       onalpha={makeAlpha} onresetalpha={() => resetAlpha(game)}
       relationsFor={(id) => relationsOf(game, id)} />
   {:else if tab === 'training'}
+    <div class="subtabs">
+      <button class={{ active: trainTab === 'plan' }} onclick={() => (trainTab = 'plan')}>🏋️ План тренувань</button>
+      <button class={{ active: trainTab === 'team' }} onclick={() => (trainTab = 'team')}>🎯 Спільні активності</button>
+    </div>
+    {#if trainTab === 'team'}
+      <Activities used={game.activityWeek === game.week} money={club.money} onrun={runActivity} />
+    {:else}
     <Training
       fighters={squad}
       team={game.training.team}
@@ -335,6 +405,7 @@
       <summary>Переваги стилів (±{Math.round(STYLE_BONUS * 100)}%)</summary>
       {#each matchupLines as line}<p>{line}</p>{/each}
     </details>
+    {/if}
       {:else if tab === 'facilities'}
     <Facilities levels={game.facilities} money={club.money} onupgrade={upgrade} />
   {:else if tab === 'relations'}
@@ -349,6 +420,8 @@
   {:else if tab === 'league'}
     <League league={game.league} clubs={game.clubs} playerClubId={game.playerClubId}
       fighters={game.fighters} onprofile={(id) => (profileId = id)} />
+  {:else if tab === 'history'}
+    <History {game} onprofile={(id) => (profileId = id)} />
   {:else if tab === 'hall'}
     <HallOfFame
       fighters={game.fighters}
@@ -365,55 +438,30 @@
     <Transfers {game} minSquad={MIN_SQUAD} onpoach={poach} onaccept={accept} onreject={reject}
       onunlist={(id) => unlistFighter(game, id)}
       onprofile={(id) => (profileId = id)} />
-  {:else}
-  <h3>Вільні агентки ({agents.length})</h3>
-  <p class="hint">Склад: {squad.length}/{MAX_SQUAD} · бюджет ${club.money}. Найм коштує вісім зарплат.</p>
-  <table>
-    <thead>
-      <tr>
-        <th><button class="sort" onclick={() => sortBy('name')}>Ім'я {arrow('name')}</button></th>
-        <th>Країна</th>
-        <th><button class="sort" onclick={() => sortBy('age')}>Вік {arrow('age')}</button></th>
-        <th>Стиль</th>
-        <th><button class="sort" onclick={() => sortBy('ovr')}>OVR {arrow('ovr')}</button></th>
-        <th><button class="sort" onclick={() => sortBy('potential')}>Потенціал {arrow('potential')}</button></th>
-        <th>Сила</th><th>Швидк.</th><th>Техніка</th><th>Вит.</th><th>Міцн.</th>
-        <th><button class="sort" onclick={() => sortBy('salary')}>Зарплата {arrow('salary')}</button></th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody>
-      {#each agents as f (f.id)}
-        {@const fee = signFee(f.salary)}
-        {@const full = squad.length >= MAX_SQUAD}
-        {@const poor = club.money < fee}
-        <tr>
-          <td><button class="link" onclick={() => (profileId = f.id)}>{f.name}</button></td>
-          <td>{f.country}</td><td>{f.age}</td>
-          <td>{styleLabels[f.mainStyle]}</td>
-          <td>{ovrOf(f)}</td>
-          <td><Stars value={f.potential} size={14} /></td>
-          <td>{f.stats.strength}</td><td>{f.stats.speed}</td><td>{f.stats.technique}</td>
-          <td>{f.stats.stamina}</td><td>{f.stats.toughness}</td><td>${f.salary}</td>
-          <td>
-            <button class="hire" disabled={full || poor} onclick={() => hire(f.id)}
-              title={full ? 'Склад заповнений' : poor ? 'Не вистачає грошей' : ''}>
-              Найняти · ${fee}
-            </button>
-          </td>
-        </tr>
-      {/each}
-    </tbody>
-  </table>
+  {:else if tab === 'staff'}
+    <Staff {game} onhire={hireStaff} onfire={(role) => fireCoach(game, role)} />
+  {:else if tab === 'cups'}
+    <Cups {game} {squad} onstart={beginCup} onround={playRound} />
+  {:else if tab === 'agents'}
+    <FreeAgents agents={game.freeAgents.map((id) => game.fighters[id])} squadSize={squad.length}
+      money={club.money} onhire={hire} onprofile={(id) => (profileId = id)} />
+  {:else if tab === 'underground'}
+    <Underground {game} {squad} onfight={fightPit} onsign={signPit} />
+  {/if}
+
+  {#if event}
+    <EventWindow text={event.text} good={event.good} onclose={() => (event = null)} />
   {/if}
 
   {#if match}
+    {#key match}
     <FightWindow
       a={match.a} b={match.b} codes={match.codes}
       result={match.res} frames={match.frames}
-      title={match.title ? '👑 Бій за титул альфи' : ''}
+      title={match.pit ?? (match.title ? '👑 Бій за титул альфи' : '')}
       onclose={finishFight}
     />
+    {/key}
   {/if}
 
   {#if profile}
@@ -425,22 +473,44 @@
       social={report.social} highlights={report.highlights} onclose={() => (report = null)} />
   {/if}
 
+  </div>
 </main>
 
 <style>
   main {
-    min-height: 100svh; box-sizing: border-box; padding: 16px;
+    display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100svh;
     background: #09090c; color: #e8e8ee; text-align: left;
   }
-  .header { display: flex; align-items: center; gap: 16px; }
-  h1 { margin: 0; font-size: 32px; color: #fff; }
-  .header p { opacity: 0.6; }
-  nav { display: flex; gap: 8px; margin-top: 16px; border-bottom: 1px solid #262632; }
-  nav button, .exit {
-    background: none; border: none; color: inherit; font: inherit; cursor: pointer; padding: 8px 12px;
+  aside {
+    position: sticky; top: 0; height: 100svh; box-sizing: border-box; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 14px; padding: 20px 14px;
+    background: #101015; border-right: 1px solid #262632;
   }
-  nav button.active { color: #e8335d; border-bottom: 2px solid #e8335d; }
-  .exit { margin-left: auto; border: 1px solid #363644; border-radius: 6px; }
+  .content { padding: 24px 32px; min-width: 0; }
+  .header { display: flex; align-items: center; gap: 10px; }
+  h1 { margin: 0; font-size: 22px; letter-spacing: 0; color: #fff; }
+  .stats { border: 1px solid #262632; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+  .stats p { display: flex; justify-content: space-between; }
+  .stats span { opacity: 0.6; }
+  nav { display: flex; flex-direction: column; gap: 2px; }
+  h4 { margin: 12px 0 4px; padding: 0 12px; font-size: 11px; text-transform: uppercase; opacity: 0.5; }
+  nav button {
+    background: none; border: none; border-left: 3px solid transparent; border-radius: 6px;
+    color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; padding: 7px 12px;
+  }
+  nav button:hover { background: #1a1a22; }
+  nav button.active { color: #fff; background: #2a1219; border-left-color: #e8335d; }
+  .exit {
+    margin-top: auto; background: none; color: inherit; font: inherit; cursor: pointer;
+    padding: 8px 12px; border: 1px solid #363644; border-radius: 6px;
+  }
+  @media (max-width: 760px) {
+    main { grid-template-columns: 1fr; }
+    aside { position: static; height: auto; }
+    .content { padding: 16px; }
+    nav { flex-direction: row; flex-wrap: wrap; }
+    h4 { display: none; }
+  }
   table { display: block; overflow-x: auto; }
   .link {
     background: none; border: none; padding: 0; cursor: pointer;
@@ -454,6 +524,9 @@
   .notice.bad { border-left-color: #e5534b; background: #241416; }
   .notice button { background: none; border: none; color: inherit; font-size: 18px; cursor: pointer; }
   .hint { opacity: 0.7; margin: 0 0 8px; }
+  .subtabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .subtabs button { background: #1a1a22; color: inherit; font: inherit; border: none; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+  .subtabs button.active { background: #e8335d; color: #fff; }
   .hire {
     background: #e8335d; color: #fff; border: none; border-radius: 6px;
     padding: 6px 12px; cursor: pointer; white-space: nowrap;
@@ -465,9 +538,4 @@
     border-left: 3px solid; border-radius: 6px;
   }
   .relbanner span { opacity: 0.75; font-size: 14px; }
-  .sort {
-    background: none; border: none; color: inherit; font: inherit; font-weight: bold;
-    cursor: pointer; padding: 0; white-space: nowrap;
-  }
-  .sort:hover { color: #e8335d; }
 </style>

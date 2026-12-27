@@ -1,3 +1,4 @@
+import { isStarter } from './starters';
 import type { GameState } from './types';
 import type { Fixture, MatchRecord } from '../ui/Dashboard.svelte';
 
@@ -25,7 +26,13 @@ export function saveGame(data: Omit<SaveData, 'version'>) {
 export function loadGame(): SaveData | null {
   try {
     const data = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    return data?.version === VERSION ? data : null;
+    if (data?.version !== VERSION) return null;
+    // старі збереження не мають полів Залу слави
+    data.game.seasonStats ??= {};
+    data.game.hallOfFame ??= [];
+    // прибираємо випадкових агенток зі старих збережень
+    data.game.freeAgents = data.game.freeAgents.filter(isStarter);
+    return data;
   } catch {
     return null;
   }

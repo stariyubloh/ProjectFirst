@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { stressOf, masteryOf } from '../core/staff';
   import type { Fighter } from '../core/types';
   import { styleLabels } from '../data/styles';
   import Stars from './Stars.svelte';
@@ -62,6 +63,16 @@
     {/each}
 
     <h4>Стан</h4>
+    <div class="stat">
+      <span class="label">Стрес</span>
+      <div class="bar"><div class="fill bad" style="width: {stressOf(fighter)}%"></div></div>
+      <span class="num">{stressOf(fighter)}</span>
+    </div>
+    <div class="stat">
+      <span class="label">Стиль</span>
+      <div class="bar"><div class="fill good" style="width: {masteryOf(fighter)}%"></div></div>
+      <span class="num">{masteryOf(fighter)}</span>
+    </div>
     <div class="stat">
       <span class="label">Мораль</span>
       <div class="bar"><div class="fill good" style="width: {fighter.morale}%"></div></div>

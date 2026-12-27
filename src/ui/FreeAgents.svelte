@@ -1,0 +1,50 @@
+<script lang="ts">
+  import type { Fighter } from '../core/types';
+  import { signFee, MAX_SQUAD } from '../core/transfers';
+  import { ovrOf } from '../core/rating';
+  import { styleLabels } from '../data/styles';
+  import Stars from './Stars.svelte';
+
+  let { agents, squadSize, money, onhire, onprofile }: {
+    agents: Fighter[]; squadSize: number; money: number;
+    onhire: (id: string) => void; onprofile: (id: string) => void;
+  } = $props();
+
+  let sorted = $derived([...agents].sort((a, b) => ovrOf(b) - ovrOf(a)));
+  let full = $derived(squadSize >= MAX_SQUAD);
+</script>
+
+<h3>Вільні агентки ({agents.length})</h3>
+<p class="hint">Тут з’являються дівчата зі стартових складів, яких звільнили. Найм коштує вісім зарплат.</p>
+
+{#if sorted.length === 0}
+  <p>Поки що нікого не звільнили.</p>
+{:else}
+  <table>
+    <thead><tr><th>Ім’я</th><th>Країна</th><th>Вік</th><th>Стиль</th><th>OVR</th><th>Потенціал</th><th></th></tr></thead>
+    <tbody>
+      {#each sorted as f (f.id)}
+        {@const fee = signFee(f.salary)}
+        <tr>
+          <td><button class="link" onclick={() => onprofile(f.id)}>{f.name}</button></td>
+          <td>{f.country}</td><td>{f.age}</td><td>{styleLabels[f.mainStyle]}</td><td>{ovrOf(f)}</td>
+          <td><Stars value={f.potential} size={14} /></td>
+          <td>
+            <button class="hire" disabled={full || money < fee}
+              title={full ? 'Склад заповнений' : money < fee ? 'Не вистачає грошей' : ''}
+              onclick={() => onhire(f.id)}>Найняти · ${fee}</button>
+          </td>
+        </tr>
+      {/each}
+    </tbody>
+  </table>
+{/if}
+
+<style>
+  .hint { opacity: 0.7; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #22222c; }
+  .link { background: none; border: none; padding: 0; color: #e8335d; font: inherit; text-decoration: underline; cursor: pointer; }
+  .hire { background: #e8335d; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  .hire:disabled { background: #2c2c38; opacity: 0.5; cursor: default; }
+</style>

@@ -123,6 +123,9 @@ function bump(state: GameState, a: string, b: string, d: Delta, note?: string) {
   }
 }
 
+// Зміна стосунків ззовні (спільні активності)
+export const nudge = bump;
+
 // ---------- Переворот стосунків після бою ----------
 const ROUT_CHANGE_CHANCE = 0.85;    // після розгрому (нокаут або 3:0)
 const OTHER_CHANGE_CHANCE = 0.1;    // після звичайного бою

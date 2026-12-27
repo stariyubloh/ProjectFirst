@@ -180,4 +180,9 @@
     .top, .bottom { grid-template-columns: 1fr; }
     .corner img { width: 80px; height: 80px; }
   }
+  .corner img {
+  width: 120px; height: 120px; border-radius: 50%; object-fit: cover;
+  object-position: top;
+  border: 3px solid #e8335d; margin-bottom: 8px;
+} 
 </style>

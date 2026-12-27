@@ -24,7 +24,7 @@ function statOf(state: GameState, id: string): SeasonStat {
 export function recordSeasonStats(state: GameState, res: FightResult) {
   const knockout = /нокаут/i.test(res.method);
   const m = /(\d+):(\d+)/.exec(res.method);
-  const won = knockout || !m ? 3 : Number(m[1]);    // нокаут вважається рахунком 3:0
+  const won = knockout || !m ? 5 : Number(m[1]);    // нокаут вважається рахунком 5:0
   const lost = knockout || !m ? 0 : Number(m[2]);
 
   const w = statOf(state, res.winnerId);

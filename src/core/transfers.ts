@@ -1,3 +1,4 @@
+import { isStarter } from './starters';
 import type { GameState, Fighter, Club } from './types';
 import { ovrOf } from './rating';
 import { logTransfer } from './transferLog';
@@ -81,7 +82,10 @@ function signTo(state: GameState, club: Club, f: Fighter) {
 function releaseFrom(state: GameState, club: Club, f: Fighter) {
   club.money -= severance(f.salary);
   club.fighterIds = club.fighterIds.filter((id) => id !== f.id);
-  state.freeAgents.push(f.id);
+  if (isStarter(f.id)) {
+    state.freeAgents.push(f.id);
+    f.releasedWeek = state.week;
+  }
   delete state.transfers?.listed?.[f.id];
   logTransfer(state, { kind: 'release', fighterId: f.id, fighterName: f.name, fromClubId: club.id, toClubId: null, fee: severance(f.salary) });
 }
@@ -91,17 +95,31 @@ export function weeklyIncome(state: GameState) {
 }
 
 // Один раунд трансферів для всіх ШІ-клубів. Повертає новини для звіту.
+const AI_RELEASE_CHANCE = 0.04;   // щотижневий шанс, що клуб когось звільнить
+const AI_WAIT_WEEKS = 3;          // скільки тижнів боти не наймають звільнену
+const AI_POOL_LIMIT = 4;           // коли вільних уже стільки, клуби просто так не звільняють
+
 export function aiTransfers(state: GameState): string[] {
   const news: string[] = [];
   const clubs = Object.values(state.clubs).filter((c) => c.id !== state.playerClubId);
 
   for (const club of shuffle(clubs)) {
-    if (state.freeAgents.length === 0) break;
+    // інколи клуб просто звільняє найслабшу
+    if (state.freeAgents.length < AI_POOL_LIMIT && club.fighterIds.length > AI_MIN && Math.random() < AI_RELEASE_CHANCE) {
+      const weak = club.fighterIds.map((id) => state.fighters[id]).reduce((w, f) => (value(f) < value(w) ? f : w));
+      if (club.money >= severance(weak.salary)) {
+        releaseFrom(state, club, weak);
+        news.push(`${club.name} звільнила ${weak.name}.`);
+        continue;
+      }
+    }
 
     const short = club.fighterIds.length < AI_MIN;
     if (!short && Math.random() > AI_ACTION_CHANCE) continue;
 
-    const pool = state.freeAgents.map((id) => state.fighters[id]).sort((a, b) => value(b) - value(a));
+    // щойно звільнену боти не чіпають кілька тижнів, щоб ти встиг її найняти
+    const pool = state.freeAgents.map((id) => state.fighters[id])
+      .filter((f) => state.week - (f.releasedWeek ?? 0) >= AI_WAIT_WEEKS).sort((a, b) => value(b) - value(a));
     const squad = club.fighterIds.map((id) => state.fighters[id]);
     const worst = squad.reduce((w, f) => (value(f) < value(w) ? f : w));
 

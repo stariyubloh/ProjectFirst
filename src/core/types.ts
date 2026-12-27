@@ -22,6 +22,9 @@ export type Fighter = {
   archetype: Archetype;
   fresh?: boolean; 
   authority?: number;
+  releasedWeek?: number;
+  stress?: number;    // 0..100
+  mastery?: number;   // володіння стилем 0..100
 };
 
 export type Club = {
@@ -48,7 +51,12 @@ export type GameState = {
   transfers?: TransferState;
   challenge?: { challengerId: string; alphaId: string }; // бій за титул, що чекає на тебе
   seasonStats: Record<string, SeasonStat>;
+  activityWeek?: number;
+  staff?: Partial<Record<import('../data/staff').Role, string>>;
+  cups?: import('./cups').CupState;
+  underground?: import('./underground').UndergroundState;
   hallOfFame: HallEntry[];
+  myFights?: import('./history').MyFight[];
 };
 
 

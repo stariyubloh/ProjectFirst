@@ -132,23 +132,7 @@ export function createNewGame(playerCode: string): GameState {
   state.league = createLeague(Object.keys(state.clubs));
   seedRelations(state); 
 
-  // 2. Випадкові вільні агентки до 100 осіб, портрети лише з нових (49..93)
-  const agentPortraits = shuffle(
-    Array.from({ length: 121 - 97 + 1 }, (_, i) => 97 + i),
-  );
-
-  let n = 0;
-  while (Object.keys(state.fighters).length < TOTAL_FIGHTERS) {
-    const country = countries[n % countries.length];
-    const name = pickName(country, used);
-    used.add(`${country.code}:${name}`);
-    const portrait = `p${agentPortraits[n % agentPortraits.length]}.jpg`;
-    const f = randomFighter(`fa${n}`, name, country.name, portrait);
-    state.fighters[f.id] = f;
-    state.freeAgents.push(f.id);
-    n++;
-  }
-  state.nextAgentId = n;
+  // Вільні агентки з'являються лише після звільнень зі стартових складів
 
   return state;
 }
