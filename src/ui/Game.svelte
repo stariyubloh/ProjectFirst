@@ -21,7 +21,7 @@
   import WeekReport, { type ReportRow } from './WeekReport.svelte';
   import League from './League.svelte';
   import { resolveMatch, recordMatch, playOtherMatches, finishRound, currentMatchOf } from '../core/league';
-  import { hireFighter, aiTransfers, weeklyIncome, MIN_SQUAD, MAX_SQUAD } from '../core/transfers';
+  import { hireFighter, aiTransfers, weeklyIncome, paySalaries, MIN_SQUAD, MAX_SQUAD } from '../core/transfers';
   import { ovrOf } from '../core/rating';
   import FreeAgents from './FreeAgents.svelte';
   import Activities from './Activities.svelte';
@@ -29,7 +29,8 @@
   import EventWindow from './EventWindow.svelte';
   import Cups from './Cups.svelte';
   import Staff from './Staff.svelte';
-  import { healWeekly, availableIds } from '../core/injuries';
+  import { healWeekly } from '../core/injuries';
+  import { lineupIds, mainIds, cupPool, setMain } from '../core/lineup';
   import Interview from './Interview.svelte';
   import { interview, afterInterview, weeklyPress, favoriteOf, fansOf, type Answer } from '../core/press';
   import { hireCoach, fireCoach, weeklyStaff } from '../core/staff';
@@ -86,7 +87,7 @@
   function newFixture(): Fixture {
     const m = currentMatchOf(game, game.playerClubId)!;
     const oppClubId = m.home === game.playerClubId ? m.away : m.home;
-    const healthy = availableIds(game, oppClubId);
+    const healthy = lineupIds(game, oppClubId);
     return {
       oppClubId,
       oppId: healthy[Math.floor(Math.random() * healthy.length)],
@@ -138,9 +139,9 @@
     if (!fixture.played) asking = true;
   }
 
-  // травмовану на матч не виставити: обираємо здорову
+  // на матч виходить лише основна (або заміна травмованої)
   $effect(() => {
-    const ok = availableIds(game, game.playerClubId);
+    const ok = lineupIds(game, game.playerClubId);
     if (!ok.includes(selectedId)) selectedId = ok[0];
   });
 
@@ -288,7 +289,7 @@
 
     function nextWeek() {
     const done = game.week;
-    const ready = availableIds(game, game.playerClubId);
+    const ready = lineupIds(game, game.playerClubId);
     if (!ready.includes(selectedId)) selectedId = ready[0];
     healWeekly(game);
 
@@ -318,6 +319,7 @@
     }
     const social = game.relNews.splice(0);
     weeklyIncome(game);
+    news.push(...paySalaries(game));
 
     game.week++;
     trainWeekly(game);
@@ -420,11 +422,13 @@
     <Dashboard
       {club} week={game.week} fighters={squad}
       opponentClub={game.clubs[fixture.oppClubId]} opponent={game.fighters[fixture.oppId]}
-      {fixture} {history} bind:selectedId
+      {fixture} {history} bind:selectedId lineup={lineupIds(game, club.id)}
       onfight={fight} onnextweek={nextWeek} onprofile={(id) => (profileId = id)}
     />
   {:else if tab === 'squad'}
     <Roster fighters={squad} fightingId={selectedId}
+      mains={mainIds(game, club.id)} lineup={lineupIds(game, club.id)}
+      onmain={(id) => (notice = { text: setMain(game, id), ok: true })}
       onpick={(id) => (selectedId = id)} onlist={list} onunlist={(id) => unlistFighter(game, id)}
       listed={game.transfers?.listed ?? {}}
       marketPrice={(id) => askingPrice(game, game.fighters[id])}
@@ -490,7 +494,7 @@
   {:else if tab === 'staff'}
     <Staff {game} onhire={hireStaff} onfire={(role) => fireCoach(game, role)} />
   {:else if tab === 'cups'}
-    <Cups {game} {squad} onstart={beginCup} onround={playRound} />
+    <Cups {game} squad={cupPool(game, club.id, 3)} onstart={beginCup} onround={playRound} />
   {:else if tab === 'agents'}
     <FreeAgents agents={game.freeAgents.map((id) => game.fighters[id])} squadSize={squad.length}
       money={club.money} onhire={hire} onprofile={(id) => (profileId = id)} />

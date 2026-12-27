@@ -12,10 +12,11 @@
   import Flag from '../ui/Flag.svelte';
 
   let { club, week, fighters, opponentClub, opponent, fixture, history,
-        selectedId = $bindable(), onfight, onnextweek, onprofile }: {
+        selectedId = $bindable(), lineup, onfight, onnextweek, onprofile }: {
     club: Club; week: number; fighters: Fighter[];
     opponentClub: Club; opponent: Fighter; fixture: Fixture; history: MatchRecord[];
     selectedId: string;
+    lineup: string[];
     onfight: () => void; onnextweek: () => void; onprofile: (id: string) => void;
   } = $props();
 
@@ -58,7 +59,7 @@
     <label>
       Твоя бійчиня:
       <select bind:value={selectedId}>
-        {#each fighters as f}
+        {#each fighters.filter((f) => lineup.includes(f.id)) as f}
           <option value={f.id} disabled={!!f.injury}>{f.name} · OVR {ovr(f)} · {f.injury ? '🩹 травма' : `втома ${f.fatigue}`}</option>
         {/each}
       </select>

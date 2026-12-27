@@ -1,7 +1,7 @@
 import type { GameState, Fighter } from './types';
 import { simulateFight, type FightResult } from './fight';
 import { changeAuthority } from './authority';
-import { ovrOf } from './rating';
+import { cupPool } from './lineup';
 
 export type CupKind = 'solo' | 'team';
 export type CupMatch = { a: number; b: number; winner?: number; score?: string }; // індекси учасників
@@ -41,13 +41,14 @@ export function startCup(state: GameState, kind: CupKind, ids: string[]): boolea
   const next = c?.pending.find((p) => p.kind === kind);
   const mine = state.clubs[state.playerClubId];
   if (!c || !next || (c.active && c.active.champion === undefined)) return false;
-  if (new Set(ids).size !== SIZE[kind] || !ids.every((id) => mine.fighterIds.includes(id))) return false;
+  const allowed = cupPool(state, mine.id, SIZE[kind]).map((f) => f.id);
+  if (new Set(ids).size !== SIZE[kind] || !ids.every((id) => allowed.includes(id))) return false;
 
   // кожен суперник виставляє своїх найсильніших
   const entries = Object.values(state.clubs).map((club) => ({
     clubId: club.id,
     ids: club.id === mine.id ? ids
-      : [...club.fighterIds].sort((x, y) => ovrOf(state.fighters[y]) - ovrOf(state.fighters[x])).slice(0, SIZE[kind]),
+      : cupPool(state, club.id, SIZE[kind]).slice(0, SIZE[kind]).map((f) => f.id),
   }));
   const order = shuffle(entries.map((_, i) => i));
   const first: CupMatch[] = [];

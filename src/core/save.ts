@@ -2,6 +2,7 @@ import { isStarter } from './starters';
 import type { GameState } from './types';
 import { initMax } from './rating';
 import type { Fixture, MatchRecord } from '../ui/Dashboard.svelte';
+import { undergroundRoster } from '../data/underground';
 
 const KEY = 'fight-manager-save';
 const VERSION = 1;
@@ -40,7 +41,9 @@ export function loadGame(): SaveData | null {
     Object.values(data.game.fighters as GameState['fighters']).forEach(initMax);
     // у підписаних із підпілля теж силует замість фото
     for (const f of Object.values(data.game.fighters as GameState['fighters'])) {
-      if (f.id.startsWith('ug')) f.portrait = 'anon.svg';
+      if (!f.id.startsWith('ug')) continue;
+      const place = Number(f.id.slice(2));                  // 'ug7' → 7
+      f.portrait = `p${undergroundRoster[place - 1][3]}.jpg`; // [3] — номер портрета
     }
     return data;
   } catch {

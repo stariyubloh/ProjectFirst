@@ -38,6 +38,7 @@ export type Club = {
   money: number;
   fighterIds: string[];
   alphaId?: string;
+  starters?: Partial<Record<Style, string>>;   // основна бійчиня стилю
 };
 
 export type GameState = {

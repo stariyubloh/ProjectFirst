@@ -32,7 +32,7 @@ export const lightInjury = (style: Style) => ({ name: BY_STYLE[style][0], weeks:
 // Викликати ДО нарахування втоми за бій
 export function injureAfterFight(winner: Fighter, loser: Fighter, method: string) {
   const knockout = /нокаут/i.test(method);
-  const rout = /3:0|0:3/.test(method);
+  const rout = /5:0|0:5/.test(method);
   const chance = (knockout ? 0.25 : rout ? 0.15 : 0.03) * toughFactor(loser);
   if (Math.random() < chance) {
     const s = severity();

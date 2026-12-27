@@ -1,4 +1,4 @@
-import { availableIds } from './injuries';
+import { lineupIds } from './lineup';
 import type { GameState, LeagueMatch, LeagueState, Standing } from './types';
 import { simulateFight, applyResult, power, type FightResult } from './fight';
 import { kindBetween } from './relations';
@@ -82,7 +82,7 @@ export function currentMatchOf(state: GameState, clubId: string): LeagueMatch | 
 // Рахунок за раундами береться з тексту результату: «рішення суддів 2:1», нокаут = 3:0
 function roundsOf(res: FightResult): [number, number] {
   const m = /(\d+):(\d+)/.exec(res.method);
-  return m ? [Number(m[1]), Number(m[2])] : [3, 0];
+  return m ? [Number(m[1]), Number(m[2])] : [5, 0];
 }
 
 export function recordMatch(state: GameState, winnerClub: string, loserClub: string, res: FightResult) {
@@ -111,7 +111,7 @@ export function resolveMatch(
 }
 
 function bestFighter(state: GameState, clubId: string): string {
-  const ids = availableIds(state, clubId);
+  const ids = lineupIds(state, clubId);
   return ids.reduce((best, id) =>
     power(state.fighters[id]) > power(state.fighters[best]) ? id : best, ids[0]);
 }

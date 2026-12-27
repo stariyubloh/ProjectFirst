@@ -15,9 +15,12 @@
   import { fansOf } from '../core/press';
   import { stressOf, masteryOf } from '../core/staff';
 
-  let { fighters, fightingId, onpick, onlist, onunlist, listed, marketPrice, maxPrice, minSquad, hierarchy, onalpha, onresetalpha, relationsFor }: {
+  let { fighters, fightingId, mains, lineup, onmain, onpick, onlist, onunlist, listed, marketPrice, maxPrice, minSquad, hierarchy, onalpha, onresetalpha, relationsFor }: {
     fighters: Fighter[];
     fightingId: string;
+    mains: string[];
+    lineup: string[];
+    onmain: (id: string) => void;
     onpick: (id: string) => void;
     onlist: (id: string, price: number) => void;
     onunlist: (id: string) => void;
@@ -115,6 +118,7 @@
             <b>{f.name}</b>
             <Stars value={f.potential} size={13} />
             <span class="atag">{ARCHETYPES[f.archetype].label}</span>
+            <span class="atag">{mains.includes(f.id) ? '★ Основна' : lineup.includes(f.id) ? '⇄ Заміна' : 'Запасна'}</span>
             {#if f.injury}<span class="badge">🩹 {f.injury.weeks} тиж.</span>{:else if f.id === fightingId}<span class="badge">У бою</span>{/if}
           </div>
           <span class="age">Вік: {f.age}</span>
@@ -153,8 +157,11 @@
           {ARCHETYPES[selected.archetype].label}</span>
           <small class="tagline">{ARCHETYPES[selected.archetype].tagline}</small></p>
         <button class="pick" onclick={() => onpick(selected.id)}
-          disabled={selected.id === fightingId || !!selected.injury}>
+          disabled={selected.id === fightingId || !!selected.injury || !lineup.includes(selected.id)}>
           {selected.id === fightingId ? 'Вже обрана для бою' : 'Обрати для бою'}
+        </button>
+        <button class="pick" onclick={() => onmain(selected.id)} disabled={mains.includes(selected.id)}>
+          {mains.includes(selected.id) ? '★ Основна у стилі' : 'Зробити основною'}
         </button>
         <button class="pick" onclick={() => onalpha(selected.id)} disabled={selected.id === hierarchy.alphaId}>
           {selected.id === hierarchy.alphaId ? '👑 Альфа роздягальні' : 'Зробити альфою'}
