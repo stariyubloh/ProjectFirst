@@ -147,7 +147,7 @@ export function finishRound(state: GameState): SeasonPayout[] | null {
   const payouts = table.map((row, i) => ({
     clubId: row.clubId, place: i + 1, prize: prizeFor(i + 1),
   }));
-  for (const p of payouts) state.clubs[p.clubId].money += p.prize;
+  for (const p of payouts) if (p.clubId !== state.playerClubId) state.clubs[p.clubId].money += p.prize;   // твій клуб фінансують спонсори
 
    if (lg.round >= lg.schedule.length) {
   lg.champions.push({ season: lg.season, clubId: table[0].clubId });

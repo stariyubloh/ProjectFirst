@@ -92,7 +92,7 @@ function releaseFrom(state: GameState, club: Club, f: Fighter) {
 }
 
 export function weeklyIncome(state: GameState) {
-  for (const club of Object.values(state.clubs)) club.money += WEEKLY_INCOME;
+  for (const club of Object.values(state.clubs)) if (club.id !== state.playerClubId) club.money += WEEKLY_INCOME;
 }
 
 export const UNPAID_MORALE_LOSS = 10;

@@ -2,6 +2,7 @@ import type { GameState, Fighter } from './types';
 import { simulateFight, type FightResult } from './fight';
 import { changeAuthority } from './authority';
 import { cupPool } from './lineup';
+import { sponsorCup } from './sponsors';
 
 export type CupKind = 'solo' | 'team';
 export type CupMatch = { a: number; b: number; winner?: number; score?: string }; // індекси учасників
@@ -20,7 +21,7 @@ export type CupFight = { a: Fighter; b: Fighter; res: FightResult; codes: [strin
 
 export const CUP_NAMES: Record<CupKind, string> = { solo: 'Чемпіонат світу', team: 'Командний чемпіонат 3×3' };
 export const SIZE: Record<CupKind, number> = { solo: 1, team: 3 };
-export const PRIZE: Record<CupKind, number> = { solo: 30000, team: 60000 };
+export const CUP_MORALE = 15;   // мораль усієї команди-переможниці
 
 const empty = (): CupState => ({ pending: [], active: null, past: [] });
 export const cupsOf = (s: GameState) => s.cups ?? empty();
@@ -98,10 +99,11 @@ export function playCupRound(state: GameState): CupFight[] {
 function finishCup(state: GameState, c: CupState, b: Bracket, winner: number) {
   b.champion = winner;
   const entry = b.entries[winner];
-  const final = b.rounds[b.rounds.length - 1][0];
-  const second = b.entries[final.a === winner ? final.b : final.a];
-  state.clubs[entry.clubId].money += PRIZE[b.kind];
-  state.clubs[second.clubId].money += PRIZE[b.kind] / 2;
+  for (const id of state.clubs[entry.clubId].fighterIds) {
+    const f = state.fighters[id];
+    f.morale = Math.min(100, f.morale + CUP_MORALE);
+  }
+  if (entry.clubId === state.playerClubId) sponsorCup(state, b.kind);
   entry.ids.forEach((id) => changeAuthority(state.fighters[id], 10));
   c.past.push({ kind: b.kind, season: b.season, club: state.clubs[entry.clubId].name,
     names: entry.ids.map((id) => state.fighters[id].name).join(', ') });

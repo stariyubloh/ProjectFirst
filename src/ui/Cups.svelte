@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { GameState, Fighter } from '../core/types';
-  import { cupsOf, roundName, CUP_NAMES, SIZE, PRIZE, type CupKind } from '../core/cups';
+  import { cupsOf, roundName, CUP_NAMES, SIZE, CUP_MORALE, type CupKind } from '../core/cups';
   import { ovrOf } from '../core/rating';
 
   let { game, squad, onstart, onround }: {
@@ -32,7 +32,7 @@
   {#each cups.pending as p (p.kind)}
     <div class="card">
       <b>{CUP_NAMES[p.kind]} · сезон {p.season}</b>
-      <span class="hint">Приз ${PRIZE[p.kind]}, фіналісту половина.</span>
+      <span class="hint">Нагорода: кубок і +{CUP_MORALE} моралі всій команді.</span>
       {#each { length: SIZE[p.kind] } as _, i}
         <select value={picks[i]} onchange={(e) => (picks[i] = e.currentTarget.value)}>
           <option value="">Бійчиня {i + 1}</option>
@@ -70,6 +70,8 @@
     {/each}
   </div>
 {/if}
+
+<p>🏆 Твої кубки: <b>{cups.past.filter((w) => w.club === game.clubs[game.playerClubId].name).length}</b></p>
 
 {#if cups.past.length}
   <h4>Переможці минулих турнірів</h4>

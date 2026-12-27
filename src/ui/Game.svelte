@@ -29,6 +29,8 @@
   import EventWindow from './EventWindow.svelte';
   import Cups from './Cups.svelte';
   import Staff from './Staff.svelte';
+  import Sponsors from './Sponsors.svelte';
+  import { signSponsor, sponsorWeekly, sponsorSeason } from '../core/sponsors';
   import { healWeekly } from '../core/injuries';
   import ContractOffer from './ContractOffer.svelte';
   import { refusal, applyContract, updateContracts, type Terms } from '../core/contracts';
@@ -64,7 +66,7 @@
   let objective = $derived(objectiveOf(game));
   let squad = $derived(club.fighterIds.map((id) => game.fighters[id]));
 
-  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'transfers' | 'league' | 'history' | 'agents' | 'underground' | 'cups' | 'staff'>('home');
+  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'transfers' | 'league' | 'history' | 'agents' | 'underground' | 'cups' | 'staff' | 'sponsors'>('home');
   let leagueTab = $state<'table' | 'calendar'>('table');
   let historyTab = $state<'matches' | 'hall'>('matches');
   const groups = [
@@ -74,6 +76,7 @@
       { id: 'training', label: 'Тренування' },
       { id: 'facilities', label: "Об'єкти" },
       { id: 'staff', label: 'Персонал' },
+      { id: 'sponsors', label: 'Спонсори' },
     ] },
     { title: 'Люди', tabs: [
       { id: 'relations', label: 'Відносини' },
@@ -313,6 +316,7 @@
     playOtherMatches(game, game.playerClubId);
 
     const hallBefore = game.hallOfFame.length;
+    if (game.league.round === game.league.schedule.length - 1) sponsorWeekly(game);   // останній тиждень сезону
     const payouts = finishRound(game);   // один виклик
     if (payouts) scheduleCups(game, game.league.season - 1);
     const inducted = game.hallOfFame.length > hallBefore
@@ -327,12 +331,14 @@
       const champion = game.clubs[payouts[0].clubId].name;
       news.unshift(
         `Сезон завершено! Чемпіон: ${champion}.`,
-        `Твій клуб посів ${mine.place}-те місце й отримав призові $${mine.prize}.`,
+        `Твій клуб посів ${mine.place}-те місце.`,
+        ...sponsorSeason(game, mine.place),
         ...judgeSeason(game, mine.place),
       );
     }
     news.push(...updateContracts(game));
     const social = game.relNews.splice(0);
+    if (!payouts) sponsorWeekly(game);
     weeklyIncome(game);
     news.push(...paySalaries(game));
 
@@ -424,6 +430,13 @@
       {#each squad.filter((f) => f.injury) as f (f.id)}
         <span>{f.name}: {f.injury!.name.toLowerCase()}, ще {f.injury!.weeks} тиж.</span>
       {/each}
+    </div>
+  {/if}
+
+  {#if !game.sponsor && tab !== 'sponsors'}
+    <div class="relbanner" style="border-color: #3fb950">
+      <b>💰 Немає спонсора: клуб не отримує грошей</b>
+      <button class="hire" onclick={() => (tab = 'sponsors')}>Обрати спонсора</button>
     </div>
   {/if}
 
@@ -519,6 +532,8 @@
     <Transfers {game} minSquad={MIN_SQUAD} onpoach={(id) => (deal = { kind: 'poach', id })} onaccept={accept} onreject={reject}
       onunlist={(id) => unlistFighter(game, id)}
       onprofile={(id) => (profileId = id)} />
+  {:else if tab === 'sponsors'}
+    <Sponsors {game} onsign={(id) => (notice = { text: signSponsor(game, id), ok: true })} />
   {:else if tab === 'staff'}
     <Staff {game} onhire={hireStaff} onfire={(role) => fireCoach(game, role)} />
   {:else if tab === 'cups'}

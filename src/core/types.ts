@@ -47,6 +47,7 @@ export type GameState = {
   clubs: Record<string, Club>;
   fighters: Record<string, Fighter>;
   playerClubId: string;
+  sponsor?: { id: string; until: number };
   freeAgents: string[];
   training: TrainingState;
   league: LeagueState;
