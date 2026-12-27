@@ -1,4 +1,5 @@
-import { injureAfterFight } from './injuries';
+import { injureAfterFight, lightInjury } from './injuries';
+import { stressOf } from './staff';
 import type { GameState, Fighter } from './types';
 import { undergroundRoster } from '../data/underground';
 import { simulateFight, type FightResult } from './fight';
@@ -14,13 +15,28 @@ export type UndergroundState = {
   beaten: number[];                 // місця переможених
   signed: number[];                 // місця тих, хто вже підписав контракт
   best: Record<string, number>;     // найвище місце, яке здобула твоя дівчина
+  marks?: Record<number, Mark>;     // наслідки для суперниць, за місцем
+  pending?: { place: number; fighterId: string }; // перемога, після якої ще не зроблено вибір
 };
+
+export type Mark = {
+  dead?: boolean;
+  injury?: { name: string; until: number };                 // until: тиждень одужання
+  shame?: { morale: number; stress: number; week: number }; // дебаф після приниження
+};
+
+export type Verdict = 'leave' | 'injure' | 'humiliate' | 'destroy';
+
+export const DEATH_CHANCE = 1 / 150;
+const SHAME_MORALE = 20;   // скільки моралі втрачає принижена
+const SHAME_STRESS = 30;   // скільки стресу отримує
+const SHAME_FADE = 3;      // на стільки дебаф слабшає щотижня
 
 const empty = (): UndergroundState => ({ lastWeek: null, beaten: [], signed: [], best: {} });
 // лише читання: безпечно для $derived
 export const undergroundOf = (state: GameState) => state.underground ?? empty();
 
-export function ladderFighter(place: number): Fighter & { code: string } {
+export function ladderFighter(place: number, state?: GameState): Fighter & { code: string } {
   const [name, code, age, portrait, mainStyle, archetype, potential,
     strength, speed, technique, stamina, toughness] = undergroundRoster[place - 1];
   const f = {
@@ -29,7 +45,16 @@ export function ladderFighter(place: number): Fighter & { code: string } {
     portrait: `p${portrait}.jpg`, age, mainStyle, archetype, potential,
     stats: { strength, speed, technique, stamina, toughness },
     morale: 70, fatigue: 0, wins: 0, losses: 0, salary: 0,
-  };
+  } as Fighter & { code: string };
+  const mark = state?.underground?.marks?.[place];
+  if (mark?.injury && state!.week < mark.injury.until) {
+    f.injury = { name: mark.injury.name, weeks: mark.injury.until - state!.week, fresh: false };
+  }
+  if (mark?.shame) {
+    const faded = (state!.week - mark.shame.week) * SHAME_FADE;
+    f.morale -= Math.max(0, mark.shame.morale - faded);
+    f.stress = Math.max(0, mark.shame.stress - faded);
+  }
   f.salary = Math.round(ovrOf(f) ** 2 / 50) * 10;
   return f;
 }
@@ -43,6 +68,9 @@ export function challengeBlock(state: GameState, fighterId: string, place: numbe
   if (state.fighters[fighterId]?.injury) return 'Вона травмована.';
   if (u.lastWeek === state.week) return 'Цього тижня бій уже був.';
   if (u.signed.includes(place)) return 'Вона вже підписала контракт.';
+  if (u.marks?.[place]?.dead) return 'Вона загинула.';
+  if (ladderFighter(place, state).injury) return 'Суперниця травмована.';
+  if (u.pending) return 'Спершу виріши долю переможеної.';
   if (place < reachOf(state, fighterId)) return 'Зависоко: спершу піднімись у рейтингу.';
   return null;
 }
@@ -51,17 +79,18 @@ export function challengeBlock(state: GameState, fighterId: string, place: numbe
 export function fightUnderground(state: GameState, fighterId: string, place: number) {
   if (challengeBlock(state, fighterId, place)) return null;
   const me = state.fighters[fighterId];
-  const opp = ladderFighter(place);
+  const opp = ladderFighter(place, state);
   const res: FightResult = simulateFight(me, opp);
   const won = res.winnerId === me.id;
   const u = (state.underground ??= empty());
   u.lastWeek = state.week;
-  // травмуватися може лише твоя: суперниця з підпілля не зберігається
-  injureAfterFight(won ? opp : me, won ? { ...opp } : me, res.method);
+  // випадкова травма зачіпає лише твою: долю суперниці вирішуєш ти після бою
+  injureAfterFight(won ? me : opp, won ? { ...opp } : me, res.method);
   if (won) {
     me.wins++;
     if (!u.beaten.includes(place)) u.beaten.push(place);
     u.best[me.id] = Math.min(place, u.best[me.id] ?? place);
+    u.pending = { place, fighterId: me.id };
   } else me.losses++;
   me.fatigue = Math.min(100, me.fatigue + (won ? 20 : 30));
   me.morale = Math.max(0, Math.min(100, me.morale + (won ? 8 : -10)));
@@ -69,12 +98,45 @@ export function fightUnderground(state: GameState, fighterId: string, place: num
   return { me, opp, res, won };
 }
 
+const clamp = (n: number) => Math.max(0, Math.min(100, n));
+
+// Вибір після перемоги. Повертає текст того, що сталося.
+export function applyVerdict(state: GameState, verdict: Verdict): string {
+  const u = state.underground;
+  if (!u?.pending) return '';
+  const { place, fighterId } = u.pending;
+  delete u.pending;
+  const me = state.fighters[fighterId];
+  const opp = ladderFighter(place, state);
+  if (verdict === 'leave') return `${me.name} просто йде з арени.`;
+
+  const mark = ((u.marks ??= {})[place] ??= {});
+  if (verdict === 'humiliate') {
+    mark.shame = {
+      morale: Math.min(50, 70 - opp.morale + SHAME_MORALE),
+      stress: clamp(stressOf(opp) + SHAME_STRESS),
+      week: state.week,
+    };
+    me.morale = clamp(me.morale + 10);
+    me.stress = clamp(stressOf(me) - 15);
+    return `${me.name} принижує ${opp.name}: суперниця втрачає мораль і отримує стрес, а ${me.name} піднесена.`;
+  }
+
+  if (verdict === 'destroy' && Math.random() < DEATH_CHANCE) {
+    mark.dead = true;
+    return `${opp.name} не пережила цього бою.`;
+  }
+  const hurt = lightInjury(me.mainStyle);
+  mark.injury = { name: hurt.name, until: state.week + hurt.weeks + 1 };
+  return `${opp.name} отримує травму: ${hurt.name.toLowerCase()}.`;
+}
+
 export function signBeaten(state: GameState, place: number): TransferResult {
   const u = undergroundOf(state);
   const club = state.clubs[state.playerClubId];
-  const { code, ...f } = ladderFighter(place);
+  const { code, ...f } = ladderFighter(place, state);
   const fee = signFee(f.salary);
-  if (!u.beaten.includes(place) || u.signed.includes(place)) return { ok: false, reason: 'Контракт недоступний.' };
+  if (!u.beaten.includes(place) || u.signed.includes(place) || u.marks?.[place]?.dead) return { ok: false, reason: 'Контракт недоступний.' };
   if (club.fighterIds.length >= MAX_SQUAD) return { ok: false, reason: 'Склад заповнений.' };
   if (club.money < fee) return { ok: false, reason: 'Не вистачає грошей.' };
   club.money -= fee;

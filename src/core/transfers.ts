@@ -4,7 +4,7 @@ import { ovrOf } from './rating';
 import { logTransfer } from './transferLog';
 
 export const MIN_SQUAD = 4;
-export const MAX_SQUAD = 8;
+export const MAX_SQUAD = 12;
 
 export const signFee = (salary: number) => salary * 8;
 export const severance = (salary: number) => salary * 2;
@@ -55,7 +55,7 @@ export function releaseFighter(state: GameState, fighterId: string): TransferRes
 }
 
 export const AI_MIN = 5;
-export const AI_MAX = 7;
+export const AI_MAX = 11;
 export const WEEKLY_INCOME = 3000;   // спонсорські для кожного клубу на тиждень
 const AI_ACTION_CHANCE = 0.4;        // шанс, що клуб щось зробить цього тижня
 const AI_RESERVE = 3000;             // скільки грошей ШІ залишає про запас

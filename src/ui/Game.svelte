@@ -14,7 +14,8 @@
   import Roster from './Roster.svelte';
   import { developWeekly } from '../core/growth';
   import Underground from './Underground.svelte';
-  import { fightUnderground, signBeaten } from '../core/underground';
+  import { fightUnderground, signBeaten, applyVerdict, ladderFighter, type Verdict } from '../core/underground';
+  import Mercy from './Mercy.svelte';
   import { trainWeekly } from '../core/training';
   import Training from './Training.svelte';
   import WeekReport, { type ReportRow } from './WeekReport.svelte';
@@ -171,6 +172,9 @@
     const { me, opp, res } = r;
     match = { a: me, b: opp, res, codes: [club.code, opp.code], frames: buildTimeline(me, opp, res), pit: 'Підпільний бій' };
   }
+  function choose(verdict: Verdict) {
+    notice = { text: applyVerdict(game, verdict), ok: true };
+  }
   function signPit(place: number) {
     const r = signBeaten(game, place);
     notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
@@ -260,7 +264,7 @@
     }
     if (match.pit) {
       const won = res.winnerId === a.id;
-      notice = { text: won ? `${a.name} перемогла ${b.name}. Тепер їй можна запропонувати контракт.` : `${a.name} програла ${b.name}.`, ok: won };
+      if (!won) notice = { text: `${a.name} програла ${b.name}.`, ok: false };
       match = null;
       return;
     }
@@ -512,6 +516,11 @@
       onclose={finishFight}
     />
     {/key}
+  {/if}
+
+  {#if game.underground?.pending && !match}
+    {@const p = game.underground.pending}
+    <Mercy winner={game.fighters[p.fighterId]?.name ?? ''} loser={ladderFighter(p.place, game).name} onchoose={choose} />
   {/if}
 
   {#if game.board?.fired}

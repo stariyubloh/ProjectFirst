@@ -26,6 +26,9 @@ const hurt = (f: Fighter, name: string, weeks: number) => {
   if (!f.injury) f.injury = { name, weeks, fresh: true };
 };
 
+// Легка травма за стилем тієї, хто її завдала
+export const lightInjury = (style: Style) => ({ name: BY_STYLE[style][0], weeks: rand(...WEEKS[0]) });
+
 // Викликати ДО нарахування втоми за бій
 export function injureAfterFight(winner: Fighter, loser: Fighter, method: string) {
   const knockout = /нокаут/i.test(method);

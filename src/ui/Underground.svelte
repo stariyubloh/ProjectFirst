@@ -16,7 +16,7 @@
   let picked = $state('');
   let me = $derived(squad.find((f) => f.id === picked) ?? squad[0]);
   let u = $derived(undergroundOf(game));
-  const ladder = undergroundRoster.map((_, i) => ({ place: i + 1, f: ladderFighter(i + 1) }));
+  let ladder = $derived(undergroundRoster.map((_, i) => ({ place: i + 1, f: ladderFighter(i + 1, game) })));
   let beaten = $derived(ladder.filter((r) => u.beaten.includes(r.place)));
   let full = $derived(squad.length >= MAX_SQUAD);
   let money = $derived(game.clubs[game.playerClubId].money);
@@ -47,10 +47,15 @@
       <tr>
         <td>#{r.place}</td>
         <td><img src={`/portraits/${r.f.portrait}`} alt={r.f.name} /></td>
-        <td><b>{r.f.name}</b><br /><small><Flag code={r.f.code} size={16} /> {r.f.age} р. · {styleLabels[r.f.mainStyle]}</small></td>
+        <td><b>{r.f.name}</b><br /><small><Flag code={r.f.code} size={16} /> {r.f.age} р. · {styleLabels[r.f.mainStyle]}</small>
+          {#if u.marks?.[r.place]?.dead}<br /><small>✝ Загинула</small>
+          {:else if r.f.injury}<br /><small>🩹 {r.f.injury.name}, ще {r.f.injury.weeks} тиж.</small>{/if}
+        </td>
         <td>OVR {ovrOf(r.f)}</td>
         <td>
-          {#if signed}
+          {#if u.marks?.[r.place]?.dead}
+            <small>—</small>
+          {:else if signed}
             <small>Підписала контракт</small>
           {:else if section === 'beaten'}
             {@const fee = signFee(r.f.salary)}

@@ -38,6 +38,10 @@ export function loadGame(): SaveData | null {
     data.game.relNews ??= [];
     data.game.training ??= { team: 5, plans: {}, last: {} };
     Object.values(data.game.fighters as GameState['fighters']).forEach(initMax);
+    // у підписаних із підпілля теж силует замість фото
+    for (const f of Object.values(data.game.fighters as GameState['fighters'])) {
+      if (f.id.startsWith('ug')) f.portrait = 'anon.svg';
+    }
     return data;
   } catch {
     return null;
