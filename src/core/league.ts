@@ -1,6 +1,8 @@
 import type { GameState, LeagueMatch, LeagueState, Standing } from './types';
 import { simulateFight, applyResult, power, type FightResult } from './fight';
 import { kindBetween } from './relations';
+import { inductSeason } from './hall';
+import type { HallEntry } from './types';
 
 export const POINTS_PER_WIN = 3;
 
@@ -25,9 +27,12 @@ function shuffle<T>(arr: T[]): T[] {
   }
   return a;
 }
+export const MEETINGS = 3;   
 
-// Кожен клуб грає з кожним по одному разу (потрібна парна кількість клубів)
-export function makeSchedule(clubIds: string[]): LeagueMatch[][] {
+
+
+// Одне коло: кожен клуб грає з кожним по одному разу
+function singleCycle(clubIds: string[]): LeagueMatch[][] {
   const ids = [...clubIds];
   const n = ids.length;
   const rounds: LeagueMatch[][] = [];
@@ -44,12 +49,26 @@ export function makeSchedule(clubIds: string[]): LeagueMatch[][] {
   return rounds;
 }
 
+// Сезон: MEETINGS кіл, у кожному колі тури перемішані, у непарних колах дім і гості міняються
+export function makeSchedule(clubIds: string[]): LeagueMatch[][] {
+  const base = singleCycle(clubIds);
+  const all: LeagueMatch[][] = [];
+  for (let c = 0; c < MEETINGS; c++) {
+    const cycle = shuffle(base).map((round) =>
+      round.map((m) => (c % 2 === 1 ? { home: m.away, away: m.home } : m)),
+    );
+    all.push(...cycle);
+  }
+  return all;
+}
+
 export function createLeague(clubIds: string[]): LeagueState {
   return {
     season: 1, round: 0,
     schedule: makeSchedule(shuffle(clubIds)),
     standings: freshStandings(clubIds),
     champions: [],
+    myResults: {},
   };
 }
 
@@ -71,6 +90,10 @@ export function recordMatch(state: GameState, winnerClub: string, loserClub: str
   const L = state.league.standings[loserClub];
   W.played++; W.wins++; W.points += POINTS_PER_WIN; W.roundsWon += w; W.roundsLost += l;
   L.played++; L.losses++; L.roundsWon += l; L.roundsLost += w;
+  const me = state.playerClubId;
+  if (winnerClub === me || loserClub === me) {
+    state.league.myResults[state.league.round] = winnerClub === me ? 'W' : 'L';
+  }
 }
 
 // Провести бій, застосувати наслідки для бійчинь і записати в таблицю
@@ -125,11 +148,18 @@ export function finishRound(state: GameState): SeasonPayout[] | null {
   }));
   for (const p of payouts) state.clubs[p.clubId].money += p.prize;
 
+   if (lg.round >= lg.schedule.length) {
   lg.champions.push({ season: lg.season, clubId: table[0].clubId });
+   }
+      inductSeason(state, lg.season, tableOf(lg)[0].clubId);
+    state.seasonStats = {};    
   lg.season++;
   lg.round = 0;
+  lg.myResults = {};
   const ids = Object.keys(state.clubs);
   lg.standings = freshStandings(ids);
   lg.schedule = makeSchedule(shuffle(ids));
   return payouts;
+
+   
 }

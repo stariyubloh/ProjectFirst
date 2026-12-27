@@ -3,6 +3,8 @@ import { recordFight, koShift } from './relations';
 import { styleLabels, styleModifier, type Style } from '../data/styles';
 import { fightBonus, koThreshold, effectsOf } from '../data/archtypes';
 import { rehabFactor } from './facilities';
+import { changeAuthority } from './authority';
+import { recordSeasonStats } from './hall';
 
 
 export type FightResult = {
@@ -44,16 +46,16 @@ export function simulateFight(a: Fighter, b: Fighter, kind: RelationKind | null 
   const styles: [Style, Style] = [styleA, styleB];
   const rounds: RoundResult[] = [];
 
-for (let r = 1; r <= 3; r++) {
+for (let r = 1; r <= 5; r++) {
   const pa = power(a) * (1 + modA) + (Math.random() - 0.5) * 30;
   const pb = power(b) * (1 + modB) + (Math.random() - 0.5) * 30;
   const roundWinner = pa > pb ? a : b;
   const roundLoser = roundWinner === a ? b : a;
   const gap = Math.abs(pa - pb);
-  const ko = gap > koThreshold(roundWinner, roundLoser);
+  const ko = gap > koThreshold(roundWinner, roundLoser, 28 + koShift(kind));
   rounds.push({ winner: pa > pb ? 0 : 1, gap, ko });
 
-  if (gap > koThreshold(roundWinner, roundLoser, 28 + koShift(kind))) { 
+  if (ko) {
     log.push(`Раунд ${r}: ${roundWinner.name} нокаутує ${roundLoser.name}!`);
     return { winnerId: roundWinner.id, loserId: roundLoser.id, method: `нокаут у раунді ${r}`, log, styles, rounds };
   }
@@ -78,6 +80,8 @@ export function applyResult(state: GameState, res: FightResult) {
 
   w.wins++;
   l.losses++;
+  changeAuthority(w, 3);
+  changeAuthority(l, -3);
 
   const fw = effectsOf(w.archetype);
   const fl = effectsOf(l.archetype);
@@ -89,4 +93,5 @@ export function applyResult(state: GameState, res: FightResult) {
   w.morale = Math.min(100, w.morale + Math.round(8 * fw.moraleWin));
   l.morale = Math.max(0, l.morale - Math.round(10 * fl.moraleLoss));
   recordFight(state, res);
+  recordSeasonStats(state, res);
 }

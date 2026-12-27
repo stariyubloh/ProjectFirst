@@ -46,9 +46,8 @@
         <p>Вік: <b>{fighter.age}</b> · OVR: <b class="accent">{ovr}</b></p>
         <p>Потенціал: <Stars value={fighter.potential} size={16} /> · стеля <b>{ceilingOf(fighter.potential)}</b></p>
         <p>Країна: <b>{fighter.country}</b></p>
-        <p>Стиль: <b>{styleLabels[fighter.mainStyle]}</b>
+        <p>Стиль: <b>{styleLabels[fighter.mainStyle]}</b></p>
         <p>Архетип: <b>{ARCHETYPES[fighter.archetype].label}</b></p>
-        <p><span class="second">+ {styleLabels[fighter.secondStyle]}</span></p>
         <p>Рекорд: <b>{fighter.wins}/{fighter.losses}</b> · Зарплата: <b>${fighter.salary}</b></p>
       </div>
     </div>

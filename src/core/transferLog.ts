@@ -27,6 +27,7 @@ export type TransferState = {
   nextId: number;
   history: TransferRecord[];
   offers: TransferOffer[];
+  listed?: Record<string, number>; // виставлені на трансфер: id бійчині -> твоя ціна
 };
 
 export const HISTORY_SEASONS = 2;   // скільки сезонів зберігається історія

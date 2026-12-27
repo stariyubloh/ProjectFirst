@@ -8,11 +8,12 @@
 </script>
 
 <script lang="ts">
-  let { week, rows, news = [], social = [], onclose }: {
+  let { week, rows, news = [], social = [], highlights = [], onclose }: {
     week: number;
     rows: ReportRow[];
     news?: string[];
     social?: string[];
+    highlights?: string[];
     onclose: () => void;
   } = $props();
 
@@ -37,7 +38,12 @@
 
     <div class="body">
       <p class="sub">Тиждень {week} завершено</p>
-
+            {#if highlights.length}
+        <h3>🏆 Підсумки сезону</h3>
+        <ul>
+          {#each highlights as h}<li class="news">{h}</li>{/each}
+        </ul>
+      {/if}
       <h3>💪 Результати тренувань</h3>
       {#if rows.length === 0}
         <p class="empty">Цього тижня ніхто не покращився.</p>

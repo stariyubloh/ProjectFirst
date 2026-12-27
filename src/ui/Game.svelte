@@ -1,12 +1,14 @@
 <script lang="ts">
   import { createNewGame } from '../core/world';
+  import { hierarchyOf, appointAlpha, resetAlpha, weeklyHierarchy, pendingChallenge, simulateChallenge, resolveChallenge } from '../core/hierarchy';
+  import { saveGame, type SaveData } from '../core/save';
   import type { Fighter, TrainingFocus, StatKey } from '../core/types';
   import { simulateFight, applyResult, type FightResult } from '../core/fight';
   import { buildTimeline, type Frame } from '../core/timeline';
   import Dashboard, { type Fixture, type MatchRecord } from './Dashboard.svelte';
   import FightWindow from './FightWindow.svelte';
   import FighterProfile from './FighterProfile.svelte';
-  import Flag from './flag.svelte';
+  import Flag from './Flag.svelte';
   import { styleLabels } from '../data/styles';
   import { matchupLines, STYLE_BONUS } from '../data/styles';
   import Roster from './Roster.svelte';
@@ -17,7 +19,7 @@
   import WeekReport, { type ReportRow } from './WeekReport.svelte';
   import League from './League.svelte';
   import { resolveMatch, recordMatch, playOtherMatches, finishRound, currentMatchOf } from '../core/league';
-  import { hireFighter, releaseFighter, signFee, aiTransfers, weeklyIncome, MIN_SQUAD, MAX_SQUAD } from '../core/transfers';
+  import { hireFighter, signFee, aiTransfers, weeklyIncome, MIN_SQUAD, MAX_SQUAD } from '../core/transfers';
   import { ovrOf } from '../core/rating';
   import { refreshAgents } from '../core/market';
   import Relationships from './Relationships.svelte';
@@ -25,14 +27,19 @@
   import { KIND_INFO } from '../data/relationKinds';
   import Facilities from './Facilities.svelte';
   import { upgradeFacility } from '../core/facilities';
+  import Transfers from './Transfers.svelte';
+  import { poachFighter, acceptOffer, rejectOffer, weeklyTransferMarket, listFighter, unlistFighter, askingPrice, maxListPrice } from '../core/transferMarket';
   import type { FacilityId } from '../data/facilities';
+  import HallOfFame from './HallOfFame.svelte';
+  import Calendar from './Calendar.svelte';
 
-  let { playerCode, onexit }: { playerCode: string; onexit: () => void } = $props();
+  let { playerCode, save, onexit }: { playerCode: string; save: SaveData | null; onexit: () => void } = $props();
 
   // svelte-ignore state_referenced_locally
-  let game = $state(createNewGame(playerCode));
+  let game = $state(save?.game ?? createNewGame(playerCode));
   let club = $derived(game.clubs[game.playerClubId]);
-  let selectedId = $state(game.clubs[game.playerClubId].fighterIds[0]);
+  // svelte-ignore state_referenced_locally
+  let selectedId = $state(save?.selectedId ?? game.clubs[game.playerClubId].fighterIds[0]);
 
       type SortKey = 'name' | 'age' | 'ovr' | 'potential' | 'salary';
   let sortKey = $state<SortKey>('ovr');
@@ -63,16 +70,19 @@
   
   let squad = $derived(club.fighterIds.map((id) => game.fighters[id]));
 
-  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'league' | 'agents'>('home');
+  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'transfers' | 'calendar' | 'league' | 'hall' | 'agents'>('home');
   const tabs = [
     { id: 'home', label: 'Головна' },
     { id: 'squad', label: 'Склад' },
     { id: 'training', label: 'Тренування' },
     { id: 'facilities', label: "Об'єкти" },
     { id: 'relations', label: 'Відносини' },
+    { id: 'transfers', label: 'Трансфери' },
     { id: 'league', label: 'Ліга' },
+    { id: 'hall', label: 'Зал слави' },
     { id: 'agents', label: 'Вільні агентки' },
-  ] as const;;
+    { id: 'calendar', label: 'Календар' },
+  ] as const;
 
   function newFixture(): Fixture {
     const m = currentMatchOf(game, game.playerClubId)!;
@@ -85,10 +95,19 @@
       played: false,
     };
   }
-  let fixture = $state(newFixture());
-  let history = $state<MatchRecord[]>([]);
+  // svelte-ignore state_referenced_locally
+  let fixture = $state(save?.fixture ?? newFixture());
+  // svelte-ignore state_referenced_locally
+  let history = $state<MatchRecord[]>(save?.history ?? []);
 
-  let report = $state.raw<{ week: number; rows: ReportRow[]; news: string[]; social: string[] } | null>(null);
+  // автозбереження після кожної зміни
+  $effect(() => {
+    saveGame({ game, fixture, history, selectedId });
+  });
+
+  let report = $state.raw<{
+    week: number; rows: ReportRow[]; news: string[]; social: string[]; highlights: string[];
+  } | null>(null);
   let matchKind = $derived(kindBetween(game, selectedId, fixture.oppId));
   let profileId = $state<string | null>(null);
   let profile = $derived(profileId ? game.fighters[profileId] : null);
@@ -97,7 +116,18 @@
   let match = $state.raw<{
     a: Fighter; b: Fighter; codes: [string, string];
     res: FightResult; frames: Frame[];
+    title?: boolean;   // бій за титул альфи, а не матч ліги
   } | null>(null);
+
+  let challenge = $derived(pendingChallenge(game));
+
+  function fightChallenge() {
+    if (!challenge) return;
+    const a = game.fighters[challenge.challengerId];
+    const b = game.fighters[challenge.alphaId];
+    const res = simulateChallenge(game, a.id, b.id);
+    match = { a, b, res, codes: [club.code, club.code], frames: buildTimeline(a, b, res), title: true };
+  }
 
   function fight() {
     if (fixture.played) return;
@@ -124,13 +154,35 @@
     notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
   }
 
-  function release(id: string) {
-    const r = releaseFighter(game, id);
+  function list(id: string, price: number) {
+    const r = listFighter(game, id, price);
     notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
-    if (r.ok) {
-      if (selectedId === id) selectedId = club.fighterIds[0];
-      if (profileId === id) profileId = null;
+  }
+
+  // після трансферу прибираємо посилання на бійчиню, яка змінила клуб
+  function syncAfterTransfer() {
+    if (!club.fighterIds.includes(selectedId)) selectedId = club.fighterIds[0];
+    if (!fixture.played && !game.clubs[fixture.oppClubId].fighterIds.includes(fixture.oppId)) {
+      fixture = newFixture();
     }
+  }
+  function poach(id: string) {
+    const r = poachFighter(game, id);
+    notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
+    if (r.ok) syncAfterTransfer();
+  }
+  function accept(offerId: number) {
+    const r = acceptOffer(game, offerId);
+    notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
+    if (r.ok) syncAfterTransfer();
+  }
+  function reject(offerId: number) {
+    const r = rejectOffer(game, offerId);
+    notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
+  }
+
+  function makeAlpha(id: string) {
+    notice = { text: appointAlpha(game, id), ok: true };
   }
 
   function setTeamIntensity(value: number) {
@@ -148,6 +200,11 @@
   function finishFight() {
     if (!match) return;
     const { a, b, res, codes } = match;
+    if (match.title) {
+      notice = { text: resolveChallenge(game, game.playerClubId, a.id, b.id, res), ok: true };
+      match = null;
+      return;
+    }
     applyResult(game, res);
     const winnerClub = res.winnerId === a.id ? game.playerClubId : fixture.oppClubId;
     const loserClub = winnerClub === game.playerClubId ? fixture.oppClubId : game.playerClubId;
@@ -167,10 +224,15 @@
       resolveMatch(game, game.playerClubId, selectedId, fixture.oppClubId, fixture.oppId);
     }
     playOtherMatches(game, game.playerClubId);
-  const payouts = finishRound(game);
+
+    const hallBefore = game.hallOfFame.length;
+    const payouts = finishRound(game);   // один виклик
+    const inducted = game.hallOfFame.length > hallBefore
+      ? game.hallOfFame[game.hallOfFame.length - 1]
+      : null;
 
     weeklyRelations(game);
-    const news = [...aiTransfers(game), ...refreshAgents(game)];
+    const news = [...weeklyHierarchy(game), ...weeklyTransferMarket(game), ...aiTransfers(game), ...refreshAgents(game)];
       if (payouts) {
       const mine = payouts.find((p) => p.clubId === game.playerClubId)!;
       const champion = game.clubs[payouts[0].clubId].name;
@@ -184,6 +246,7 @@
 
     game.week++;
     trainWeekly(game);
+    if (!club.fighterIds.includes(selectedId)) selectedId = club.fighterIds[0];
     fixture = newFixture();
 
     const rows: ReportRow[] = [];
@@ -195,7 +258,12 @@
       }));
       if (gains.length) rows.push({ name: f.name, gains });
     }
-    report = { week: done, rows, news, social };
+        const highlights: string[] = [];
+    if (inducted) {
+      highlights.push(`Сезон ${inducted.season} завершено.${inducted.championClub ? ` Чемпіон ліги: ${inducted.championClub}.` : ''}`);
+      highlights.push(`У Зал слави вводиться ${inducted.name} (${inducted.clubName}): ${inducted.score} балів.`);
+    }
+    report = { week: done, rows, news, social,highlights };
   }
   
 </script>
@@ -222,6 +290,14 @@
     </div>
   {/if}
 
+  {#if challenge}
+    <div class="relbanner" style="border-color: #f2c230">
+      <b>👑 Бій за титул альфи: {game.fighters[challenge.challengerId].name} проти {game.fighters[challenge.alphaId].name}</b>
+      <span>Якщо перейти до наступного тижня, бій пройде без тебе.</span>
+      <button class="hire" onclick={fightChallenge}>Провести бій</button>
+    </div>
+  {/if}
+
   {#if tab === 'home'}
       {#if matchKind && matchKind !== 'acquaintances'}
       <div class="relbanner" style="border-color: {KIND_INFO[matchKind].color}">
@@ -237,7 +313,13 @@
     />
   {:else if tab === 'squad'}
     <Roster fighters={squad} fightingId={selectedId}
-      onpick={(id) => (selectedId = id)} onrelease={release} minSquad={MIN_SQUAD}
+      onpick={(id) => (selectedId = id)} onlist={list} onunlist={(id) => unlistFighter(game, id)}
+      listed={game.transfers?.listed ?? {}}
+      marketPrice={(id) => askingPrice(game, game.fighters[id])}
+      maxPrice={(id) => maxListPrice(game, game.fighters[id])}
+      minSquad={MIN_SQUAD}
+      hierarchy={hierarchyOf(game, game.playerClubId)}
+      onalpha={makeAlpha} onresetalpha={() => resetAlpha(game)}
       relationsFor={(id) => relationsOf(game, id)} />
   {:else if tab === 'training'}
     <Training
@@ -262,9 +344,27 @@
       relations={game.relations}
       myClubId={game.playerClubId}
     />
-    {:else if tab === 'league'}
+  {:else if tab === 'calendar'}
+    <Calendar league={game.league} clubs={game.clubs} playerClubId={game.playerClubId} />
+  {:else if tab === 'league'}
     <League league={game.league} clubs={game.clubs} playerClubId={game.playerClubId}
-  fighters={game.fighters} onprofile={(id) => (profileId = id)} />
+      fighters={game.fighters} onprofile={(id) => (profileId = id)} />
+  {:else if tab === 'hall'}
+    <HallOfFame
+      fighters={game.fighters}
+      clubs={game.clubs}
+      seasonStats={game.seasonStats}
+      hall={game.hallOfFame}
+      season={game.league.season}
+      round={game.league.round}
+      rounds={game.league.schedule.length}
+      myClubId={game.playerClubId}
+      onprofile={(id) => (profileId = id)}
+    />
+  {:else if tab === 'transfers'}
+    <Transfers {game} minSquad={MIN_SQUAD} onpoach={poach} onaccept={accept} onreject={reject}
+      onunlist={(id) => unlistFighter(game, id)}
+      onprofile={(id) => (profileId = id)} />
   {:else}
   <h3>Вільні агентки ({agents.length})</h3>
   <p class="hint">Склад: {squad.length}/{MAX_SQUAD} · бюджет ${club.money}. Найм коштує вісім зарплат.</p>
@@ -311,6 +411,7 @@
     <FightWindow
       a={match.a} b={match.b} codes={match.codes}
       result={match.res} frames={match.frames}
+      title={match.title ? '👑 Бій за титул альфи' : ''}
       onclose={finishFight}
     />
   {/if}
@@ -320,8 +421,10 @@
   {/if}
 
   {#if report}
-    <WeekReport week={report.week} rows={report.rows} news={report.news} social={report.social} onclose={() => (report = null)} />
+    <WeekReport week={report.week} rows={report.rows} news={report.news}
+      social={report.social} highlights={report.highlights} onclose={() => (report = null)} />
   {/if}
+
 </main>
 
 <style>

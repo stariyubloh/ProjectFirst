@@ -106,8 +106,10 @@ export function createNewGame(playerCode: string): GameState {
     nextAgentId: 0,
     training: { team: 5, plans: {}, last: {} },
     relations: {},
+    seasonStats: {},
+    hallOfFame: [],
     relNews: [],
-    league: { season: 1, round: 0, schedule: [], standings: {}, champions: [] },
+    league: { season: 1, round: 0, schedule: [], standings: {}, champions: [], myResults: {} },
   };
 
   const used = new Set<string>();

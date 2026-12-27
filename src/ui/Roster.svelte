@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { Fighter } from '../core/types';
+  import type { Hierarchy } from '../core/hierarchy';
+  import { authorityOf } from '../core/authority';
   import { allStyles, styleLabels, type Style } from '../data/styles';
   import { roster as rosterData } from '../data/roster';
   import Portrait from './Portrait.svelte';
@@ -7,27 +9,42 @@
   import Stars from './Stars.svelte';
   import { ceilingOf } from '../core/rating';
   import { ARCHETYPES } from '../data/archtypes';
-  import { severance } from '../core/transfers';
   import { KIND_INFO } from '../data/relationKinds';
   import type { RelationLine } from '../core/relations';
 
-  let { fighters, fightingId, onpick, onrelease, minSquad, relationsFor }: {
+  let { fighters, fightingId, onpick, onlist, onunlist, listed, marketPrice, maxPrice, minSquad, hierarchy, onalpha, onresetalpha, relationsFor }: {
     fighters: Fighter[];
     fightingId: string;
     onpick: (id: string) => void;
-    onrelease: (id: string) => void;
+    onlist: (id: string, price: number) => void;
+    onunlist: (id: string) => void;
+    listed: Record<string, number>;
+    marketPrice: (id: string) => number;
+    maxPrice: (id: string) => number;
     minSquad: number;
+    hierarchy: Hierarchy;
+    onalpha: (id: string) => void;
+    onresetalpha: () => void;
     relationsFor: (id: string) => RelationLine[];
   } = $props();
 
   let selectedId = $state<string | null>(null);
   let selected = $derived(fighters.find((f) => f.id === selectedId) ?? fighters[0]);
 
-  let confirmId = $state<string | null>(null);
-  $effect(() => {
-    selected?.id;
-    confirmId = null;
-  });
+  let sellId = $state<string | null>(null);
+  let price = $state<number | null>(null);
+  let valid = $derived(
+    sellId !== null && price !== null && Number.isInteger(price) && price > 0 && price <= maxPrice(sellId),
+  );
+  function openSell(id: string) {
+    price = marketPrice(id);
+    sellId = id;
+  }
+  function confirmSell() {
+    if (!sellId || !valid) return;
+    onlist(sellId, price!);
+    sellId = null;
+  }
 
   const statLabels: Record<string, string> = {
     strength: 'Сила', speed: 'Швидкість', technique: 'Техніка',
@@ -56,6 +73,25 @@
 
 <h2>Склад</h2>
 <p class="sub">Керуй бійчинями, стеж за втомою й дивись характеристики.</p>
+
+<section class="hier">
+  <div class="hhead">
+    <b>ІЄРАРХІЯ РОЗДЯГАЛЬНІ</b>
+    <span>— рейтинг авторитету, визначає, хто кине виклик альфі</span>
+    {#if hierarchy.appointed}<button class="reset" onclick={onresetalpha}>Віддати титул найсильнішій</button>{/if}
+  </div>
+  <div class="chips">
+    {#each hierarchy.rows as row, i (row.id)}
+      {@const isAlpha = row.id === hierarchy.alphaId}
+      {@const isChallenger = row.id === hierarchy.challengerId}
+      <button class={['chip', { alpha: isAlpha, challenger: isChallenger }]} onclick={() => (selectedId = row.id)}>
+        <small>{isAlpha ? 'АЛЬФА' : isChallenger ? 'ПРЕТЕНДЕНТКА' : `#${i + 1}`}</small>
+        <b>{isAlpha ? '👑 ' : isChallenger ? '⚔️ ' : ''}{row.name}</b>
+        <small>авт. {row.authority}</small>
+      </button>
+    {/each}
+  </div>
+</section>
 
 {#if selected}
 <div class="layout">
@@ -96,7 +132,8 @@
           {#if countryCode(selected)}<Flag code={countryCode(selected)} size={22} />{/if}
           {selected.country}
         </span>
-        <p>Вік {selected.age} · OVR <b class="accent">{ovr(selected)}</b></p>
+        <p>Вік {selected.age} · OVR <b class="accent">{ovr(selected)}</b>
+          · Авторитет <b class="accent">{authorityOf(selected)}</b></p>
         <p>Потенціал: <Stars value={selected.potential} size={18} />
           · стеля OVR <b class="accent">{ceilingOf(selected.potential)}</b></p>
         <p class="styles">
@@ -109,15 +146,17 @@
           disabled={selected.id === fightingId}>
           {selected.id === fightingId ? 'Вже обрана для бою' : 'Обрати для бою'}
         </button>
-          <div class="release">
-          {#if confirmId === selected.id}
-            <span>Звільнити {selected.name}? Компенсація ${severance(selected.salary)}.</span>
-            <button class="danger" onclick={() => { onrelease(selected.id); confirmId = null; }}>Так, звільнити</button>
-            <button class="cancel" onclick={() => (confirmId = null)}>Скасувати</button>
+        <button class="pick" onclick={() => onalpha(selected.id)} disabled={selected.id === hierarchy.alphaId}>
+          {selected.id === hierarchy.alphaId ? '👑 Альфа роздягальні' : 'Зробити альфою'}
+        </button>
+        <div class="release">
+          {#if listed[selected.id] !== undefined}
+            <span>На трансфері за <b>${listed[selected.id]}</b></span>
+            <button class="cancel" onclick={() => onunlist(selected.id)}>Зняти з трансферу</button>
           {:else}
             <button class="outline" disabled={fighters.length <= minSquad}
               title={fighters.length <= minSquad ? `Мінімум ${minSquad} бійчини у складі` : ''}
-              onclick={() => (confirmId = selected.id)}>Звільнити</button>
+              onclick={() => openSell(selected.id)}>Виставити на трансфер</button>
           {/if}
         </div>
       </div>
@@ -190,7 +229,38 @@
 </div>
 {/if}
 
+{#if sellId}
+  <div class="overlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Виставити на трансфер">
+      <h3>Виставити на трансфер</h3>
+      <p>{fighters.find((f) => f.id === sellId)?.name}</p>
+      <p class="muted">Ринкова ціна ${marketPrice(sellId)}, максимум ${maxPrice(sellId)}</p>
+      <input type="number" min="1" max={maxPrice(sellId)} step="100" bind:value={price} aria-label="Ціна" />
+      <div class="release">
+        <button class="danger" disabled={!valid} onclick={confirmSell}>Виставити</button>
+        <button class="cancel" onclick={() => (sellId = null)}>Скасувати</button>
+      </div>
+    </div>
+  </div>
+{/if}
+
 <style>
+  .hier { background: #14141b; border: 1px solid #2c2c38; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; }
+  .hhead { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  .hhead span { opacity: 0.6; font-size: 13px; }
+  .reset { margin-left: auto; background: none; color: #e8335d; border: none; cursor: pointer; font: inherit; font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { display: flex; gap: 12px; align-items: center; min-width: 190px; justify-content: space-between;
+    background: #1a1a22; color: inherit; font: inherit; border: 1px solid #2c2c38; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+  .chip small { opacity: 0.6; font-size: 11px; }
+  .chip.alpha { border-color: #d29922; background: #2a2310; }
+  .chip.alpha small:first-child { color: #f2c230; opacity: 1; font-weight: bold; }
+  .chip.challenger { border-color: #e5534b; background: #241416; }
+  .chip.challenger small:first-child { color: #e5534b; opacity: 1; font-weight: bold; }
+  .overlay { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; z-index: 20; }
+  .modal { background: #1a1a22; border: 1px solid #e8335d; border-radius: 10px; padding: 20px; width: min(320px, 90vw); }
+  .modal input { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; background: #14141b; color: inherit; border: 1px solid #363644; border-radius: 6px; }
+  .danger:disabled { opacity: 0.4; cursor: default; }
   h2 { margin: 0; }
   .sub { opacity: 0.7; margin: 4px 0 16px; }
   .layout { display: grid; grid-template-columns: 340px 1fr; gap: 20px; text-align: left; }

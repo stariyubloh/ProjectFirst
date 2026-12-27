@@ -9,7 +9,7 @@
 <script lang="ts">
   import type { Fighter, Club } from '../core/types';
   import { styleLabels } from '../data/styles';
-  import Flag from './flag.svelte';
+  import Flag from '../ui/Flag.svelte';
 
   let { club, week, fighters, opponentClub, opponent, fixture, history,
         selectedId = $bindable(), onfight, onnextweek, onprofile }: {

@@ -123,6 +123,17 @@ function bump(state: GameState, a: string, b: string, d: Delta, note?: string) {
   }
 }
 
+// ---------- Переворот стосунків після бою ----------
+const ROUT_CHANGE_CHANCE = 0.85;    // після розгрому (нокаут або 3:0)
+const OTHER_CHANGE_CHANCE = 0.1;    // після звичайного бою
+
+// Числа, за яких kindOf дає потрібний вид відносин
+const AFTER_FIGHT: Partial<Record<RelationKind, Delta>> = {
+  friends:        { bond: 50, rivalry: 0,  romance: 0 },
+  friendlyRivals: { bond: 45, rivalry: 55, romance: 0 },
+  rivals:         { bond: 0,  rivalry: 55, romance: 0 },
+};
+
 // ---------- Наслідки бою (викликається з applyResult) ----------
 export function recordFight(state: GameState, res: FightResult) {
   const w = state.fighters[res.winnerId];
@@ -169,6 +180,17 @@ export function recordFight(state: GameState, res: FightResult) {
   }
   if (kind === 'friends' || kind === 'bestFriends' || kind === 'lovers') {
     w.morale = clamp(w.morale - 3, 0, 100);
+  }
+
+  // розгром часто круто міняє стосунки; кохані лишаються парою
+  const rout = knockout || (!!score && Number(score[2]) === 0);
+  if (kind !== 'lovers' && Math.random() < (rout ? ROUT_CHANGE_CHANCE : OTHER_CHANGE_CHANCE)) {
+    const options = (Object.keys(AFTER_FIGHT) as RelationKind[]).filter((k) => k !== kind);
+    const target = AFTER_FIGHT[options[rand(0, options.length - 1)]]!;
+    d.bond = target.bond - (rel?.bond ?? 0);
+    d.rivalry = target.rivalry - (rel?.rivalry ?? 0);
+    d.romance = target.romance - (rel?.romance ?? 0);
+    note = `Бій між ${w.name} і ${l.name} змінив їхні стосунки.`;
   }
 
   bump(state, w.id, l.id, d, note);

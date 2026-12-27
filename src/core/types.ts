@@ -1,4 +1,5 @@
 import type { Style } from '../data/styles';
+import type { TransferState } from './transferLog';
 import type { FacilityId } from '../data/facilities';
 import type { Archetype } from '../data/archtypes';
 export type Potential = 1 | 2 | 3 | 4 | 5;
@@ -20,6 +21,7 @@ export type Fighter = {
   salary: number;
   archetype: Archetype;
   fresh?: boolean; 
+  authority?: number;
 };
 
 export type Club = {
@@ -28,6 +30,7 @@ export type Club = {
   name: string;
   money: number;
   fighterIds: string[];
+  alphaId?: string;
 };
 
 export type GameState = {
@@ -42,6 +45,10 @@ export type GameState = {
   relations: Record<string, Relation>;
   relNews: string[];
   facilities: Record<FacilityId, number>;
+  transfers?: TransferState;
+  challenge?: { challengerId: string; alphaId: string }; // бій за титул, що чекає на тебе
+  seasonStats: Record<string, SeasonStat>;
+  hallOfFame: HallEntry[];
 };
 
 
@@ -66,7 +73,8 @@ export type LeagueState = {
   round: number;                                   // поточний тур, з 0
   schedule: LeagueMatch[][];
   standings: Record<string, Standing>;
-  champions: { season: number; clubId: string }[]; // переможці минулих сезонів
+  champions: { season: number; clubId: string }[];
+  myResults: Record<number, 'W' | 'L'>;   // результати матчів твого клубу за номером туру
 };
 
 export type RelationKind =
@@ -79,4 +87,25 @@ export type Relation = {
   romance: number;    // романтика, 0…100
   kind: RelationKind | null;
   notes: string[];    // останні події пари
+};
+
+
+export type SeasonStat = {
+  fights: number; wins: number; losses: number;
+  knockouts: number; roundsWon: number; roundsLost: number;
+};
+
+export type HallEntry = {
+  season: number;
+  fighterId: string;
+  name: string; country: string; portrait: string;
+  clubName: string; clubCode: string | null;
+  championClub: string | null;
+  age: number; ovr: number; potential: number; archetype: string;
+  stat: SeasonStat;
+  score: number;
+  runnersUp: { name: string; score: number }[];
+
+
+
 };

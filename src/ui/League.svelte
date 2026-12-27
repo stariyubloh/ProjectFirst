@@ -2,7 +2,7 @@
   import type { Club, Fighter, LeagueState } from '../core/types';
   import { ovrOf } from '../core/rating';
   import { styleLabels } from '../data/styles';
-  import Flag from './flag.svelte';
+  import Flag from './Flag.svelte';
   import Portrait from './Portrait.svelte';
   import { tableOf, prizeFor } from '../core/league';
 

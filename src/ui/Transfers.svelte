@@ -2,23 +2,24 @@
   import type { Fighter, GameState } from '../core/types';
   import type { TransferRecord } from '../core/transferLog';
   import { offersOf, historyOf } from '../core/transferLog';
-  import { askingPrice, clubOf, poachBlockReason } from '../core/transferMarket';
+  import { askingPrice, priceFor, clubOf, poachBlockReason } from '../core/transferMarket';
   import { ovrOf } from '../core/rating';
   import { styleLabels } from '../data/styles';
-  import Flag from './flag.svelte';
+  import Flag from './Flag.svelte';
   import Portrait from './Portrait.svelte';
   import Stars from './Stars.svelte';
 
-  let { game, minSquad, onpoach, onaccept, onreject, onprofile }: {
+  let { game, minSquad, onpoach, onaccept, onreject, onunlist, onprofile }: {
     game: GameState;
     minSquad: number;
     onpoach: (fighterId: string) => void;
     onaccept: (offerId: number) => void;
     onreject: (offerId: number) => void;
+    onunlist: (fighterId: string) => void;
     onprofile: (fighterId: string) => void;
   } = $props();
 
-  let section = $state<'offers' | 'poach' | 'history'>('offers');
+  let section = $state<'offers' | 'poach' | 'listed' | 'history'>('offers');
 
   let me = $derived(game.clubs[game.playerClubId]);
   let offers = $derived(offersOf(game));
@@ -35,7 +36,7 @@
       if (clubFilter !== 'all' && clubFilter !== c.id) continue;
       for (const id of c.fighterIds) {
         const f = game.fighters[id];
-        list.push({ f, clubId: c.id, price: askingPrice(game, f), block: poachBlockReason(game, id) });
+        list.push({ f, clubId: c.id, price: priceFor(game, f), block: poachBlockReason(game, id) });
       }
     }
     const key = (r: Row) =>
@@ -43,6 +44,14 @@
       : sortBy === 'age' ? -r.f.age : r.price;
     return list.sort((a, b) => key(b) - key(a) || a.f.name.localeCompare(b.f.name, 'uk'));
   });
+
+  // ---------- виставлені на трансфер ----------
+  let listed = $derived(
+    Object.entries(game.transfers?.listed ?? {}).flatMap(([id, price]) => {
+      const club = clubOf(game, id);
+      return club ? [{ f: game.fighters[id], club, price, mine: club.id === game.playerClubId }] : [];
+    }),
+  );
 
   // ---------- історія ----------
   let kindFilter = $state<'all' | 'poach' | 'free'>('all');
@@ -68,12 +77,45 @@
     Пропозиції {#if offers.length}<span class="badge">{offers.length}</span>{/if}
   </button>
   <button class={{ active: section === 'poach' }} onclick={() => (section = 'poach')}>Переманити</button>
+  <button class={{ active: section === 'listed' }} onclick={() => (section = 'listed')}>
+    Виставлені на трансфер {#if listed.length}<span class="badge">{listed.length}</span>{/if}
+  </button>
   <button class={{ active: section === 'history' }} onclick={() => (section = 'history')}>
     Історія (2 сезони)
   </button>
 </div>
 
-{#if section === 'offers'}
+{#if section === 'listed'}
+  {#if listed.length === 0}
+    <p class="empty">Зараз на трансфері нікого немає.</p>
+  {:else}
+    <table>
+      <thead>
+        <tr><th>Бійчиня</th><th>Клуб</th><th>Вік</th><th>OVR</th><th>Потенціал</th><th>Ціна</th><th></th></tr>
+      </thead>
+      <tbody>
+        {#each listed as r (r.f.id)}
+          <tr>
+            <td><button class="link" onclick={() => onprofile(r.f.id)}>{r.f.name}</button></td>
+            <td>{r.club.name}</td>
+            <td>{r.f.age}</td>
+            <td>{ovrOf(r.f)}</td>
+            <td><Stars value={r.f.potential} size={14} /></td>
+            <td>${r.price}</td>
+            <td>
+              {#if r.mine}
+                <button onclick={() => onunlist(r.f.id)}>Зняти з трансферу</button>
+              {:else}
+                {@const block = poachBlockReason(game, r.f.id)}
+                <button disabled={!!block} title={block ?? ''} onclick={() => onpoach(r.f.id)}>Купити</button>
+              {/if}
+            </td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  {/if}
+{:else if section === 'offers'}
   {#if offers.length === 0}
     <p class="empty">Поки що пропозицій немає. Клуби придивляються до сильніших бійчинь, і пропозиції приходитимуть сюди щотижня.</p>
   {:else}

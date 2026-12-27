@@ -3,11 +3,11 @@
   import type { FightResult } from '../core/fight';
   import type { Frame } from '../core/timeline';
   import { styleLabels } from '../data/styles';
-  import Flag from './flag.svelte';
+  import Flag from '../ui/Flag.svelte';
 
-  let { a, b, codes, result, frames, onclose }: {
+  let { a, b, codes, result, frames, onclose, title = '' }: {
     a: Fighter; b: Fighter; codes: [string, string];
-    result: FightResult; frames: Frame[]; onclose: () => void;
+    result: FightResult; frames: Frame[]; onclose: () => void; title?: string;
   } = $props();
 
   // затримка між кадрами, мс
@@ -44,6 +44,7 @@
 
 <div class="window" role="dialog" aria-modal="true" aria-label="Бій">
   <div class="content">
+    {#if title}<h2 style="margin: 0 0 8px; text-align: center; color: #f2c230">{title}</h2>{/if}
     <div class="controls">
       {#each speeds as s}
         <button class:active={playing && !done && delay === s.delay} disabled={done}

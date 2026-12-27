@@ -1,8 +1,15 @@
 <script lang="ts">
   import { roster } from '../data/roster';
-  import Flag from './flag.svelte';
+  import Flag from './Flag.svelte';
+  import { loadGame } from '../core/save';
 
-  let { onstart }: { onstart: (code: string) => void } = $props();
+  let { onstart, oncontinue }: { onstart: (code: string) => void; oncontinue: () => void } = $props();
+  const hasSave = loadGame() !== null;
+
+  function newGame() {
+    if (hasSave && !confirm('Почати нову гру? Поточне збереження буде замінено.')) return;
+    step = 'select';
+  }
   let step = $state<'title' | 'select'>('title');
 </script>
 
@@ -10,7 +17,8 @@
   {#if step === 'title'}
     <h1>Fight Manager</h1>
     <p class="sub">Керуй жіночим бойовим клубом</p>
-    <button class="big" onclick={() => (step = 'select')}>Нова гра</button>
+    {#if hasSave}<button class="big" onclick={oncontinue}>Продовжити</button>{/if}
+    <button class="big" onclick={newGame}>Нова гра</button>
   {:else}
     <h2>Обери клуб</h2>
     <div class="grid">

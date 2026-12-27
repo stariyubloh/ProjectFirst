@@ -1,5 +1,6 @@
 import type { GameState, Fighter, Club } from './types';
 import { ovrOf } from './rating';
+import { logTransfer } from './transferLog';
 
 export const MIN_SQUAD = 4;
 export const MAX_SQUAD = 8;
@@ -26,6 +27,7 @@ export function hireFighter(state: GameState, fighterId: string): TransferResult
   state.freeAgents = state.freeAgents.filter((id) => id !== fighterId);
   club.fighterIds.push(fighterId);
   f.fresh = false;
+  logTransfer(state, { kind: 'signing', fighterId: f.id, fighterName: f.name, fromClubId: null, toClubId: club.id, fee: fee });
   return { ok: true, message: `${f.name} підписала контракт. Витрати: $${fee}.` };
 }
 
@@ -47,6 +49,7 @@ export function releaseFighter(state: GameState, fighterId: string): TransferRes
   state.freeAgents.push(fighterId);
   delete state.training.plans[fighterId];
   delete state.training.last[fighterId];
+  logTransfer(state, { kind: 'release', fighterId: f.id, fighterName: f.name, fromClubId: club.id, toClubId: null, fee: cost });
   return { ok: true, message: `${f.name} звільнена. Компенсація: $${cost}.` };
 }
 
@@ -72,12 +75,15 @@ function signTo(state: GameState, club: Club, f: Fighter) {
   club.money -= signFee(f.salary);
   state.freeAgents = state.freeAgents.filter((id) => id !== f.id);
   club.fighterIds.push(f.id);
+  logTransfer(state, { kind: 'signing', fighterId: f.id, fighterName: f.name, fromClubId: null, toClubId: club.id, fee: signFee(f.salary) });
 }
 
 function releaseFrom(state: GameState, club: Club, f: Fighter) {
   club.money -= severance(f.salary);
   club.fighterIds = club.fighterIds.filter((id) => id !== f.id);
   state.freeAgents.push(f.id);
+  delete state.transfers?.listed?.[f.id];
+  logTransfer(state, { kind: 'release', fighterId: f.id, fighterName: f.name, fromClubId: club.id, toClubId: null, fee: severance(f.salary) });
 }
 
 export function weeklyIncome(state: GameState) {

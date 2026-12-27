@@ -1,0 +1,32 @@
+import type { GameState } from './types';
+import type { Fixture, MatchRecord } from '../ui/Dashboard.svelte';
+
+const KEY = 'fight-manager-save';
+const VERSION = 1;
+
+export type SaveData = {
+  version: number;
+  game: GameState;
+  fixture: Fixture;
+  history: MatchRecord[];
+  selectedId: string;
+};
+
+export function saveGame(data: Omit<SaveData, 'version'>) {
+  // stringify поза try: Svelte має прочитати всі поля, щоб ефект стежив за змінами
+  const json = JSON.stringify({ version: VERSION, ...data });
+  try {
+    localStorage.setItem(KEY, json);
+  } catch (e) {
+    console.error('Не вдалося зберегти гру', e);
+  }
+}
+
+export function loadGame(): SaveData | null {
+  try {
+    const data = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    return data?.version === VERSION ? data : null;
+  } catch {
+    return null;
+  }
+}
