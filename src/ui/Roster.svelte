@@ -15,9 +15,11 @@
   import { fansOf } from '../core/press';
   import { stressOf, masteryOf } from '../core/staff';
 
-  let { fighters, fightingId, mains, lineup, onmain, onpick, onlist, onunlist, listed, marketPrice, maxPrice, minSquad, hierarchy, onalpha, onresetalpha, relationsFor }: {
+  let { season, onrenew, fighters, fightingId, mains, lineup, onmain, onpick, onlist, onunlist, listed, marketPrice, maxPrice, minSquad, hierarchy, onalpha, onresetalpha, relationsFor }: {
     fighters: Fighter[];
     fightingId: string;
+    season: number;
+    onrenew: (id: string) => void;
     mains: string[];
     lineup: string[];
     onmain: (id: string) => void;
@@ -184,6 +186,10 @@
         <h3>Контракт</h3>
         <div class="box">
           <p><b>Зарплата:</b> ${selected.salary} / тур</p>
+          {#if selected.contract}
+            <p><b>Контракт:</b> ще {selected.contract.until - season + 1} р. · відступні ${selected.contract.release}</p>
+          {/if}
+          <button class="pick" onclick={() => onrenew(selected.id)}>Продовжити контракт</button>
           <p><b>Рекорд:</b> {selected.wins} перемог / {selected.losses} поразок</p>
           {#each selected.titles ?? [] as t}<p>🏆 {t}</p>{/each}
         </div>
@@ -326,7 +332,7 @@
     border-radius: 10px; padding: 24px;
   }
   .top { display: flex; gap: 20px; margin-bottom: 20px; }
-  .info h1 { margin: 0 0 6px; }
+  .info h1 { margin: 0 0 6px; font-size: 32px; line-height: 1.2; }
   .info p { margin: 6px 0; }
   .country { display: inline-flex; align-items: center; gap: 8px; }
   .accent { color: #e8335d; }

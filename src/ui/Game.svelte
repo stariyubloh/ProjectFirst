@@ -30,6 +30,10 @@
   import Cups from './Cups.svelte';
   import Staff from './Staff.svelte';
   import { healWeekly } from '../core/injuries';
+  import ContractOffer from './ContractOffer.svelte';
+  import { refusal, applyContract, updateContracts, type Terms } from '../core/contracts';
+  import { priceFor } from '../core/transferMarket';
+  import { signFee } from '../core/transfers';
   import { lineupIds, mainIds, cupPool, setMain } from '../core/lineup';
   import Interview from './Interview.svelte';
   import { interview, afterInterview, weeklyPress, favoriteOf, fansOf, type Answer } from '../core/press';
@@ -60,7 +64,9 @@
   let objective = $derived(objectiveOf(game));
   let squad = $derived(club.fighterIds.map((id) => game.fighters[id]));
 
-  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'transfers' | 'calendar' | 'league' | 'hall' | 'history' | 'agents' | 'underground' | 'cups' | 'staff'>('home');
+  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'transfers' | 'league' | 'history' | 'agents' | 'underground' | 'cups' | 'staff'>('home');
+  let leagueTab = $state<'table' | 'calendar'>('table');
+  let historyTab = $state<'matches' | 'hall'>('matches');
   const groups = [
     { title: '', tabs: [{ id: 'home', label: 'Головна' }] },
     { title: 'Клуб', tabs: [
@@ -78,8 +84,6 @@
     { title: 'Змагання', tabs: [
       { id: 'league', label: 'Ліга' },
       { id: 'cups', label: 'Турніри' },
-      { id: 'calendar', label: 'Календар' },
-      { id: 'hall', label: 'Зал слави' },
       { id: 'history', label: 'Історія' },
     ] },
   ] as const;
@@ -176,16 +180,6 @@
   function choose(verdict: Verdict) {
     notice = { text: applyVerdict(game, verdict), ok: true };
   }
-  function signPit(place: number) {
-    const r = signBeaten(game, place);
-    notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
-  }
-
-  function hire(id: string) {
-    const r = hireFighter(game, id);
-    notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
-  }
-
   let trainTab = $state<'plan' | 'team'>('plan');
   function runActivity(id: string) {
     const r = doActivity(game, id);
@@ -225,11 +219,6 @@
       fixture = newFixture();
     }
   }
-  function poach(id: string) {
-    const r = poachFighter(game, id);
-    notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
-    if (r.ok) syncAfterTransfer();
-  }
   function accept(offerId: number) {
     const r = acceptOffer(game, offerId);
     notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
@@ -238,6 +227,31 @@
   function reject(offerId: number) {
     const r = rejectOffer(game, offerId);
     notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
+  }
+
+  // переговори про контракт
+  type Deal = { kind: 'free'; id: string } | { kind: 'poach'; id: string } | { kind: 'renew'; id: string } | { kind: 'pit'; place: number };
+  let deal = $state<Deal | null>(null);
+  let dealFighter = $derived(!deal ? null : deal.kind === 'pit' ? ladderFighter(deal.place, game) : game.fighters[deal.id]);
+  let dealCost = $derived(!deal || !dealFighter || deal.kind === 'renew' ? 0
+    : deal.kind === 'poach' ? priceFor(game, dealFighter) : signFee(dealFighter.salary));
+
+  function submitDeal(terms: Terms): string | null {
+    const d = deal!;
+    const no = refusal(game, dealFighter!, terms);
+    if (no) return no;
+    let text = `${dealFighter!.name} продовжила контракт.`;
+    if (d.kind !== 'renew') {
+      const r = d.kind === 'free' ? hireFighter(game, d.id)
+        : d.kind === 'poach' ? poachFighter(game, d.id) : signBeaten(game, d.place);
+      if (!r.ok) return r.reason;
+      text = r.message;
+    }
+    applyContract(game, game.fighters[d.kind === 'pit' ? `ug${d.place}` : d.id], terms);
+    notice = { text, ok: true };
+    deal = null;
+    syncAfterTransfer();
+    return null;
   }
 
   function makeAlpha(id: string) {
@@ -317,6 +331,7 @@
         ...judgeSeason(game, mine.place),
       );
     }
+    news.push(...updateContracts(game));
     const social = game.relNews.splice(0);
     weeklyIncome(game);
     news.push(...paySalaries(game));
@@ -427,6 +442,7 @@
     />
   {:else if tab === 'squad'}
     <Roster fighters={squad} fightingId={selectedId}
+      season={game.league.season} onrenew={(id) => (deal = { kind: 'renew', id })}
       mains={mainIds(game, club.id)} lineup={lineupIds(game, club.id)}
       onmain={(id) => (notice = { text: setMain(game, id), ok: true })}
       onpick={(id) => (selectedId = id)} onlist={list} onunlist={(id) => unlistFighter(game, id)}
@@ -468,14 +484,25 @@
       relations={game.relations}
       myClubId={game.playerClubId}
     />
-  {:else if tab === 'calendar'}
-    <Calendar league={game.league} clubs={game.clubs} playerClubId={game.playerClubId} />
   {:else if tab === 'league'}
+    <div class="subtabs">
+      <button class={{ active: leagueTab === 'table' }} onclick={() => (leagueTab = 'table')}>🏆 Таблиця</button>
+      <button class={{ active: leagueTab === 'calendar' }} onclick={() => (leagueTab = 'calendar')}>📅 Календар</button>
+    </div>
+    {#if leagueTab === 'table'}
     <League league={game.league} clubs={game.clubs} playerClubId={game.playerClubId}
       fighters={game.fighters} onprofile={(id) => (profileId = id)} />
+    {:else}
+    <Calendar league={game.league} clubs={game.clubs} playerClubId={game.playerClubId} />
+    {/if}
   {:else if tab === 'history'}
+    <div class="subtabs">
+      <button class={{ active: historyTab === 'matches' }} onclick={() => (historyTab = 'matches')}>📜 Матчі</button>
+      <button class={{ active: historyTab === 'hall' }} onclick={() => (historyTab = 'hall')}>⭐ Зал слави</button>
+    </div>
+    {#if historyTab === 'matches'}
     <History {game} onprofile={(id) => (profileId = id)} />
-  {:else if tab === 'hall'}
+    {:else}
     <HallOfFame
       fighters={game.fighters}
       clubs={game.clubs}
@@ -487,8 +514,9 @@
       myClubId={game.playerClubId}
       onprofile={(id) => (profileId = id)}
     />
+    {/if}
   {:else if tab === 'transfers'}
-    <Transfers {game} minSquad={MIN_SQUAD} onpoach={poach} onaccept={accept} onreject={reject}
+    <Transfers {game} minSquad={MIN_SQUAD} onpoach={(id) => (deal = { kind: 'poach', id })} onaccept={accept} onreject={reject}
       onunlist={(id) => unlistFighter(game, id)}
       onprofile={(id) => (profileId = id)} />
   {:else if tab === 'staff'}
@@ -497,9 +525,15 @@
     <Cups {game} squad={cupPool(game, club.id, 3)} onstart={beginCup} onround={playRound} />
   {:else if tab === 'agents'}
     <FreeAgents agents={game.freeAgents.map((id) => game.fighters[id])} squadSize={squad.length}
-      money={club.money} onhire={hire} onprofile={(id) => (profileId = id)} />
+      money={club.money} onhire={(id) => (deal = { kind: 'free', id })} onprofile={(id) => (profileId = id)} />
   {:else if tab === 'underground'}
-    <Underground {game} {squad} onfight={fightPit} onsign={signPit} />
+    <Underground {game} {squad} onfight={fightPit} onsign={(place) => (deal = { kind: 'pit', place })} />
+  {/if}
+
+  {#if deal && dealFighter}
+    {#key deal}
+      <ContractOffer {game} fighter={dealFighter} cost={dealCost} onsubmit={submitDeal} oncancel={() => (deal = null)} />
+    {/key}
   {/if}
 
   {#if asking}

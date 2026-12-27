@@ -1,6 +1,7 @@
 import { isStarter } from './starters';
 import type { GameState } from './types';
 import { initMax } from './rating';
+import { updateContracts } from './contracts';
 import type { Fixture, MatchRecord } from '../ui/Dashboard.svelte';
 import { undergroundRoster } from '../data/underground';
 
@@ -45,6 +46,7 @@ export function loadGame(): SaveData | null {
       const place = Number(f.id.slice(2));                  // 'ug7' → 7
       f.portrait = `p${undergroundRoster[place - 1][3]}.jpg`; // [3] — номер портрета
     }
+    updateContracts(data.game);
     return data;
   } catch {
     return null;

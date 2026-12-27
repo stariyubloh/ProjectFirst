@@ -96,7 +96,7 @@ index 0000000..64be2ca
 +  return news;
 +}
 diff --git a/src/core/save.ts b/src/core/save.ts
-index f8d7964..fdd0c86 100644
+index b09aa16..e23ec32 100644
 --- a/src/core/save.ts
 +++ b/src/core/save.ts
 @@ -1,6 +1,7 @@
@@ -105,11 +105,11 @@ index f8d7964..fdd0c86 100644
  import { initMax } from './rating';
 +import { updateContracts } from './contracts';
  import type { Fixture, MatchRecord } from '../ui/Dashboard.svelte';
+ import { undergroundRoster } from '../data/underground';
  
- const KEY = 'fight-manager-save';
-@@ -42,6 +43,7 @@ export function loadGame(): SaveData | null {
-     for (const f of Object.values(data.game.fighters as GameState['fighters'])) {
-       if (f.id.startsWith('ug')) f.portrait = 'anon.svg';
+@@ -45,6 +46,7 @@ export function loadGame(): SaveData | null {
+       const place = Number(f.id.slice(2));                  // 'ug7' → 7
+       f.portrait = `p${undergroundRoster[place - 1][3]}.jpg`; // [3] — номер портрета
      }
 +    updateContracts(data.game);
      return data;
@@ -261,7 +261,7 @@ index 0000000..5eb7273
 +  .go { background: #e8335d; color: #fff; }
 +</style>
 diff --git a/src/ui/Game.svelte b/src/ui/Game.svelte
-index ad5abd6..3ab9d27 100644
+index 5bbefdb..02f30a1 100644
 --- a/src/ui/Game.svelte
 +++ b/src/ui/Game.svelte
 @@ -30,6 +30,10 @@
@@ -343,8 +343,8 @@ index ad5abd6..3ab9d27 100644
 +    news.push(...updateContracts(game));
      const social = game.relNews.splice(0);
      weeklyIncome(game);
- 
-@@ -426,6 +441,7 @@
+     news.push(...paySalaries(game));
+@@ -427,6 +442,7 @@
      />
    {:else if tab === 'squad'}
      <Roster fighters={squad} fightingId={selectedId}
@@ -352,7 +352,7 @@ index ad5abd6..3ab9d27 100644
        mains={mainIds(game, club.id)} lineup={lineupIds(game, club.id)}
        onmain={(id) => (notice = { text: setMain(game, id), ok: true })}
        onpick={(id) => (selectedId = id)} onlist={list} onunlist={(id) => unlistFighter(game, id)}
-@@ -487,7 +503,7 @@
+@@ -488,7 +504,7 @@
        onprofile={(id) => (profileId = id)}
      />
    {:else if tab === 'transfers'}
@@ -361,7 +361,7 @@ index ad5abd6..3ab9d27 100644
        onunlist={(id) => unlistFighter(game, id)}
        onprofile={(id) => (profileId = id)} />
    {:else if tab === 'staff'}
-@@ -496,9 +512,15 @@
+@@ -497,9 +513,15 @@
      <Cups {game} squad={cupPool(game, club.id, 3)} onstart={beginCup} onround={playRound} />
    {:else if tab === 'agents'}
      <FreeAgents agents={game.freeAgents.map((id) => game.fighters[id])} squadSize={squad.length}
@@ -379,6 +379,32 @@ index ad5abd6..3ab9d27 100644
    {/if}
  
    {#if asking}
+diff --git a/src/ui/HallOfFame.svelte b/src/ui/HallOfFame.svelte
+index e1b00cc..0ba94b9 100644
+--- a/src/ui/HallOfFame.svelte
++++ b/src/ui/HallOfFame.svelte
+@@ -104,7 +104,7 @@
+     <p>
+       Перемога +{POINTS.win} · нокаут додатково +{POINTS.knockout} · виграний раунд +{POINTS.roundWon} ·
+       програний раунд {POINTS.roundLost} · поразка {POINTS.loss}.
+-      Нокаут вважається рахунком 3:0.
++      Нокаут вважається рахунком 5:0.
+     </p>
+   </details>
+ </section>
+diff --git a/src/ui/League.svelte b/src/ui/League.svelte
+index abda5f6..afd1461 100644
+--- a/src/ui/League.svelte
++++ b/src/ui/League.svelte
+@@ -78,7 +78,7 @@
+   </div>
+   <p class="legend">
+     М: матчі · В: перемоги · П: поразки · РВ / РП: виграні й програні раунди ·
+-    Різн.: різниця раундів · Нокаут рахується як 3:0
++    Різн.: різниця раундів · Нокаут рахується як 5:0
+   </p>
+ </section>
+ 
 diff --git a/src/ui/Roster.svelte b/src/ui/Roster.svelte
 index a871d62..a078491 100644
 --- a/src/ui/Roster.svelte

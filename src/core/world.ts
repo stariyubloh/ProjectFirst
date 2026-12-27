@@ -7,6 +7,7 @@ import type { Potential } from './types';
 import { ARCHETYPES, pickArchetype } from '../data/archtypes';
 import { createLeague } from './league';
 import { seedRelations } from './relations';
+import { updateContracts } from './contracts';
 
 const rand = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
 
@@ -135,6 +136,7 @@ export function createNewGame(playerCode: string): GameState {
   // Вільні агентки з'являються лише після звільнень зі стартових складів
 
   Object.values(state.fighters).forEach(initMax);
+  updateContracts(state);   // стартові склади: контракти на 3 роки
   return state;
 }
 

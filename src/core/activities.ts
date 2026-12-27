@@ -60,13 +60,6 @@ export const activities: Activity[] = [
       alpha.morale = clamp(alpha.morale - 12);
       c.out.push(`${alpha.name} вважає, що вчити мала вона.`);
     } },
-  { id: 'photo', icon: '📸', name: 'Рекламна зйомка', color: '#eab308', cost: 0,
-    bonus: 'Клуб заробляє $2500', debuff: 'Втома +10, можливі ревнощі',
-    run: (c) => {
-      c.state.clubs[c.state.playerClubId].money += 2500;
-      all(c, 'fatigue', 10); quarrel(c, 0.4);
-      c.out.push('Клуб заробив $2500.');
-    } },
   { id: 'talk', icon: '💬', name: 'Відверта розмова', color: '#10b981', cost: 1000,
     bonus: 'Дружба в команді росте, суперництво слабшає', debuff: 'Авторитет альфи −5',
     run: (c) => {

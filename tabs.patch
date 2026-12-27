@@ -1,0 +1,45 @@
+diff --git a/src/ui/Game.svelte b/src/ui/Game.svelte
+index 5bbefdb..519921f 100644
+--- a/src/ui/Game.svelte
++++ b/src/ui/Game.svelte
+@@ -62,3 +62,5 @@
+ 
+-  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'transfers' | 'calendar' | 'league' | 'hall' | 'history' | 'agents' | 'underground' | 'cups' | 'staff'>('home');
++  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'transfers' | 'league' | 'history' | 'agents' | 'underground' | 'cups' | 'staff'>('home');
++  let leagueTab = $state<'table' | 'calendar'>('table');
++  let historyTab = $state<'matches' | 'hall'>('matches');
+   const groups = [
+@@ -80,4 +82,2 @@
+       { id: 'cups', label: 'Турніри' },
+-      { id: 'calendar', label: 'Календар' },
+-      { id: 'hall', label: 'Зал слави' },
+       { id: 'history', label: 'Історія' },
+@@ -470,10 +470,21 @@
+     />
+-  {:else if tab === 'calendar'}
+-    <Calendar league={game.league} clubs={game.clubs} playerClubId={game.playerClubId} />
+   {:else if tab === 'league'}
++    <div class="subtabs">
++      <button class={{ active: leagueTab === 'table' }} onclick={() => (leagueTab = 'table')}>🏆 Таблиця</button>
++      <button class={{ active: leagueTab === 'calendar' }} onclick={() => (leagueTab = 'calendar')}>📅 Календар</button>
++    </div>
++    {#if leagueTab === 'table'}
+     <League league={game.league} clubs={game.clubs} playerClubId={game.playerClubId}
+       fighters={game.fighters} onprofile={(id) => (profileId = id)} />
++    {:else}
++    <Calendar league={game.league} clubs={game.clubs} playerClubId={game.playerClubId} />
++    {/if}
+   {:else if tab === 'history'}
++    <div class="subtabs">
++      <button class={{ active: historyTab === 'matches' }} onclick={() => (historyTab = 'matches')}>📜 Матчі</button>
++      <button class={{ active: historyTab === 'hall' }} onclick={() => (historyTab = 'hall')}>⭐ Зал слави</button>
++    </div>
++    {#if historyTab === 'matches'}
+     <History {game} onprofile={(id) => (profileId = id)} />
+-  {:else if tab === 'hall'}
++    {:else}
+     <HallOfFame
+@@ -489,2 +500,3 @@
+     />
++    {/if}
+   {:else if tab === 'transfers'}

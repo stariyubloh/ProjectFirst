@@ -62,6 +62,7 @@ function move(state: GameState, f: Fighter, from: Club, to: Club, fee: number) {
   from.fighterIds = from.fighterIds.filter((id) => id !== f.id);
   to.fighterIds.push(f.id);
   f.fresh = false;
+  delete f.contract;   // новий клуб укладає новий контракт
   if (from.id === state.playerClubId) {
     delete state.training.plans[f.id];
     delete state.training.last[f.id];
@@ -80,7 +81,7 @@ export const maxListPrice = (state: GameState, f: Fighter) =>
 
 // Ціна купівлі: для виставленої іншим клубом — та, яку він назначив
 export const priceFor = (state: GameState, f: Fighter) =>
-  state.transfers?.listed?.[f.id] ?? askingPrice(state, f);
+  Math.min(state.transfers?.listed?.[f.id] ?? askingPrice(state, f), f.contract?.release ?? Infinity);
 
 export function listFighter(state: GameState, fighterId: string, price: number): TransferResult {
   const me = state.clubs[state.playerClubId];
@@ -266,7 +267,11 @@ export function weeklyTransferMarket(state: GameState): string[] {
     const seller = clubOf(state, f.id)!;
     const price = priceFor(state, f);
 
-    if (seller.id === me.id) {
+    const clause = f.contract?.release ?? Infinity;
+    if (seller.id === me.id && price >= clause && buyer.money - clause >= BOT_RESERVE) {
+      move(state, f, me, buyer, clause);
+      news.push(`«${buyer.name}» сплатила відступні $${clause}: ${f.name} залишає твій клуб.`);
+    } else if (seller.id === me.id) {
       if (t.offers.length >= MAX_PENDING_OFFERS) continue;
       let fee = round100(price * (1 + Math.random() * 0.25));
       if (buyer.money - fee < BOT_RESERVE) fee = price;

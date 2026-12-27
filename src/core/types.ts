@@ -20,6 +20,7 @@ export type Fighter = {
   losses: number;
   salary: number;
   archetype: Archetype;
+  contract?: import('./contracts').Contract;
   fresh?: boolean; 
   authority?: number;
   releasedWeek?: number;

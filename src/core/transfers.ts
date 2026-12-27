@@ -87,6 +87,7 @@ function releaseFrom(state: GameState, club: Club, f: Fighter) {
     f.releasedWeek = state.week;
   }
   delete state.transfers?.listed?.[f.id];
+  delete f.contract;
   logTransfer(state, { kind: 'release', fighterId: f.id, fighterName: f.name, fromClubId: club.id, toClubId: null, fee: severance(f.salary) });
 }
 

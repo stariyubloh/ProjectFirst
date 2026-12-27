@@ -104,7 +104,7 @@
     <p>
       Перемога +{POINTS.win} · нокаут додатково +{POINTS.knockout} · виграний раунд +{POINTS.roundWon} ·
       програний раунд {POINTS.roundLost} · поразка {POINTS.loss}.
-      Нокаут вважається рахунком 3:0.
+      Нокаут вважається рахунком 5:0.
     </p>
   </details>
 </section>
