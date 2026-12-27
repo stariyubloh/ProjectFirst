@@ -3,7 +3,7 @@ import { canGrow } from './rating';
 import { changeAuthority } from './authority';
 import { nudge } from './relations';
 
-const EVENT_CHANCE = 0.3; // шанс події щотижня: приблизно 4–5 за сезон із 15 турів
+const EVENT_CHANCE = 0.1;
 
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
 const pick = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)];

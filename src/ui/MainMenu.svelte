@@ -1,6 +1,7 @@
 <script lang="ts">
   import { roster } from '../data/roster';
   import Flag from './Flag.svelte';
+  import { OBJECTIVES, TIERS } from '../data/board';
   import { loadGame } from '../core/save';
 
   let { onstart, oncontinue }: { onstart: (code: string) => void; oncontinue: () => void } = $props();
@@ -26,6 +27,9 @@
         <button class="card" onclick={() => onstart(c.code)}>
           <Flag code={c.code} size={96} />
           <span>{c.club}</span>
+          <small>{TIERS[OBJECTIVES[c.code].tier].label}</small>
+          <small>Топ-{OBJECTIVES[c.code].place} · шанс {OBJECTIVES[c.code].chance}%</small>
+          <small><i>«{OBJECTIVES[c.code].quote}»</i></small>
         </button>
       {/each}
     </div>

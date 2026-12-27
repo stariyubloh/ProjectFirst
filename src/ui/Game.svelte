@@ -44,6 +44,7 @@
   import type { FacilityId } from '../data/facilities';
   import HallOfFame from './HallOfFame.svelte';
   import History from './History.svelte';
+  import { objectiveOf, judgeSeason, MAX_FAILS } from '../core/board';
   import Calendar from './Calendar.svelte';
 
   let { playerCode, save, onexit }: { playerCode: string; save: SaveData | null; onexit: () => void } = $props();
@@ -54,6 +55,7 @@
   // svelte-ignore state_referenced_locally
   let selectedId = $state(save?.selectedId ?? game.clubs[game.playerClubId].fighterIds[0]);
 
+  let objective = $derived(objectiveOf(game));
   let squad = $derived(club.fighterIds.map((id) => game.fighters[id]));
 
   let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'transfers' | 'calendar' | 'league' | 'hall' | 'history' | 'agents' | 'underground' | 'cups' | 'staff'>('home');
@@ -307,6 +309,7 @@
       news.unshift(
         `Сезон завершено! Чемпіон: ${champion}.`,
         `Твій клуб посів ${mine.place}-те місце й отримав призові $${mine.prize}.`,
+        ...judgeSeason(game, mine.place),
       );
     }
     const social = game.relNews.splice(0);
@@ -351,6 +354,12 @@
     </div>
     <div class="stats">
       <p><span>⭐ Улюблениця</span><b>{favorite ? `${favorite.name} (${fansOf(favorite)})` : '—'}</b></p>
+    </div>
+
+    <div class="stats">
+      <p><span>🎯 Задача</span><b>Топ-{objective.place}</b></p>
+      <p><span>Провали</span><b>{game.board?.fails ?? 0}/{MAX_FAILS}</b></p>
+      <p><span>Премія / штраф</span><b>${objective.bonus} / ${objective.fine}</b></p>
     </div>
 
     <nav>
@@ -505,6 +514,14 @@
     {/key}
   {/if}
 
+  {#if game.board?.fired}
+    <div class="fired" role="dialog" aria-modal="true">
+      <h2>Тебе звільнено</h2>
+      <p>Задачу керівництва провалено {MAX_FAILS} рази. «{objective.quote}»</p>
+      <button class="hire" onclick={onexit}>До головного меню</button>
+    </div>
+  {/if}
+
   {#if profile}
     <FighterProfile fighter={profile} onclose={() => (profileId = null)} />
   {/if}
@@ -565,6 +582,11 @@
   .notice.bad { border-left-color: #e5534b; background: #241416; }
   .notice button { background: none; border: none; color: inherit; font-size: 18px; cursor: pointer; }
   .hint { opacity: 0.7; margin: 0 0 8px; }
+  .fired {
+    position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px; padding: 24px;
+    text-align: center; background: #09090c;
+  }
   .subtabs { display: flex; gap: 8px; margin-bottom: 12px; }
   .subtabs button { background: #1a1a22; color: inherit; font: inherit; border: none; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
   .subtabs button.active { background: #e8335d; color: #fff; }

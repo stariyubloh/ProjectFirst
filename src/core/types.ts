@@ -60,6 +60,7 @@ export type GameState = {
   cups?: import('./cups').CupState;
   underground?: import('./underground').UndergroundState;
   hallOfFame: HallEntry[];
+  board?: import('./board').BoardState;
   myFights?: import('./history').MyFight[];
 };
 

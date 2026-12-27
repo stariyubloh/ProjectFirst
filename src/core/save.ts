@@ -28,11 +28,15 @@ export function loadGame(): SaveData | null {
   try {
     const data = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     if (data?.version !== VERSION) return null;
+    if (data.game.board?.fired) return null;   // після звільнення кар'єру не продовжити
     // старі збереження не мають полів Залу слави
     data.game.seasonStats ??= {};
     data.game.hallOfFame ??= [];
-    // прибираємо випадкових агенток зі старих збережень
-    data.game.freeAgents = data.game.freeAgents.filter(isStarter);
+    data.game.league.myResults ??= {};
+    data.game.facilities ??= { gym: 0, rehab: 0 };
+    data.game.relations ??= {};
+    data.game.relNews ??= [];
+    data.game.training ??= { team: 5, plans: {}, last: {} };
     Object.values(data.game.fighters as GameState['fighters']).forEach(initMax);
     return data;
   } catch {
