@@ -1,5 +1,5 @@
 import type { GameState, Fighter } from './types';
-import { ceilingOf } from './rating';
+import { canGrow } from './rating';
 import { changeAuthority } from './authority';
 import { nudge } from './relations';
 
@@ -22,9 +22,9 @@ const events: Event[] = [
     return `📺 Про ${f.name} зняли сюжет: мораль +15, авторитет +8.`;
   },
   (_s, _q, f) => {
-    const sum = Object.values(f.stats).reduce((a, b) => a + b, 0);
-    if (sum + 2 > ceilingOf(f.potential) * 5) return null;
-    f.stats.technique++; f.stats.speed++;
+    const keys = (['technique', 'speed'] as const).filter((k) => canGrow(f, k));
+    if (!keys.length) return null;
+    keys.forEach((k) => f.stats[k]++);
     return `✨ У ${f.name} прорив на тренуваннях: техніка й швидкість +1.`;
   },
   (_s, q) => {

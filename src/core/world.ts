@@ -2,7 +2,7 @@ import type { GameState, Fighter } from './types';
 import { countries, type Country } from '../data/names';
 import { roster, type RosterRow } from '../data/roster';
 import { allStyles, type Style } from '../data/styles';
-import { minStarsFor, ovrExact, ceilingOf } from './rating';
+import { initMax, minStarsFor, ovrExact, ceilingOf } from './rating';
 import type { Potential } from './types';
 import { ARCHETYPES, pickArchetype } from '../data/archtypes';
 import { createLeague } from './league';
@@ -134,6 +134,7 @@ export function createNewGame(playerCode: string): GameState {
 
   // Вільні агентки з'являються лише після звільнень зі стартових складів
 
+  Object.values(state.fighters).forEach(initMax);
   return state;
 }
 

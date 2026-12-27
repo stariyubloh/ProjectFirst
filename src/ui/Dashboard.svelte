@@ -59,7 +59,7 @@
       Твоя бійчиня:
       <select bind:value={selectedId}>
         {#each fighters as f}
-          <option value={f.id}>{f.name} · OVR {ovr(f)} · втома {f.fatigue}</option>
+          <option value={f.id} disabled={!!f.injury}>{f.name} · OVR {ovr(f)} · {f.injury ? '🩹 травма' : `втома ${f.fatigue}`}</option>
         {/each}
       </select>
     </label>
@@ -180,9 +180,4 @@
     .top, .bottom { grid-template-columns: 1fr; }
     .corner img { width: 80px; height: 80px; }
   }
-  .corner img {
-  width: 120px; height: 120px; border-radius: 50%; object-fit: cover;
-  object-position: top;
-  border: 3px solid #e8335d; margin-bottom: 8px;
-} 
 </style>

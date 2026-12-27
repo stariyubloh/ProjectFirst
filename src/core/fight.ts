@@ -1,3 +1,5 @@
+import { injureAfterFight } from './injuries';
+import { fansAfterFight } from './press';
 import { masteryOf, stressOf } from './staff';
 import { recordMyFight } from './history';
 import type { Fighter, GameState, RelationKind } from './types';
@@ -81,8 +83,10 @@ export function applyResult(state: GameState, res: FightResult) {
   const w = state.fighters[res.winnerId];
   const l = state.fighters[res.loserId];
 
+  injureAfterFight(w, l, res.method);
   w.wins++;
   l.losses++;
+  fansAfterFight(w, l, res.method);
   w.stress = Math.min(100, stressOf(w) + 4);
   l.stress = Math.min(100, stressOf(l) + 12);
   changeAuthority(w, 3);

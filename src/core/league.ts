@@ -1,3 +1,4 @@
+import { availableIds } from './injuries';
 import type { GameState, LeagueMatch, LeagueState, Standing } from './types';
 import { simulateFight, applyResult, power, type FightResult } from './fight';
 import { kindBetween } from './relations';
@@ -110,7 +111,7 @@ export function resolveMatch(
 }
 
 function bestFighter(state: GameState, clubId: string): string {
-  const ids = state.clubs[clubId].fighterIds;
+  const ids = availableIds(state, clubId);
   return ids.reduce((best, id) =>
     power(state.fighters[id]) > power(state.fighters[best]) ? id : best, ids[0]);
 }

@@ -1,5 +1,5 @@
 import type { GameState, Fighter, StatKey, TrainingFocus, TrainingPlan, TrainingReport } from './types';
-import { ceilingOf } from './rating';
+import { canGrow } from './rating';
 import { ARCHETYPES, effectsOf } from '../data/archtypes';
 import { gymMultiplier, rehabFactor } from './facilities';
 
@@ -18,7 +18,7 @@ export const doubleChance = (i: number) => Math.min(0.6, 0.1 + Math.max(0, i - 5
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
 
 function pickStat(f: Fighter, focus: TrainingFocus, accuracy: number): StatKey | null {
-  const open = STAT_KEYS.filter((k) => f.stats[k] < 99);
+  const open = STAT_KEYS.filter((k) => canGrow(f, k));
   if (open.length === 0) return null;
   if (focus !== 'general' && focus !== 'rest' && open.includes(focus) && Math.random() < accuracy) {
     return focus;
@@ -40,7 +40,7 @@ export function trainWeekly(state: GameState) {
     const before = f.fatigue;
     const gains: Partial<Record<StatKey, number>> = {};
 
-    if (plan.focus === 'rest') {
+    if (plan.focus === 'rest' || f.injury) {
       f.fatigue = clamp(f.fatigue - 22);
       f.morale = Math.min(100, f.morale + 2);
     } else {
@@ -52,11 +52,7 @@ export function trainWeekly(state: GameState) {
           * (own ? gymMultiplier(state) : 1);
 
         if (Math.random() < chance) {
-          const sum = Object.values(f.stats).reduce((a, b) => a + b, 0);
-          let points = Math.min(
-            Math.random() < doubleChance(i) ? 2 : 1,
-            ceilingOf(f.potential) * 5 - sum,   // не вище стелі потенціалу
-          );
+          let points = Math.random() < doubleChance(i) ? 2 : 1;
           while (points > 0) {
             const key = pickStat(f, plan.focus, focusAccuracy(i));
             if (!key) break;

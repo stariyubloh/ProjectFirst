@@ -1,8 +1,9 @@
+import { injureAfterFight } from './injuries';
 import type { GameState, Fighter } from './types';
 import { undergroundRoster } from '../data/underground';
 import { simulateFight, type FightResult } from './fight';
 import { changeAuthority } from './authority';
-import { ovrOf } from './rating';
+import { ovrOf, initMax } from './rating';
 import { signFee, MAX_SQUAD, type TransferResult } from './transfers';
 import { logTransfer } from './transferLog';
 
@@ -39,6 +40,7 @@ export const reachOf = (state: GameState, fighterId: string) =>
 
 export function challengeBlock(state: GameState, fighterId: string, place: number): string | null {
   const u = undergroundOf(state);
+  if (state.fighters[fighterId]?.injury) return 'Вона травмована.';
   if (u.lastWeek === state.week) return 'Цього тижня бій уже був.';
   if (u.signed.includes(place)) return 'Вона вже підписала контракт.';
   if (place < reachOf(state, fighterId)) return 'Зависоко: спершу піднімись у рейтингу.';
@@ -54,6 +56,8 @@ export function fightUnderground(state: GameState, fighterId: string, place: num
   const won = res.winnerId === me.id;
   const u = (state.underground ??= empty());
   u.lastWeek = state.week;
+  // травмуватися може лише твоя: суперниця з підпілля не зберігається
+  injureAfterFight(won ? opp : me, won ? { ...opp } : me, res.method);
   if (won) {
     me.wins++;
     if (!u.beaten.includes(place)) u.beaten.push(place);
@@ -74,6 +78,7 @@ export function signBeaten(state: GameState, place: number): TransferResult {
   if (club.fighterIds.length >= MAX_SQUAD) return { ok: false, reason: 'Склад заповнений.' };
   if (club.money < fee) return { ok: false, reason: 'Не вистачає грошей.' };
   club.money -= fee;
+  initMax(f);
   state.fighters[f.id] = f;
   club.fighterIds.push(f.id);
   state.underground!.signed.push(place);

@@ -1,5 +1,6 @@
 import { isStarter } from './starters';
 import type { GameState } from './types';
+import { initMax } from './rating';
 import type { Fixture, MatchRecord } from '../ui/Dashboard.svelte';
 
 const KEY = 'fight-manager-save';
@@ -32,6 +33,7 @@ export function loadGame(): SaveData | null {
     data.game.hallOfFame ??= [];
     // прибираємо випадкових агенток зі старих збережень
     data.game.freeAgents = data.game.freeAgents.filter(isStarter);
+    Object.values(data.game.fighters as GameState['fighters']).forEach(initMax);
     return data;
   } catch {
     return null;

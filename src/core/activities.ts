@@ -1,5 +1,5 @@
 import type { GameState, Fighter, StatKey } from './types';
-import { ceilingOf } from './rating';
+import { canGrow } from './rating';
 import { changeAuthority } from './authority';
 import { nudge } from './relations';
 import { hierarchyOf } from './hierarchy';
@@ -19,10 +19,9 @@ const all = (c: Ctx, key: 'morale' | 'fatigue', d: number) => c.squad.forEach((f
 
 // +1 до характеристики кільком випадковим, але не вище стелі потенціалу
 function train(c: Ctx, keys: StatKey[], count: number) {
-  const can = c.squad.filter((f) =>
-    Object.values(f.stats).reduce((a, b) => a + b, 0) + keys.length <= ceilingOf(f.potential) * 5);
+  const can = c.squad.filter((f) => keys.some((k) => canGrow(f, k)));
   for (const f of shuffle(can).slice(0, count)) {
-    for (const k of keys) f.stats[k]++;
+    for (const k of keys) if (canGrow(f, k)) f.stats[k]++;
     c.out.push(`${f.name} стала сильнішою.`);
   }
 }

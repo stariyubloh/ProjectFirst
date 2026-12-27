@@ -1,3 +1,4 @@
+import { injureAfterFight } from './injuries';
 import type { GameState, Fighter } from './types';
 import { authorityOf, changeAuthority } from './authority';
 import { ovrOf } from './rating';
@@ -28,6 +29,7 @@ export function hierarchyOf(state: GameState, clubId: string): Hierarchy {
   const others = squad.filter((f) => f.id !== alpha.id).sort((a, b) => authorityOf(b) - authorityOf(a));
   const challenger = others.find(
     (f) =>
+      !f.injury && !alpha.injury &&
       (f.archetype === 'alpha' || f.archetype === 'rebel') &&
       (authorityOf(f) > authorityOf(alpha) || ovrOf(f) - ovrOf(alpha) >= WEAK_GAP),
   );
@@ -62,7 +64,7 @@ export function resetAlpha(state: GameState) {
 export function pendingChallenge(state: GameState) {
   const c = state.challenge;
   const squad = state.clubs[state.playerClubId].fighterIds;
-  return c && squad.includes(c.challengerId) && squad.includes(c.alphaId) ? c : null;
+  return c && [c.challengerId, c.alphaId].every((id) => squad.includes(id) && !state.fighters[id].injury) ? c : null;
 }
 
 export function simulateChallenge(state: GameState, challengerId: string, alphaId: string): FightResult {
@@ -81,6 +83,7 @@ export function resolveChallenge(
   const winner = won ? challenger : alpha;
   const loser = won ? alpha : challenger;
 
+  injureAfterFight(winner, loser, res.method);
   state.clubs[clubId].alphaId = winner.id;
   changeAuthority(winner, 12);
   changeAuthority(loser, -12);

@@ -23,6 +23,10 @@ export type Fighter = {
   fresh?: boolean; 
   authority?: number;
   releasedWeek?: number;
+  injury?: import('./injuries').Injury;
+  maxStats?: Record<StatKey, number>;   // особисті максимуми; з них випливає потенціал
+  fans?: number;      // 0..100
+  titles?: string[];
   stress?: number;    // 0..100
   mastery?: number;   // володіння стилем 0..100
 };

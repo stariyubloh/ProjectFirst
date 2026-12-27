@@ -1,0 +1,74 @@
+diff --git a/src/core/transfers.ts b/src/core/transfers.ts
+index 8ddb586..70da648 100644
+--- a/src/core/transfers.ts
++++ b/src/core/transfers.ts
+@@ -56,7 +56,7 @@ export function releaseFighter(state: GameState, fighterId: string): TransferRes
+ 
+ export const AI_MIN = 5;
+ export const AI_MAX = 7;
+-export const WEEKLY_INCOME = 1500;   // спонсорські для кожного клубу на тиждень
++export const WEEKLY_INCOME = 3000;   // спонсорські для кожного клубу на тиждень
+ const AI_ACTION_CHANCE = 0.4;        // шанс, що клуб щось зробить цього тижня
+ const AI_RESERVE = 3000;             // скільки грошей ШІ залишає про запас
+ 
+@@ -94,6 +94,31 @@ export function weeklyIncome(state: GameState) {
+   for (const club of Object.values(state.clubs)) club.money += WEEKLY_INCOME;
+ }
+ 
++export const UNPAID_MORALE_LOSS = 10;
++
++export const payrollOf = (state: GameState, club: Club) =>
++  club.fighterIds.reduce((sum, id) => sum + state.fighters[id].salary, 0);
++
++// Щотижневі зарплати всіх клубів. Якщо грошей бракує, клуб віддає все, що має,
++// а команда втрачає мораль. Повертає новини твого клубу.
++export function paySalaries(state: GameState): string[] {
++  const news: string[] = [];
++  for (const club of Object.values(state.clubs)) {
++    const total = payrollOf(state, club);
++    const short = total - club.money;
++    club.money = Math.max(0, club.money - total);
++    if (short <= 0) continue;
++    for (const id of club.fighterIds) {
++      const f = state.fighters[id];
++      f.morale = Math.max(0, f.morale - UNPAID_MORALE_LOSS);
++    }
++    if (club.id === state.playerClubId) {
++      news.push(`Не вистачило $${short} на зарплати: мораль команди −${UNPAID_MORALE_LOSS}.`);
++    }
++  }
++  return news;
++}
++
+ // Один раунд трансферів для всіх ШІ-клубів. Повертає новини для звіту.
+ const AI_RELEASE_CHANCE = 0.04;   // щотижневий шанс, що клуб когось звільнить
+ const AI_WAIT_WEEKS = 3;          // скільки тижнів боти не наймають звільнену
+diff --git a/src/ui/Game.svelte b/src/ui/Game.svelte
+index f3799c7..ba313c1 100644
+--- a/src/ui/Game.svelte
++++ b/src/ui/Game.svelte
+@@ -20,7 +20,7 @@
+   import WeekReport, { type ReportRow } from './WeekReport.svelte';
+   import League from './League.svelte';
+   import { resolveMatch, recordMatch, playOtherMatches, finishRound, currentMatchOf } from '../core/league';
+-  import { hireFighter, aiTransfers, weeklyIncome, MIN_SQUAD, MAX_SQUAD } from '../core/transfers';
++  import { hireFighter, aiTransfers, weeklyIncome, paySalaries, payrollOf, MIN_SQUAD, MAX_SQUAD } from '../core/transfers';
+   import { ovrOf } from '../core/rating';
+   import FreeAgents from './FreeAgents.svelte';
+   import Activities from './Activities.svelte';
+@@ -288,6 +288,7 @@
+     }
+     const social = game.relNews.splice(0);
+     weeklyIncome(game);
++    news.push(...paySalaries(game));
+ 
+     game.week++;
+     trainWeekly(game);
+@@ -323,6 +324,7 @@
+     <div class="stats">
+       <p><span>Тиждень</span><b>{game.week}</b></p>
+       <p><span>Бюджет</span><b>${club.money}</b></p>
++      <p><span>Зарплати/тиж.</span><b>${payrollOf(game, club)}</b></p>
+       <p><span>Бійчинь</span><b>{squad.length}/{MAX_SQUAD}</b></p>
+     </div>
+ 

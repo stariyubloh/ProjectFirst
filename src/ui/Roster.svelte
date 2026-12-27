@@ -7,10 +7,13 @@
   import Portrait from './Portrait.svelte';
   import Flag from './Flag.svelte';
   import Stars from './Stars.svelte';
-  import { ceilingOf } from '../core/rating';
+  import { ceilingFor, maxStat } from '../core/rating';
   import { ARCHETYPES } from '../data/archtypes';
   import { KIND_INFO } from '../data/relationKinds';
   import type { RelationLine } from '../core/relations';
+
+  import { fansOf } from '../core/press';
+  import { stressOf, masteryOf } from '../core/staff';
 
   let { fighters, fightingId, onpick, onlist, onunlist, listed, marketPrice, maxPrice, minSquad, hierarchy, onalpha, onresetalpha, relationsFor }: {
     fighters: Fighter[];
@@ -55,10 +58,10 @@
     Math.round(Object.values(f.stats).reduce((a, b) => a + b, 0) / 5);
   const clamp = (n: number) => Math.max(1, Math.min(99, n));
 
-  function affinity(f: Fighter, s: Style): number {
-    const o = ovr(f);
-    return s === f.mainStyle ? clamp(o + 8) : clamp(o - 18);
-  }
+  // сумісність зараз і на стелі потенціалу
+  const affinityAt = (f: Fighter, s: Style, o: number) => clamp(s === f.mainStyle ? o + 8 : o - 18);
+  const affinity = (f: Fighter, s: Style) => affinityAt(f, s, ovr(f));
+  const affinityMax = (f: Fighter, s: Style) => affinityAt(f, s, Math.max(ovr(f), ceilingFor(f)));
   function role(f: Fighter, s: Style): string {
     return s === f.mainStyle ? 'ОСНОВНИЙ' : 'НЕ ПІДХОДИТЬ';
   }
@@ -69,6 +72,13 @@
 
 {#snippet bar(value: number, kind: string = '')}
   <div class="bar"><div class="fill {kind}" style="width: {value}%"></div></div>
+{/snippet}
+
+{#snippet limit(value: number, max: number, accent: boolean = false)}
+  <span class="limit">
+    <b class={{ accent }}>{value}</b>
+    {#if value >= max}<small class="max">MAX</small>{:else}<small>/ {max}</small>{/if}
+  </span>
 {/snippet}
 
 <h2>Склад</h2>
@@ -105,7 +115,7 @@
             <b>{f.name}</b>
             <Stars value={f.potential} size={13} />
             <span class="atag">{ARCHETYPES[f.archetype].label}</span>
-            {#if f.id === fightingId}<span class="badge">У бою</span>{/if}
+            {#if f.injury}<span class="badge">🩹 {f.injury.weeks} тиж.</span>{:else if f.id === fightingId}<span class="badge">У бою</span>{/if}
           </div>
           <span class="age">Вік: {f.age}</span>
         </div>
@@ -135,7 +145,7 @@
         <p>Вік {selected.age} · OVR <b class="accent">{ovr(selected)}</b>
           · Авторитет <b class="accent">{authorityOf(selected)}</b></p>
         <p>Потенціал: <Stars value={selected.potential} size={18} />
-          · стеля OVR <b class="accent">{ceilingOf(selected.potential)}</b></p>
+          · стеля OVR <b class="accent">{ceilingFor(selected)}</b></p>
         <p class="styles">
           <span class="tag main">{styleLabels[selected.mainStyle]}</span>
         </p>
@@ -143,7 +153,7 @@
           {ARCHETYPES[selected.archetype].label}</span>
           <small class="tagline">{ARCHETYPES[selected.archetype].tagline}</small></p>
         <button class="pick" onclick={() => onpick(selected.id)}
-          disabled={selected.id === fightingId}>
+          disabled={selected.id === fightingId || !!selected.injury}>
           {selected.id === fightingId ? 'Вже обрана для бою' : 'Обрати для бою'}
         </button>
         <button class="pick" onclick={() => onalpha(selected.id)} disabled={selected.id === hierarchy.alphaId}>
@@ -168,15 +178,23 @@
         <div class="box">
           <p><b>Зарплата:</b> ${selected.salary} / тур</p>
           <p><b>Рекорд:</b> {selected.wins} перемог / {selected.losses} поразок</p>
+          {#each selected.titles ?? [] as t}<p>🏆 {t}</p>{/each}
         </div>
       </div>
 
       <div>
         <h3>Стан</h3>
+        {#if selected.injury}<p class="flaw">🩹 {selected.injury.name}: ще {selected.injury.weeks} тиж.</p>{/if}
         <div class="stat"><span>Мораль</span><b>{selected.morale}%</b></div>
         {@render bar(selected.morale, 'good')}
         <div class="stat"><span>Втома</span><b>{selected.fatigue}%</b></div>
         {@render bar(selected.fatigue, 'warn')}
+        <div class="stat"><span>Стрес</span><b>{stressOf(selected)}%</b></div>
+        {@render bar(stressOf(selected))}
+        <div class="stat"><span>Володіння стилем</span><b>{masteryOf(selected)}%</b></div>
+        {@render bar(masteryOf(selected), 'good')}
+        <div class="stat"><span>Фанати</span><b>{fansOf(selected)}</b></div>
+        {@render bar(fansOf(selected), 'good')}
       </div>
     </div>
 
@@ -192,29 +210,38 @@
     </div>
     <div class="cols">
       <div>
-          <div class="stat"><span>Зараз {ovr(selected)}</span><b>стеля {ceilingOf(selected.potential)}</b></div>
-        {@render bar((ovr(selected) / ceilingOf(selected.potential)) * 100, 'good')}
+          <div class="stat"><span>Зараз {ovr(selected)}</span><b>стеля {ceilingFor(selected)}</b></div>
+        {@render bar((ovr(selected) / ceilingFor(selected)) * 100, 'good')}
         <h3>Основні характеристики</h3>
+        <p class="muted">Зараз / максимум. Максимуми особисті для кожної дівчини.</p>
         {#each Object.entries(selected.stats) as [key, value]}
-          <div class="stat"><span>{statLabels[key]}</span><b>{value}</b></div>
-          {@render bar(value)}
+          {@const max = maxStat(selected, key as keyof Fighter['stats'])}
+          <div class="stat"><span>{statLabels[key]}</span>{@render limit(value, max)}</div>
+          <div class="bar ghost">
+            <div class="room" style="width: {max}%"></div>
+            <div class="fill" style="width: {value}%"></div>
+          </div>
         {/each}
       </div>
 
       <div>
         <h3>Схильність до стилів</h3>
+        <p class="muted">Зараз / максимум</p>
         {#each allStyles as s}
           <div class="aff">
             <span>
               {styleLabels[s]}
               <small class:main={s === selected.mainStyle}>{role(selected, s)}</small>
             </span>
-            <b class:accent={s === selected.mainStyle}>{affinity(selected, s)}</b>
+            {@render limit(affinity(selected, s), affinityMax(selected, s), s === selected.mainStyle)}
           </div>
         {/each}
       </div>
-          <h3>Відносини</h3>
-    {#each relationsFor(selected.id).slice(0, 6) as rl (rl.otherId)}
+    </div>
+
+    <div>
+    <h3>Відносини</h3>
+    {#each relationsFor(selected.id) as rl (rl.otherId)}
       <div class="relrow">
         <span>{rl.name}</span>
         <span class="reltag" style="color: {KIND_INFO[rl.kind].color}; border-color: {KIND_INFO[rl.kind].color}">
@@ -343,4 +370,9 @@
   .relrow { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #2c2c38; }
   .reltag { border: 1px solid; border-radius: 20px; padding: 2px 12px; font-size: 13px; }
   .muted { opacity: 0.6; }
+  .limit small { margin-left: 4px; opacity: 0.55; }
+  .limit .max { color: #f2c230; opacity: 1; font-weight: bold; }
+  .ghost { position: relative; }
+  .ghost .room { position: absolute; inset: 0 auto 0 0; background: #55556a; }
+  .ghost .fill { position: relative; }
 </style>

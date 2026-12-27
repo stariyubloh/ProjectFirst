@@ -28,6 +28,9 @@
   import EventWindow from './EventWindow.svelte';
   import Cups from './Cups.svelte';
   import Staff from './Staff.svelte';
+  import { healWeekly, availableIds } from '../core/injuries';
+  import Interview from './Interview.svelte';
+  import { interview, afterInterview, weeklyPress, favoriteOf, fansOf, type Answer } from '../core/press';
   import { hireCoach, fireCoach, weeklyStaff } from '../core/staff';
   import { cupsOf, scheduleCups, startCup, playCupRound, type CupKind, type CupFight } from '../core/cups';
   import { doActivity } from '../core/activities';
@@ -80,10 +83,10 @@
   function newFixture(): Fixture {
     const m = currentMatchOf(game, game.playerClubId)!;
     const oppClubId = m.home === game.playerClubId ? m.away : m.home;
-    const opp = game.clubs[oppClubId];
+    const healthy = availableIds(game, oppClubId);
     return {
       oppClubId,
-      oppId: opp.fighterIds[Math.floor(Math.random() * opp.fighterIds.length)],
+      oppId: healthy[Math.floor(Math.random() * healthy.length)],
       home: m.home === game.playerClubId,
       played: false,
     };
@@ -112,6 +115,7 @@
     title?: boolean;   // бій за титул альфи, а не матч ліги
     pit?: string;      // заголовок бою, результат якого вже зараховано
     cup?: boolean;     // турнірний бій
+    answer?: Answer;   // відповідь на інтерв'ю перед матчем ліги
   } | null>(null);
 
   let challenge = $derived(pendingChallenge(game));
@@ -124,13 +128,28 @@
     match = { a, b, res, codes: [club.code, club.code], frames: buildTimeline(a, b, res), title: true };
   }
 
+  let asking = $state(false);
+  let favorite = $derived(favoriteOf(game, game.playerClubId));
+
   function fight() {
+    if (!fixture.played) asking = true;
+  }
+
+  // травмовану на матч не виставити: обираємо здорову
+  $effect(() => {
+    const ok = availableIds(game, game.playerClubId);
+    if (!ok.includes(selectedId)) selectedId = ok[0];
+  });
+
+  function answerInterview(answer: Answer) {
+    asking = false;
     if (fixture.played) return;
     const opp = game.clubs[fixture.oppClubId];
     const a = game.fighters[selectedId];
     const b = game.fighters[fixture.oppId];
-    const res = simulateFight(a, b, kindBetween(game, a.id, b.id));
-    match = { a, b, res, codes: [club.code, opp.code], frames: buildTimeline(a, b, res) };
+    const nervous = interview(game, a, b, answer);
+    const res = simulateFight(a, nervous, kindBetween(game, a.id, b.id));
+    match = { a, b, res, codes: [club.code, opp.code], frames: buildTimeline(a, b, res), answer };
   }
   
   let notice = $state<{ text: string; ok: boolean } | null>(null);
@@ -249,6 +268,7 @@
       return;
     }
     applyResult(game, res);
+    if (match.answer) afterInterview(a, match.answer, res);
     const winnerClub = res.winnerId === a.id ? game.playerClubId : fixture.oppClubId;
     const loserClub = winnerClub === game.playerClubId ? fixture.oppClubId : game.playerClubId;
     recordMatch(game, winnerClub, loserClub, res);
@@ -262,6 +282,9 @@
 
     function nextWeek() {
     const done = game.week;
+    const ready = availableIds(game, game.playerClubId);
+    if (!ready.includes(selectedId)) selectedId = ready[0];
+    healWeekly(game);
 
     if (!fixture.played) {
       resolveMatch(game, game.playerClubId, selectedId, fixture.oppClubId, fixture.oppId);
@@ -291,6 +314,7 @@
 
     game.week++;
     trainWeekly(game);
+    weeklyPress(game);
     const staffNews = weeklyStaff(game);
     if (staffNews.length) notice = { text: staffNews.join(' '), ok: false };
     if (!club.fighterIds.includes(selectedId)) selectedId = club.fighterIds[0];
@@ -325,6 +349,9 @@
       <p><span>Бюджет</span><b>${club.money}</b></p>
       <p><span>Бійчинь</span><b>{squad.length}/{MAX_SQUAD}</b></p>
     </div>
+    <div class="stats">
+      <p><span>⭐ Улюблениця</span><b>{favorite ? `${favorite.name} (${fansOf(favorite)})` : '—'}</b></p>
+    </div>
 
     <nav>
       {#each groups as g}
@@ -358,6 +385,15 @@
     <div class="relbanner" style="border-color: #d29922">
       <b>🏆 Відкрито турнір</b>
       <button class="hire" onclick={() => (tab = 'cups')}>Перейти до турнірів</button>
+    </div>
+  {/if}
+
+  {#if squad.some((f) => f.injury)}
+    <div class="relbanner" style="border-color: #e5534b">
+      <b>🩹 Травмовані</b>
+      {#each squad.filter((f) => f.injury) as f (f.id)}
+        <span>{f.name}: {f.injury!.name.toLowerCase()}, ще {f.injury!.weeks} тиж.</span>
+      {/each}
     </div>
   {/if}
 
@@ -447,6 +483,11 @@
       money={club.money} onhire={hire} onprofile={(id) => (profileId = id)} />
   {:else if tab === 'underground'}
     <Underground {game} {squad} onfight={fightPit} onsign={signPit} />
+  {/if}
+
+  {#if asking}
+    <Interview name={game.fighters[selectedId].name} opponent={game.fighters[fixture.oppId].name}
+      onanswer={answerInterview} oncancel={() => (asking = false)} />
   {/if}
 
   {#if event}

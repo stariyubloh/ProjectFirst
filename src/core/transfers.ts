@@ -56,7 +56,7 @@ export function releaseFighter(state: GameState, fighterId: string): TransferRes
 
 export const AI_MIN = 5;
 export const AI_MAX = 7;
-export const WEEKLY_INCOME = 1500;   // спонсорські для кожного клубу на тиждень
+export const WEEKLY_INCOME = 3000;   // спонсорські для кожного клубу на тиждень
 const AI_ACTION_CHANCE = 0.4;        // шанс, що клуб щось зробить цього тижня
 const AI_RESERVE = 3000;             // скільки грошей ШІ залишає про запас
 
@@ -92,6 +92,31 @@ function releaseFrom(state: GameState, club: Club, f: Fighter) {
 
 export function weeklyIncome(state: GameState) {
   for (const club of Object.values(state.clubs)) club.money += WEEKLY_INCOME;
+}
+
+export const UNPAID_MORALE_LOSS = 10;
+
+export const payrollOf = (state: GameState, club: Club) =>
+  club.fighterIds.reduce((sum, id) => sum + state.fighters[id].salary, 0);
+
+// Щотижневі зарплати всіх клубів. Якщо грошей бракує, клуб віддає все, що має,
+// а команда втрачає мораль. Повертає новини твого клубу.
+export function paySalaries(state: GameState): string[] {
+  const news: string[] = [];
+  for (const club of Object.values(state.clubs)) {
+    const total = payrollOf(state, club);
+    const short = total - club.money;
+    club.money = Math.max(0, club.money - total);
+    if (short <= 0) continue;
+    for (const id of club.fighterIds) {
+      const f = state.fighters[id];
+      f.morale = Math.max(0, f.morale - UNPAID_MORALE_LOSS);
+    }
+    if (club.id === state.playerClubId) {
+      news.push(`Не вистачило $${short} на зарплати: мораль команди −${UNPAID_MORALE_LOSS}.`);
+    }
+  }
+  return news;
 }
 
 // Один раунд трансферів для всіх ШІ-клубів. Повертає новини для звіту.

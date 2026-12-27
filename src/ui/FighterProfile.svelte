@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { fansOf } from '../core/press';
   import { stressOf, masteryOf } from '../core/staff';
   import type { Fighter } from '../core/types';
   import { styleLabels } from '../data/styles';
   import Stars from './Stars.svelte';
-  import { ceilingOf } from '../core/rating';
+  import { ceilingFor } from '../core/rating';
   import { ARCHETYPES } from '../data/archtypes';
 
   let { fighter, onclose }: { fighter: Fighter; onclose: () => void } = $props();
@@ -45,13 +46,17 @@
       <div class="info">
         <h2>{fighter.name}</h2>
         <p>Вік: <b>{fighter.age}</b> · OVR: <b class="accent">{ovr}</b></p>
-        <p>Потенціал: <Stars value={fighter.potential} size={16} /> · стеля <b>{ceilingOf(fighter.potential)}</b></p>
+        <p>Потенціал: <Stars value={fighter.potential} size={16} /> · стеля <b>{ceilingFor(fighter)}</b></p>
         <p>Країна: <b>{fighter.country}</b></p>
         <p>Стиль: <b>{styleLabels[fighter.mainStyle]}</b></p>
         <p>Архетип: <b>{ARCHETYPES[fighter.archetype].label}</b></p>
         <p>Рекорд: <b>{fighter.wins}/{fighter.losses}</b> · Зарплата: <b>${fighter.salary}</b></p>
       </div>
     </div>
+
+    {#each fighter.titles ?? [] as t}
+      <p>🏆 {t}</p>
+    {/each}
 
     <h4>Характеристики</h4>
     {#each Object.entries(fighter.stats) as [key, value]}
@@ -63,6 +68,12 @@
     {/each}
 
     <h4>Стан</h4>
+    {#if fighter.injury}<p>🩹 {fighter.injury.name}: ще {fighter.injury.weeks} тиж.</p>{/if}
+    <div class="stat">
+      <span class="label">Фанати</span>
+      <div class="bar"><div class="fill good" style="width: {fansOf(fighter)}%"></div></div>
+      <span class="num">{fansOf(fighter)}</span>
+    </div>
     <div class="stat">
       <span class="label">Стрес</span>
       <div class="bar"><div class="fill bad" style="width: {stressOf(fighter)}%"></div></div>

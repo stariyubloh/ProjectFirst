@@ -1,6 +1,6 @@
 import type { GameState, Fighter, StatKey } from './types';
 import { coaches, ROLES, STRIKING, GRAPPLING, type Role } from '../data/staff';
-import { ceilingOf } from './rating';
+import { canGrow } from './rating';
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
@@ -23,8 +23,7 @@ export function fireCoach(state: GameState, role: Role) {
 }
 
 function grow(f: Fighter, key: StatKey, chance: number) {
-  const sum = Object.values(f.stats).reduce((a, b) => a + b, 0);
-  if (sum + 1 <= ceilingOf(f.potential) * 5 && Math.random() < chance) f.stats[key]++;
+  if (canGrow(f, key) && Math.random() < chance) f.stats[key]++;
 }
 
 // Щотижня: зарплати й ефекти тренерів. Повертає новини.
@@ -33,7 +32,8 @@ export function weeklyStaff(state: GameState): string[] {
   const club = state.clubs[state.playerClubId];
   const squad = club.fighterIds.map((id) => state.fighters[id]);
 
-  for (const f of squad) f.stress = clamp(stressOf(f) - 3 + (f.fatigue >= 60 ? 8 : 0));
+  // стрес спадає в усіх, інакше в ботів він лише накопичувався б
+  for (const f of Object.values(state.fighters)) f.stress = clamp(stressOf(f) - 3 + (f.fatigue >= 60 ? 8 : 0));
 
   for (const role of Object.keys(ROLES) as Role[]) {
     const c = coachOf(state, role);

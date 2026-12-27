@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Fighter, StatKey, TrainingFocus, TrainingPlan, TrainingReport } from '../core/types';
   import { ARCHETYPES } from '../data/archtypes';
-  import { ceilingOf, ovrOf } from '../core/rating';
+  import { ceilingFor, ovrOf } from '../core/rating';
   import { gainFactor, focusAccuracy, fatigueGain, doubleChance } from '../core/training';
   import Stars from './Stars.svelte';
 
@@ -94,8 +94,8 @@
           </td>
           <td class="c">
             <Stars value={f.potential} size={13} />
-            <small>стеля {ceilingOf(f.potential)} ·
-              <span class="togo">+{Math.max(0, ceilingOf(f.potential) - ovrOf(f))}</span></small>
+            <small>стеля {ceilingFor(f)} ·
+              <span class="togo">+{Math.max(0, ceilingFor(f) - ovrOf(f))}</span></small>
           </td>
           <td class="c">
             <b class:hot={f.fatigue > 75} class:warm={f.fatigue > 50 && f.fatigue <= 75}>{f.fatigue}%</b>

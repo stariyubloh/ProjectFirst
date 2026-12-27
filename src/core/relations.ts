@@ -130,6 +130,9 @@ export const nudge = bump;
 const ROUT_CHANGE_CHANCE = 0.85;    // після розгрому (нокаут або 3:0)
 const OTHER_CHANGE_CHANCE = 0.1;    // після звичайного бою
 
+const FEUD_BOND = 10;               // скільки дружби забирає розгром між суперницями
+const FEUD_RIVALRY = 10;            // скільки суперництва він додає
+
 // Числа, за яких kindOf дає потрібний вид відносин
 const AFTER_FIGHT: Partial<Record<RelationKind, Delta>> = {
   friends:        { bond: 50, rivalry: 0,  romance: 0 },
@@ -187,7 +190,12 @@ export function recordFight(state: GameState, res: FightResult) {
 
   // розгром часто круто міняє стосунки; кохані лишаються парою
   const rout = knockout || (!!score && Number(score[2]) === 0);
-  if (kind !== 'lovers' && Math.random() < (rout ? ROUT_CHANGE_CHANCE : OTHER_CHANGE_CHANCE)) {
+  const feud = kind === 'rivals' || kind === 'enemies';
+  if (rout && feud) {
+    // розгром не мирить суперниць, а загострює конфлікт
+    d.bond -= FEUD_BOND;
+    d.rivalry += FEUD_RIVALRY;
+  } else if (!feud && kind !== 'lovers' && Math.random() < (rout ? ROUT_CHANGE_CHANCE : OTHER_CHANGE_CHANCE)) {
     const options = (Object.keys(AFTER_FIGHT) as RelationKind[]).filter((k) => k !== kind);
     const target = AFTER_FIGHT[options[rand(0, options.length - 1)]]!;
     d.bond = target.bond - (rel?.bond ?? 0);
