@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { GameState, Fighter } from '../core/types';
   import { demandOf, defaultRelease, YEARS, type Terms } from '../core/contracts';
+  import { seasonSalary, SEASON_TOURS } from '../core/transfers';
   import { ovrOf } from '../core/rating';
   import { styleLabels } from '../data/styles';
 
@@ -10,10 +11,11 @@
   } = $props();
 
   // svelte-ignore state_referenced_locally
-  let salary = $state(demandOf(game, fighter, 2, 0).salary);
+  const start = demandOf(game, fighter, 2, 0).salary;   // ставка за тур
+  let salary = $state(seasonSalary(start));               // у полі: за сезон
   let years = $state(2);
   // svelte-ignore state_referenced_locally
-  let release = $state(defaultRelease(salary));
+  let release = $state(defaultRelease(start));
   let answer = $state('');
   let d = $derived(demandOf(game, fighter, years, release));
   const labels = { strength: 'Сила', speed: 'Швидкість', technique: 'Техніка', stamina: 'Витривалість', toughness: 'Міцність' };
@@ -27,11 +29,11 @@
     </div>
     <div class="box">
       {#each d.reasons as r}<p class={r.good ? 'good' : 'bad'}>{r.good ? '▲' : '▼'} {r.text}</p>{/each}
-      <p>Ринкова зарплата ${d.worth} за тур.</p>
+      <p>Ринкова зарплата ${seasonSalary(d.worth)} за сезон.</p>
     </div>
-    <p class="box"><b>Агент:</b> «Ми хочемо <b>${d.salary}</b> за тур на {years} р. з відступними ${release}».</p>
+    <p class="box"><b>Агент:</b> «Ми хочемо <b>${seasonSalary(d.salary)}</b> за сезон на {years} р. з відступними ${release}».</p>
     <div class="fields">
-      <label>Зарплата за тур<input type="number" min="0" step="10" bind:value={salary} /></label>
+      <label>Зарплата за сезон<input type="number" min="0" step="300" bind:value={salary} /></label>
       <label>Років<select bind:value={years}>{#each YEARS as y}<option value={y}>{y}</option>{/each}</select></label>
       <label>Відступні<input type="number" min="0" step="100" bind:value={release} /></label>
     </div>
@@ -39,7 +41,7 @@
     {#if answer}<p class="bad">{answer}</p>{/if}
     <div class="buttons">
       <button onclick={oncancel}>Скасувати</button>
-      <button class="go" onclick={() => (answer = onsubmit({ salary, years, release }) ?? '')}>Запропонувати</button>
+      <button class="go" onclick={() => (answer = onsubmit({ salary: salary / SEASON_TOURS, years, release }) ?? '')}>Запропонувати</button>
     </div>
   </div>
 </div>

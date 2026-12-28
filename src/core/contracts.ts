@@ -3,7 +3,7 @@ import type { GameState, Fighter } from './types';
 import { ovrOf } from './rating';
 import { ARCHETYPES } from '../data/archtypes';
 import { mainOf } from './lineup';
-import { MIN_SQUAD } from './transfers';
+import { MIN_SQUAD, seasonSalary } from './transfers';
 
 export type Contract = { until: number; release: number };   // until: останній сезон дії
 export type Terms = { salary: number; years: number; release: number };
@@ -49,7 +49,7 @@ export function refusal(state: GameState, f: Fighter, t: Terms): string | null {
   const min = minRelease(marketSalary(f));
   if (!(t.release >= min)) return `Відступні щонайменше $${min}.`;
   const need = demandOf(state, f, t.years, t.release).salary;
-  return t.salary >= need ? null : `Агент: «Цього замало. Нам потрібно щонайменше $${need} за тур».`;
+  return t.salary >= need ? null : `Агент: «Цього замало. Нам потрібно щонайменше $${seasonSalary(need)} за сезон».`;
 }
 
 export function applyContract(state: GameState, f: Fighter, t: Terms) {

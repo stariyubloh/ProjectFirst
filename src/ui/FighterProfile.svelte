@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { seasonSalary } from '../core/transfers';
   import { fansOf } from '../core/press';
   import { stressOf, masteryOf } from '../core/staff';
   import type { Fighter } from '../core/types';
@@ -50,7 +51,7 @@
         <p>Країна: <b>{fighter.country}</b></p>
         <p>Стиль: <b>{styleLabels[fighter.mainStyle]}</b></p>
         <p>Архетип: <b>{ARCHETYPES[fighter.archetype].label}</b></p>
-        <p>Рекорд: <b>{fighter.wins}/{fighter.losses}</b> · Зарплата: <b>${fighter.salary}</b></p>
+        <p>Рекорд: <b>{fighter.wins}/{fighter.losses}</b> · Зарплата за сезон: <b>${seasonSalary(fighter.salary)}</b></p>
       </div>
     </div>
 

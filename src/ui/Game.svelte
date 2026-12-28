@@ -21,7 +21,7 @@
   import WeekReport, { type ReportRow } from './WeekReport.svelte';
   import League from './League.svelte';
   import { resolveMatch, recordMatch, playOtherMatches, finishRound, currentMatchOf } from '../core/league';
-  import { hireFighter, aiTransfers, weeklyIncome, paySalaries, MIN_SQUAD, MAX_SQUAD } from '../core/transfers';
+  import { hireFighter, aiTransfers, weeklyIncome, accrueSalaries, payDueSalaries, payBotSalaries, payrollOf, seasonSalary, PAY_EVERY, MIN_SQUAD, MAX_SQUAD } from '../core/transfers';
   import { ovrOf } from '../core/rating';
   import Activities from './Activities.svelte';
   import { weeklyEvent } from '../core/events';
@@ -327,6 +327,7 @@
       resolveMatch(game, game.playerClubId, selectedId, fixture.oppClubId, fixture.oppId);
     }
     playOtherMatches(game, game.playerClubId);
+    accrueSalaries(game);
 
     const hallBefore = game.hallOfFame.length;
     if (game.league.round === game.league.schedule.length - 1) sponsorWeekly(game);   // останній тиждень сезону
@@ -355,7 +356,8 @@
     const social = game.relNews.splice(0);
     if (!payouts) sponsorWeekly(game);
     weeklyIncome(game);
-    news.push(...paySalaries(game));
+    payBotSalaries(game);
+    if (game.league.round % PAY_EVERY === 0) news.push(...payDueSalaries(game));   // після 30-го туру round = 0
 
     game.week++;
     trainWeekly(game);
@@ -393,6 +395,8 @@
     <div class="stats">
       <p><span>Тиждень</span><b>{game.week}</b></p>
       <p><span>Бюджет</span><b>${club.money}</b></p>
+      <p><span>Зарплати за сезон</span><b>${seasonSalary(payrollOf(game, club))}</b></p>
+      <p><span>До виплати (через {PAY_EVERY - game.league.round % PAY_EVERY} т.)</span><b>${Math.round(club.salaryDue ?? 0)}</b></p>
       <p><span>Бійчинь</span><b>{squad.length}/{MAX_SQUAD}</b></p>
     </div>
     <div class="stats">

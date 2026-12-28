@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { seasonSalary } from '../core/transfers';
   import type { Fighter } from '../core/types';
   import type { Hierarchy } from '../core/hierarchy';
   import { authorityOf } from '../core/authority';
@@ -188,7 +189,7 @@
       <div>
         <h3>Контракт</h3>
         <div class="box">
-          <p><b>Зарплата:</b> ${selected.salary} / тур</p>
+          <p><b>Зарплата:</b> ${seasonSalary(selected.salary)} / сезон</p>
           {#if selected.contract}
             <p><b>Контракт:</b> ще {selected.contract.until - season + 1} р. · відступні ${selected.contract.release}</p>
           {/if}

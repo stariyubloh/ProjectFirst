@@ -6,6 +6,11 @@ import { logTransfer } from './transferLog';
 export const MIN_SQUAD = 4;
 export const MAX_SQUAD = 12;
 
+// f.salary зберігається як ставка за тур, а гравцю показується за сезон, а списується кожні PAY_EVERY турів
+export const SEASON_TOURS = 30;
+export const PAY_EVERY = 3;   // 30 турів = 10 виплат
+export const seasonSalary = (salary: number) => Math.round(salary * SEASON_TOURS);
+
 export const signFee = (salary: number) => salary * 8;
 export const severance = (salary: number) => salary * 2;
 
@@ -100,11 +105,34 @@ export const UNPAID_MORALE_LOSS = 10;
 export const payrollOf = (state: GameState, club: Club) =>
   club.fighterIds.reduce((sum, id) => sum + state.fighters[id].salary, 0);
 
-// Щотижневі зарплати всіх клубів. Якщо грошей бракує, клуб віддає все, що має,
-// а команда втрачає мораль. Повертає новини твого клубу.
-export function paySalaries(state: GameState): string[] {
-  const news: string[] = [];
+export const UNPAID_MORALE_LOSS_MINE = 10;
+
+// Щотуру: зарплата твоїх бійчинь накопичується, гроші ще не списуються
+export function accrueSalaries(state: GameState) {
+  const club = state.clubs[state.playerClubId];
+  club.salaryDue = (club.salaryDue ?? 0) + payrollOf(state, club);
+}
+
+// Кожні PAY_EVERY турів: виплата накопиченого. Повертає новини.
+export function payDueSalaries(state: GameState): string[] {
+  const club = state.clubs[state.playerClubId];
+  const total = Math.round(club.salaryDue ?? 0);
+  const short = total - club.money;
+  club.salaryDue = 0;
+  club.money = Math.max(0, club.money - total);
+  if (short <= 0) return [`Виплачено зарплати: $${total}.`];
+  for (const id of club.fighterIds) {
+    const f = state.fighters[id];
+    f.morale = Math.max(0, f.morale - UNPAID_MORALE_LOSS_MINE);
+  }
+  return [`Не вистачило $${short} на зарплати: мораль команди −${UNPAID_MORALE_LOSS_MINE}.`];
+}
+
+// Клуби ботів і далі платять щотуру. Якщо грошей бракує, клуб віддає все, що має,
+// а команда втрачає мораль.
+export function payBotSalaries(state: GameState) {
   for (const club of Object.values(state.clubs)) {
+    if (club.id === state.playerClubId) continue;
     const total = payrollOf(state, club);
     const short = total - club.money;
     club.money = Math.max(0, club.money - total);
@@ -113,11 +141,7 @@ export function paySalaries(state: GameState): string[] {
       const f = state.fighters[id];
       f.morale = Math.max(0, f.morale - UNPAID_MORALE_LOSS);
     }
-    if (club.id === state.playerClubId) {
-      news.push(`Не вистачило $${short} на зарплати: мораль команди −${UNPAID_MORALE_LOSS}.`);
-    }
   }
-  return news;
 }
 
 // Один раунд трансферів для всіх ШІ-клубів. Повертає новини для звіту.

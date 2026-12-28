@@ -33,7 +33,7 @@
   Усі клуби грають між собою, перемога дає 3 очки.
 </p>
 
-<section class="box">
+<section class="box"> 
   <h3>Чемпіонат</h3>
   <div class="wrap">
     <table>

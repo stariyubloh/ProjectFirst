@@ -40,6 +40,7 @@ export type Club = {
   code: string;
   name: string;
   money: number;
+  salaryDue?: number;   // нараховані за сезон, але ще не виплачені зарплати
   fighterIds: string[];
   alphaId?: string;
   starters?: Partial<Record<Style, string>>;   // основна бійчиня стилю
