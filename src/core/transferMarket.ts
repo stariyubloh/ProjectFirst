@@ -218,6 +218,29 @@ export function rejectOffer(state: GameState, offerId: number): TransferResult {
 
 // Щотижня: старі пропозиції зникають, а ШІ-клуби намагаються переманити сильніших.
 // Якщо ціль у клубі гравця, ШІ надсилає пропозицію; інакше угода відбувається одразу.
+export function toggleWatch(state: GameState, fighterId: string) {
+  const list = state.watched ?? [];
+  state.watched = list.includes(fighterId) ? list.filter((id) => id !== fighterId) : [...list, fighterId];
+}
+
+// Клуби, які минулого тижня придивилися до відстежуваних, тепер підписують їх
+function closeDeals(state: GameState): string[] {
+  const news: string[] = [];
+  for (const d of state.interest ?? []) {
+    const f = state.fighters[d.fighterId];
+    const buyer = state.clubs[d.buyerId];
+    const seller = clubOf(state, d.fighterId);
+    // угода зривається, якщо ти випередив, склад змінився або забракло грошей
+    if (!seller || seller.id !== d.sellerId || seller.fighterIds.length <= AI_MIN) continue;
+    const price = priceFor(state, f);
+    if (buyer.fighterIds.length >= MAX_SQUAD || buyer.money - price < BOT_RESERVE) continue;
+    move(state, f, seller, buyer, price);
+    news.push(`👁 «${buyer.name}» підписала ${f.name}, за якою ти стежиш, за $${price}.`);
+  }
+  state.interest = [];
+  return news;
+}
+
 export function weeklyTransferMarket(state: GameState): string[] {
   const news: string[] = [];
   const t = transferState(state);
@@ -233,6 +256,7 @@ export function weeklyTransferMarket(state: GameState): string[] {
     return alive;
   });
 
+  news.push(...closeDeals(state));
   news.push(...updateBotListings(state), ...offerForListed(state));
 
   // 2. ШІ-клуби
@@ -253,6 +277,7 @@ export function weeklyTransferMarket(state: GameState): string[] {
         const f = state.fighters[id];
         if (value(f) <= value(worst) + 4) continue;              // потрібне помітне посилення
         if (recentlyMoved(state, id)) continue;
+        if (state.interest?.some((d) => d.fighterId === id)) continue;
         if (t.offers.some((o) => o.fighterId === id)) continue;
         if (mine && t.listed?.[id] !== undefined) continue;      // за твоїх виставлених пропозиції окремі
         if (buyer.money - priceFor(state, f) < BOT_RESERVE) continue;
@@ -280,6 +305,10 @@ export function weeklyTransferMarket(state: GameState): string[] {
         createdWeek: state.week, expiresWeek: state.week + OFFER_LIFETIME,
       });
       news.push(`Клуб «${buyer.name}» пропонує $${fee} за ${f.name}. Відповідь у вкладці «Трансфери».`);
+    } else if (state.watched?.includes(f.id)) {
+      // відстежувану не підписують одразу: у тебе є тиждень, щоб випередити
+      (state.interest ??= []).push({ fighterId: f.id, buyerId: buyer.id, sellerId: seller.id });
+      news.push(`👁 «${buyer.name}» хоче підписати ${f.name}. У тебе є тиждень, щоб переманити її першим.`);
     } else {
       move(state, f, seller, buyer, price);
       news.push(`Трансфер: «${buyer.name}» переманила ${f.name} із клубу «${seller.name}» за $${price}.`);

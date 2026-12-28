@@ -1,3 +1,4 @@
+import { hasDrive } from './motives';
 import type { GameState, Fighter, StatKey } from './types';
 import { coaches, ROLES, STRIKING, GRAPPLING, type Role } from '../data/staff';
 import { canGrow } from './rating';
@@ -46,6 +47,11 @@ export function weeklyStaff(state: GameState): string[] {
     club.money -= c.salary;
 
     for (const f of squad) {
+      // волелюбна не слухається суворих тренерів
+      if ((role === 'head' || role === 'fitness') && c.level === 3 && hasDrive(f, 'freedom')) {
+        f.morale = clamp(f.morale - 3);
+        continue;
+      }
       if (role === 'head') {
         const keys = Object.keys(f.stats) as StatKey[];
         grow(f, keys[Math.floor(Math.random() * keys.length)], 0.1 * c.level);

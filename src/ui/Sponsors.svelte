@@ -1,26 +1,33 @@
 <script lang="ts">
   import type { GameState } from '../core/types';
-  import { SPONSORS, SPONSOR_SEASONS } from '../core/sponsors';
+  import { SPONSORS, SPONSOR_SEASONS, LEVELS, sponsorLevel } from '../core/sponsors';
   let { game, onsign }: { game: GameState; onsign: (id: string) => void } = $props();
+  let open = $derived(sponsorLevel(game));
   const rows = [['sign', 'За підписання'], ['weekly', 'Щотижня'], ['top8', 'Топ-8 у лізі'],
     ['champion', 'Перемога в лізі (додатково)'], ['solo', 'Перемога в турнірі'], ['team', 'Командний турнір']] as const;
 </script>
 
 <h3>Спонсори</h3>
 <p class="hint">Контракт на {SPONSOR_SEASONS} сезони, розірвати достроково не можна.</p>
+{#each LEVELS as l (l.level)}
+  <h4>{'★'.repeat(l.level)} {l.title} {l.level > open ? '🔒' : ''}</h4>
+  <p class="hint">{l.unlock}</p>
 <div class="grid">
-  {#each SPONSORS as s (s.id)}
+  {#each SPONSORS.filter((x) => x.level === l.level) as s (s.id)}
     <div class={['card', { mine: game.sponsor?.id === s.id }]}>
       <b>{s.name}</b><small>{s.tag}</small>
       {#each rows as [key, label]}<p><span>{label}</span><b>${s[key]}</b></p>{/each}
       {#if game.sponsor?.id === s.id}
         <small>Твій спонсор до кінця сезону {game.sponsor.until}</small>
+      {:else if l.level > open}
+        <button disabled>🔒 Закрито</button>
       {:else}
         <button disabled={!!game.sponsor} onclick={() => onsign(s.id)}>Підписати</button>
       {/if}
     </div>
   {/each}
 </div>
+{/each}
 
 <style>
   .hint { opacity: 0.7; }

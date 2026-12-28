@@ -1,3 +1,4 @@
+import { hasDrive } from './motives';
 // Старіння: щосезону +1 рік, після піку спад форми, потім прощальний сезон і завершення кар'єри.
 import type { Fighter, GameState, StatKey } from './types';
 import { countries } from '../data/names';
@@ -138,7 +139,8 @@ export function ageSeason(state: GameState): string[] {
     f.age++;
     decline(f);
     if (isMine && ovrOf(f) < before) news.push(`📉 ${f.name} (${f.age} р.): OVR ${before} → ${ovrOf(f)}.`);
-    if (Math.random() < farewellChance(f)) {
+    const holdsOn = hasDrive(f, 'legacy') && !state.hallOfFame.some((h) => h.fighterId === f.id);
+    if (!holdsOn && Math.random() < farewellChance(f)) {
       f.farewell = true;
       if (isMine) news.push(`🏁 ${f.name} (${f.age} р.) оголосила: цей сезон для неї останній. Шукай заміну.`);
     }

@@ -1,3 +1,5 @@
+import { loyaltyOf, ASK_BELOW } from './loyalty';
+import { hasDrive } from './motives';
 // Контракти: тривалість у сезонах, зарплата за тур, сума відступних.
 import type { GameState, Fighter } from './types';
 import { ovrOf } from './rating';
@@ -34,6 +36,10 @@ export function demandOf(state: GameState, f: Fighter, years: number, release: n
   if (avg < ovrOf(f) - 5) add(0.12, 'Вона значно сильніша за твій склад.');
   if (mine && f.morale < 50) add(0.15, 'Вона незадоволена в клубі.');
   if (mine && f.morale >= 75) add(-0.05, 'Їй добре в клубі.');
+  if (hasDrive(f, 'money')) add(0.15, 'Гроші для неї понад усе.');
+  // прихована лояльність змінює вимоги без пояснення гравцеві
+  if (mine && loyaltyOf(f) < ASK_BELOW) k += 0.15;
+  if (mine && loyaltyOf(f) >= 75) k -= 0.1;
   if (years === 1) add(0.05, 'Короткий контракт не дає впевненості.');
   if (years === 3) add(-0.05, 'Довгий контракт дає впевненість.');
   const ratio = release / defaultRelease(base);

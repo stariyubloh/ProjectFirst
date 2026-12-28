@@ -1,4 +1,7 @@
 <script lang="ts">
+  import LoyaltyRequest from './LoyaltyRequest.svelte';
+  import { weeklyLoyalty, answerRequest } from '../core/loyalty';
+  import { weeklyMotives } from '../core/motives';
   import { createNewGame } from '../core/world';
   import { hierarchyOf, appointAlpha, resetAlpha, weeklyHierarchy, pendingChallenge, simulateChallenge, resolveChallenge } from '../core/hierarchy';
   import { saveGame, type SaveData } from '../core/save';
@@ -362,6 +365,8 @@
     game.week++;
     trainWeekly(game);
     weeklyPress(game);
+    weeklyMotives(game);
+    weeklyLoyalty(game);
     const staffNews = weeklyStaff(game);
     if (staffNews.length) notice = { text: staffNews.join(' '), ok: false };
     if (!club.fighterIds.includes(selectedId)) selectedId = club.fighterIds[0];
@@ -426,6 +431,16 @@
     <div class="notice" class:bad={!notice.ok}>
       <span>{notice.text}</span>
       <button onclick={() => (notice = null)} aria-label="Закрити">×</button>
+    </div>
+  {/if}
+
+  {#if game.interest?.length && !match}
+    <div class="relbanner" style="border-color: #f2c230">
+      <b>👁 За твоїми відстежуваними полюють</b>
+      {#each game.interest as d (d.fighterId)}
+        <span>«{game.clubs[d.buyerId].name}» хоче підписати {game.fighters[d.fighterId].name}.</span>
+      {/each}
+      <button class="hire" onclick={() => (tab = 'transfers')}>До трансферів</button>
     </div>
   {/if}
 
@@ -577,6 +592,12 @@
   {#if asking && hype}
     <Interview reason={hype}
       onanswer={startMatch} oncancel={() => (asking = false)} />
+  {/if}
+
+  {#if game.loyaltyRequest && !event && !match && club.fighterIds.includes(game.loyaltyRequest)}
+    {@const f = game.fighters[game.loyaltyRequest]}
+    <LoyaltyRequest name={f.name}
+      onanswer={(a) => { const r = answerRequest(game, a); notice = { text: r.text, ok: r.ok }; }} />
   {/if}
 
   {#if event}

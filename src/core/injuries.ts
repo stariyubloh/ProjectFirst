@@ -30,10 +30,12 @@ const hurt = (f: Fighter, name: string, weeks: number) => {
 export const lightInjury = (style: Style) => ({ name: BY_STYLE[style][0], weeks: rand(...WEEKS[0]) });
 
 // Викликати ДО нарахування втоми за бій
-export function injureAfterFight(winner: Fighter, loser: Fighter, method: string) {
+export function injureAfterFight(winner: Fighter, loser: Fighter, method: string, brawl = false) {
   const knockout = /нокаут/i.test(method);
   const rout = /5:0|0:5/.test(method);
-  const chance = (knockout ? 0.25 : rout ? 0.15 : 0.03) * toughFactor(loser);
+  const chance = (knockout ? 0.25 : rout ? 0.15 : 0.03) * toughFactor(loser) * (brawl ? 2 : 1);
+  // у бійці дістається й переможниці
+  if (brawl && Math.random() < 0.1) hurt(winner, BY_STYLE[loser.mainStyle][0], 1);
   if (Math.random() < chance) {
     const s = severity();
     hurt(loser, BY_STYLE[winner.mainStyle][s], rand(...WEEKS[s]));

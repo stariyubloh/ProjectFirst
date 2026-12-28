@@ -1,3 +1,5 @@
+import { kindBetween } from './relations';
+import { motiveBonus, furious, motivesAfterFight } from './motives';
 import { injureAfterFight } from './injuries';
 import { fansAfterFight } from './press';
 import { masteryOf, stressOf } from './staff';
@@ -35,9 +37,10 @@ function styleLine(f: Fighter, style: Style, mod: number): string {
   return `${f.name}: ${styleLabels[style]}, вплив стилю ${pct(mod)}`;
 }
 
-export function simulateFight(a: Fighter, b: Fighter, kind: RelationKind | null = null): FightResult {
+export function simulateFight(a: Fighter, b: Fighter, kind: RelationKind | null = null, big = false): FightResult {
   const log: string[] = [];
 
+  const brawl = furious(a, b, kind);   // лють: стилі не важать
   const styleA = a.mainStyle;
   const styleB = b.mainStyle;
   const styleModA = styleModifier(styleA, styleB);
@@ -52,8 +55,8 @@ export function simulateFight(a: Fighter, b: Fighter, kind: RelationKind | null 
   const rounds: RoundResult[] = [];
 
 for (let r = 1; r <= 5; r++) {
-  const pa = power(a) * (1 + modA) + (Math.random() - 0.5) * 30;
-  const pb = power(b) * (1 + modB) + (Math.random() - 0.5) * 30;
+  const pa = power(a) * (1 + (brawl ? 0 : modA) + motiveBonus(a, b, kind, big)) + (Math.random() - 0.5) * 30;
+  const pb = power(b) * (1 + (brawl ? 0 : modB) + motiveBonus(b, a, kind, big)) + (Math.random() - 0.5) * 30;
   const roundWinner = pa > pb ? a : b;
   const roundLoser = roundWinner === a ? b : a;
   const gap = Math.abs(pa - pb);
@@ -83,7 +86,8 @@ export function applyResult(state: GameState, res: FightResult) {
   const w = state.fighters[res.winnerId];
   const l = state.fighters[res.loserId];
 
-  injureAfterFight(w, l, res.method);
+  injureAfterFight(w, l, res.method, furious(w, l, kindBetween(state, w.id, l.id)));
+  motivesAfterFight(state, w, l);
   w.wins++;
   l.losses++;
   fansAfterFight(w, l, res.method);

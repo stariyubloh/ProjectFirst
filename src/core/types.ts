@@ -27,6 +27,10 @@ export type Fighter = {
   fresh?: boolean; 
   authority?: number;
   releasedWeek?: number;
+  loyalty?: number;      // 0..100
+  loyaltyClub?: string;
+  bouts?: number;
+  idle?: number;         // тижнів без бою
   injury?: import('./injuries').Injury;
   maxStats?: Record<StatKey, number>;   // особисті максимуми; з них випливає потенціал
   fans?: number;      // 0..100
@@ -63,6 +67,9 @@ export type GameState = {
   challenge?: { challengerId: string; alphaId: string }; // бій за титул, що чекає на тебе
   seasonStats: Record<string, SeasonStat>;
   activityWeek?: number;
+  loyaltyRequest?: string;
+  watched?: string[];                                        // за ким стежиш
+  interest?: { fighterId: string; buyerId: string; sellerId: string }[]; // угоди, що відбудуться наступного тижня
   staff?: Partial<Record<import('../data/staff').Role, string>>;
   cups?: import('./cups').CupState;
   underground?: import('./underground').UndergroundState;

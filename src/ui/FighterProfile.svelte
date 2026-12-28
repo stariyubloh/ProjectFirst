@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Motives from './Motives.svelte';
   import { seasonSalary } from '../core/transfers';
   import { fansOf } from '../core/press';
   import { stressOf, masteryOf } from '../core/staff';
@@ -67,6 +68,8 @@
         <span class="num">{value}</span>
       </div>
     {/each}
+
+    <Motives {fighter} />
 
     <h4>Стан</h4>
     {#if fighter.injury}<p>🩹 {fighter.injury.name}: ще {fighter.injury.weeks} тиж.</p>{/if}

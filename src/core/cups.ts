@@ -1,3 +1,4 @@
+import { kindBetween } from './relations';
 import type { GameState, Fighter } from './types';
 import { simulateFight, type FightResult } from './fight';
 import { changeAuthority } from './authority';
@@ -78,7 +79,7 @@ export function playCupRound(state: GameState): CupFight[] {
       const y = { ...state.fighters[eb.ids[i]], fatigue: 0 };
       // хто вже не виступає, той програє без бою
       if (x.retired || y.retired) { if (x.retired) wb++; else wa++; return; }
-      const res = simulateFight(x, y);
+      const res = simulateFight(x, y, kindBetween(state, x.id, y.id), true);
       if (res.winnerId === x.id) wa++; else wb++;
       if (mine) {
         shown.push({ a: x, b: y, res, codes: [state.clubs[ea.clubId].code, state.clubs[eb.clubId].code],

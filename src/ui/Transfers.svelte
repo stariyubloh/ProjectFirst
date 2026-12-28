@@ -2,7 +2,7 @@
   import type { Fighter, GameState } from '../core/types';
   import type { TransferRecord } from '../core/transferLog';
   import { offersOf, historyOf } from '../core/transferLog';
-  import { askingPrice, priceFor, clubOf, poachBlockReason } from '../core/transferMarket';
+  import { askingPrice, priceFor, clubOf, poachBlockReason, toggleWatch } from '../core/transferMarket';
   import { ovrOf } from '../core/rating';
   import { styleLabels } from '../data/styles';
   import Flag from './Flag.svelte';
@@ -186,6 +186,10 @@
           {@const c = game.clubs[r.clubId]}
           <tr>
             <td class="l">
+              <button class={['star', { on: game.watched?.includes(r.f.id) }]}
+                aria-pressed={!!game.watched?.includes(r.f.id)}
+                title={game.watched?.includes(r.f.id) ? 'Не стежити' : 'Стежити'}
+                onclick={() => toggleWatch(game, r.f.id)}>{game.watched?.includes(r.f.id) ? '★' : '☆'}</button>
               <button class="link person" onclick={() => onprofile(r.f.id)}>
                 <Portrait portrait={r.f.portrait} name={r.f.name} width={34} height={40} />{r.f.name}
               </button>
@@ -237,6 +241,8 @@
 {/if}
 
 <style>
+  .star { background: none; border: none; padding: 0 8px 0 0; font-size: 20px; color: #8b8b99; cursor: pointer; vertical-align: middle; }
+  .star.on { color: #f2c230; }
   h2 { margin: 0; color: #fff; }
   .sub { opacity: 0.7; margin: 4px 0 14px; }
   .empty { opacity: 0.65; }

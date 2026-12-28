@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Motives from './Motives.svelte';
   import { seasonSalary } from '../core/transfers';
   import type { Fighter } from '../core/types';
   import type { Hierarchy } from '../core/hierarchy';
@@ -250,6 +251,8 @@
         </div>
       </div>
     </div>
+
+    <Motives fighter={selected} />
 
     <div>
     <h3>Відносини</h3>
