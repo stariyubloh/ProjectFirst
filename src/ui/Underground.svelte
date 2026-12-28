@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { GameState, Fighter } from '../core/types';
   import { undergroundRoster } from '../data/underground';
-  import { undergroundOf, ladderFighter, challengeBlock, reachOf } from '../core/underground';
+  import { undergroundOf, ladderFighter, challengeBlock, reachOf, prizeOf } from '../core/underground';
   import { signFee, MAX_SQUAD } from '../core/transfers';
   import { ovrOf } from '../core/rating';
   import { styleLabels } from '../data/styles';
@@ -24,6 +24,7 @@
 
 <h3 class="title">ПІДПІЛЬНІ БОЇ</h3>
 <p>{u.lastWeek === game.week ? 'Цього тижня бій уже проведено.' : 'Цього тижня можна провести один бій.'}</p>
+<p class="risk">☠ Бої без правил і суддів: після поразки є шанс 1 з 40, що твоя бійчиня загине.</p>
 
 <div class="row">
   <button class={{ active: section === 'ladder' }} onclick={() => (section = 'ladder')}>Рейтинг</button>
@@ -52,6 +53,7 @@
           {:else if r.f.injury}<br /><small>🩹 {r.f.injury.name}, ще {r.f.injury.weeks} тиж.</small>{/if}
         </td>
         <td>OVR {ovrOf(r.f)}</td>
+        <td>{u.marks?.[r.place]?.dead || signed ? '' : `💰 $${prizeOf(game, r.place)}`}</td>
         <td>
           {#if u.marks?.[r.place]?.dead}
             <small>—</small>
@@ -73,6 +75,7 @@
 
 <style>
   .title { color: #ff5050; }
+  .risk { color: #ff8080; }
   .row { display: flex; gap: 8px; margin: 12px 0; }
   .row button, select { background: #1a1a22; color: inherit; font: inherit; border: 1px solid #363644; border-radius: 6px; padding: 8px 14px; }
   .row button.active { background: #ff5050; border-color: #ff5050; color: #fff; }

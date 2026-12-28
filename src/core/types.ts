@@ -11,6 +11,9 @@ export type Fighter = {
   country: string;
   portrait: string;
   age: number;
+  farewell?: boolean;   // прощальний сезон
+  retired?: number;     // сезон, після якого завершила кар'єру
+  dead?: boolean;       // загинула в підпільному бою
   mainStyle: Style;     
   potential: Potential;
   stats: { strength: number; speed: number; technique: number; stamina: number; toughness: number };

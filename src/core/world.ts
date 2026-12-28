@@ -140,6 +140,34 @@ export function createNewGame(playerCode: string): GameState {
   return state;
 }
 
+// Молода дівчина, яка приходить на зміну ветеранці
+export function rookieFighter(
+  state: GameState, country: Country, mainStyle: Style, portrait: string,
+): Fighter {
+  const used = new Set<string>();
+  for (const f of Object.values(state.fighters)) {
+    const c = countries.find((x) => x.name === f.country);
+    if (c) used.add(`${c.code}:${f.name}`);
+  }
+  const name = pickName(country, used);
+  const roll = Math.random();
+  const potential: Potential = roll < 0.3 ? 2 : roll < 0.65 ? 3 : roll < 0.9 ? 4 : 5;
+  const level = rand(48, 60);
+  const stat = () => level + rand(-6, 6);
+  const stats = { strength: stat(), speed: stat(), technique: stat(), stamina: stat(), toughness: stat() };
+  const age = rand(18, 21);
+  const archetype = pickArchetype({ name, age, stats, potential });
+  const f: Fighter = {
+    id: `fa${state.nextAgentId++}`, name, country: country.name, portrait,
+    age, mainStyle, archetype, potential, stats,
+    fresh: true, morale: 70, fatigue: 0, wins: 0, losses: 0,
+    salary: Math.round(salaryOf(Object.values(stats)) * ARCHETYPES[archetype].fx.salary),
+  };
+  initMax(f);
+  state.fighters[f.id] = f;
+  return f;
+}
+
 // Нова вільна агентка (для щотижневого оновлення ринку)
 export function spawnAgent(state: GameState): Fighter {
   const used = new Set<string>();

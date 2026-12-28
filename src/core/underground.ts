@@ -5,7 +5,9 @@ import { undergroundRoster } from '../data/underground';
 import { simulateFight, type FightResult } from './fight';
 import { changeAuthority } from './authority';
 import { ovrOf, initMax } from './rating';
-import { signFee, MAX_SQUAD, type TransferResult } from './transfers';
+import { signFee, MAX_SQUAD, MIN_SQUAD, type TransferResult } from './transfers';
+import { retire, addAcademyRookie } from './aging';
+import { kindBetween } from './relations';
 import { logTransfer } from './transferLog';
 
 export const REACH = 6;   // на скільки місць вище можна кинути виклик
@@ -17,6 +19,7 @@ export type UndergroundState = {
   best: Record<string, number>;     // найвище місце, яке здобула твоя дівчина
   marks?: Record<number, Mark>;     // наслідки для суперниць, за місцем
   pending?: { place: number; fighterId: string }; // перемога, після якої ще не зроблено вибір
+  aftermath?: { fighterId: string; oppName: string; prize: number; dead: boolean }; // ще не показано гравцю
 };
 
 export type Mark = {
@@ -27,7 +30,11 @@ export type Mark = {
 
 export type Verdict = 'leave' | 'injure' | 'humiliate' | 'destroy';
 
-export const DEATH_CHANCE = 1 / 150;
+export const DEATH_CHANCE = 1 / 40;   // однакова для обох: твоєї після поразки і суперниці після «Знищити»
+const PRIZE_MIN = 500;     // за останнє місце рейтингу
+const PRIZE_MAX = 5000;    // за перше
+const REPEAT_SHARE = 0.3;  // повторна перемога над тією ж суперницею
+const DEATH_FINE = 3000;   // штраф керівництва за загибель бійчині
 const SHAME_MORALE = 20;   // скільки моралі втрачає принижена
 const SHAME_STRESS = 30;   // скільки стресу отримує
 const SHAME_FADE = 3;      // на стільки дебаф слабшає щотижня
@@ -59,6 +66,14 @@ export function ladderFighter(place: number, state?: GameState): Fighter & { cod
   return f;
 }
 
+// Приз за перемогу: що вище місце, то більше
+export function prizeOf(state: GameState, place: number): number {
+  const last = undergroundRoster.length;
+  const full = PRIZE_MIN + (PRIZE_MAX - PRIZE_MIN) * (last - place) / (last - 1);
+  const share = undergroundOf(state).beaten.includes(place) ? REPEAT_SHARE : 1;
+  return Math.round((full * share) / 50) * 50;
+}
+
 // Найвище місце (найменше число), яке може викликати дівчина
 export const reachOf = (state: GameState, fighterId: string) =>
   Math.max(1, (undergroundOf(state).best[fighterId] ?? undergroundRoster.length + 1) - REACH);
@@ -82,7 +97,14 @@ export function fightUnderground(state: GameState, fighterId: string, place: num
   const opp = ladderFighter(place, state);
   const res: FightResult = simulateFight(me, opp);
   const won = res.winnerId === me.id;
+  res.method = res.method.replace('рішення суддів', 'за раундами');   // суддів тут немає
   const u = (state.underground ??= empty());
+  // гроші та загибель застосовуються після перегляду бою, але зберігаються одразу
+  u.aftermath = {
+    fighterId: me.id, oppName: opp.name,
+    prize: won ? prizeOf(state, place) : 0,
+    dead: !won && Math.random() < DEATH_CHANCE,
+  };
   u.lastWeek = state.week;
   // випадкова травма зачіпає лише твою: долю суперниці вирішуєш ти після бою
   injureAfterFight(won ? me : opp, won ? { ...opp } : me, res.method);
@@ -99,6 +121,48 @@ export function fightUnderground(state: GameState, fighterId: string, place: num
 }
 
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
+
+// Підсумок бою: приз або загибель. null = нічого не сталося
+export function settleUnderground(state: GameState): { text: string; dead: boolean } | null {
+  const u = state.underground;
+  const a = u?.aftermath;
+  if (!u || !a) return null;
+  delete u.aftermath;
+  const club = state.clubs[state.playerClubId];
+  const f = state.fighters[a.fighterId];
+  if (a.prize) {
+    club.money += a.prize;
+    return { text: `${f.name} перемогла ${a.oppName} і принесла $${a.prize}.`, dead: false };
+  }
+  return a.dead ? { text: die(state, f, a.oppName), dead: true } : null;
+}
+
+function die(state: GameState, f: Fighter, oppName: string): string {
+  const club = state.clubs[state.playerClubId];
+  // смерть б'є по всіх, а по близьких найсильніше
+  for (const id of club.fighterIds) {
+    if (id === f.id) continue;
+    const kind = kindBetween(state, f.id, id);
+    const loss = kind === 'lovers' ? 30 : kind === 'friends' || kind === 'bestFriends' ? 15 : 5;
+    const mate = state.fighters[id];
+    mate.morale = clamp(mate.morale - loss);
+  }
+  club.fighterIds = club.fighterIds.filter((id) => id !== f.id);
+  if (club.alphaId === f.id) delete club.alphaId;
+  if (club.starters?.[f.mainStyle] === f.id) delete club.starters[f.mainStyle];
+  retire(state, f);
+  f.retired = state.league.season;
+  f.dead = true;
+  delete state.underground!.best[f.id];
+
+  const fine = Math.min(DEATH_FINE, club.money);
+  club.money -= fine;
+  let text = `${f.name} не пережила бою з ${oppName}. Команда в жалобі, керівництво оштрафувало клуб на $${fine}.`;
+  if (club.fighterIds.length < MIN_SQUAD) {
+    text += ` Склад замалий, тому з академії взяли ${addAcademyRookie(state, f)}.`;
+  }
+  return text;
+}
 
 // Вибір після перемоги. Повертає текст того, що сталося.
 export function applyVerdict(state: GameState, verdict: Verdict): string {

@@ -1,4 +1,5 @@
 import type { Fighter, Potential } from './types';
+import { DECLINE_AGE } from './ages';
 
 
 export const CEILING: Record<Potential, number> = { 1: 66, 2: 73, 3: 80, 4: 87, 5: 94 };
@@ -10,7 +11,7 @@ export const ovrExact = (stats: Fighter['stats']) =>
 
 export const ovrOf = (f: { stats: Fighter['stats'] }) => Math.round(ovrExact(f.stats));
 
-type Rated = { injury?: unknown; id: string; stats: Fighter['stats']; potential: Potential; maxStats?: Fighter['stats'] };
+type Rated = { age?: number; injury?: unknown; id: string; stats: Fighter['stats']; potential: Potential; maxStats?: Fighter['stats'] };
 const KEYS = ['strength', 'speed', 'technique', 'stamina', 'toughness'] as const;
 
 // стале «випадкове» число для дівчини: -10..10
@@ -32,7 +33,8 @@ export function maxStatsOf(f: Rated): Fighter['stats'] {
 }
 
 export const maxStat = (f: Rated, key: keyof Fighter['stats']) => maxStatsOf(f)[key];
-export const canGrow = (f: Rated, key: keyof Fighter['stats']) => !f.injury && f.stats[key] < maxStat(f, key); // травмована не росте
+export const canGrow = (f: Rated, key: keyof Fighter['stats']) => !f.injury && f.stats[key] < maxStat(f, key)   // травмована не росте
+  && ((f.age ?? 0) < DECLINE_AGE || key === 'technique');   // після піку росте лише техніка
 
 // стеля OVR — середнє особистих максимумів
 export const ceilingFor = (f: Rated) => Math.round(ovrExact(maxStatsOf(f)));

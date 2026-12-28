@@ -47,8 +47,7 @@
           <th title="Виграні раунди">РВ</th>
           <th title="Програні раунди">РП</th>
           <th title="Різниця раундів">Різн.</th>
-          <th title="Очки">Очки</th>
-          <th title="Призові наприкінці сезону">Призові</th>
+          <th title="Очки">Очки</th>  
         </tr>
       </thead>
       <tbody>
@@ -70,7 +69,6 @@
             <td>{r.roundsLost}</td>
             <td class:plus={r.diff > 0} class:minus={r.diff < 0}>{r.diff > 0 ? '+' : ''}{r.diff}</td>
             <td class="pts">{r.points}</td>
-            <td class="prize">${prizeFor(i + 1)}</td>
           </tr>
         {/each}
       </tbody>

@@ -5,6 +5,7 @@ import { emptyStat, scoreOf } from './hall';
 export type MyFight = {
   season: number; week: number;
   meId: string; meName: string; oppName: string; oppClub: string;
+  oppId?: string;   // у старих збереженнях немає
   won: boolean; method: string;
 };
 
@@ -19,6 +20,7 @@ export function recordMyFight(state: GameState, res: FightResult) {
   (state.myFights ??= []).push({
     season: state.league.season, week: state.week,
     meId, meName: state.fighters[meId].name,
+    oppId,
     oppName: state.fighters[oppId].name,
     oppClub: clubs.find((c) => c.fighterIds.includes(oppId))?.name ?? '—',
     won, method: res.method,

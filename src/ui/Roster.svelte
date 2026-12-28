@@ -2,7 +2,8 @@
   import type { Fighter } from '../core/types';
   import type { Hierarchy } from '../core/hierarchy';
   import { authorityOf } from '../core/authority';
-  import { allStyles, styleLabels, type Style } from '../data/styles';
+  import { styleLabels } from '../data/styles';
+  import { DECLINE_AGE } from '../core/ages';
   import { roster as rosterData } from '../data/roster';
   import Portrait from './Portrait.svelte';
   import Flag from './Flag.svelte';
@@ -63,13 +64,9 @@
     Math.round(Object.values(f.stats).reduce((a, b) => a + b, 0) / 5);
   const clamp = (n: number) => Math.max(1, Math.min(99, n));
 
-  // сумісність зараз і на стелі потенціалу
-  const affinityAt = (f: Fighter, s: Style, o: number) => clamp(s === f.mainStyle ? o + 8 : o - 18);
-  const affinity = (f: Fighter, s: Style) => affinityAt(f, s, ovr(f));
-  const affinityMax = (f: Fighter, s: Style) => affinityAt(f, s, Math.max(ovr(f), ceilingFor(f)));
-  function role(f: Fighter, s: Style): string {
-    return s === f.mainStyle ? 'ОСНОВНИЙ' : 'НЕ ПІДХОДИТЬ';
-  }
+  // сумісність з основним стилем: зараз і на стелі потенціалу
+  const affinity = (f: Fighter) => clamp(ovr(f) + 8);
+  const affinityMax = (f: Fighter) => clamp(Math.max(ovr(f), ceilingFor(f)) + 8);
 
   const countryCode = (f: Fighter) =>
     rosterData.find((c) => c.country === f.country)?.code ?? '';
@@ -120,6 +117,7 @@
             <b>{f.name}</b>
             <Stars value={f.potential} size={13} />
             <span class="atag">{ARCHETYPES[f.archetype].label}</span>
+            {#if f.farewell}<span class="atag last">🏁 Останній сезон</span>{/if}
             <span class="atag">{mains.includes(f.id) ? '★ Основна' : lineup.includes(f.id) ? '⇄ Заміна' : 'Запасна'}</span>
             {#if f.injury}<span class="badge">🩹 {f.injury.weeks} тиж.</span>{:else if f.id === fightingId}<span class="badge">У бою</span>{/if}
           </div>
@@ -150,6 +148,11 @@
         </span>
         <p>Вік {selected.age} · OVR <b class="accent">{ovr(selected)}</b>
           · Авторитет <b class="accent">{authorityOf(selected)}</b></p>
+        {#if selected.farewell}
+          <p class="career last">🏁 Прощальний сезон: після нього вона завершить кар'єру.</p>
+        {:else if selected.age >= DECLINE_AGE}
+          <p class="career">📉 Спад форми: щосезону слабшає, тренується лише техніка.</p>
+        {/if}
         <p>Потенціал: <Stars value={selected.potential} size={18} />
           · стеля OVR <b class="accent">{ceilingFor(selected)}</b></p>
         <p class="styles">
@@ -238,17 +241,12 @@
       </div>
 
       <div>
-        <h3>Схильність до стилів</h3>
+        <h3>Схильність до стилю</h3>
         <p class="muted">Зараз / максимум</p>
-        {#each allStyles as s}
-          <div class="aff">
-            <span>
-              {styleLabels[s]}
-              <small class:main={s === selected.mainStyle}>{role(selected, s)}</small>
-            </span>
-            {@render limit(affinity(selected, s), affinityMax(selected, s), s === selected.mainStyle)}
-          </div>
-        {/each}
+        <div class="aff">
+          <span>{styleLabels[selected.mainStyle]}</span>
+          {@render limit(affinity(selected), affinityMax(selected), true)}
+        </div>
       </div>
     </div>
 
@@ -315,6 +313,8 @@
   .card.active { border-color: #e8335d; background: #22222d; }
   .head { display: flex; gap: 10px; align-items: center; }
   .title { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .career { font-size: 13px; color: #d29922; }
+  .last { color: #f0883e; border-color: #f0883e; }
   .age { opacity: 0.7; font-size: 13px; align-self: flex-start; }
   .badge {
     background: #e8335d; color: #fff; font-size: 11px; padding: 1px 8px;
@@ -361,8 +361,6 @@
     display: flex; justify-content: space-between; align-items: center;
     padding: 8px 0; border-bottom: 1px solid #2c2c38;
   }
-  .aff small { margin-left: 6px; font-size: 10px; opacity: 0.6; }
-  .aff small.main { color: #e8335d; opacity: 1; }
 
   @media (max-width: 900px) {
     .layout, .cols { grid-template-columns: 1fr; }

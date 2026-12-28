@@ -76,6 +76,8 @@ export function playCupRound(state: GameState): CupFight[] {
       // копії без втоми: турнір не виснажує
       const x = { ...state.fighters[id], fatigue: 0 };
       const y = { ...state.fighters[eb.ids[i]], fatigue: 0 };
+      // хто вже не виступає, той програє без бою
+      if (x.retired || y.retired) { if (x.retired) wb++; else wa++; return; }
       const res = simulateFight(x, y);
       if (res.winnerId === x.id) wa++; else wb++;
       if (mine) {

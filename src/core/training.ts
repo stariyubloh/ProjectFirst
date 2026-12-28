@@ -1,5 +1,6 @@
 import type { GameState, Fighter, StatKey, TrainingFocus, TrainingPlan, TrainingReport } from './types';
 import { canGrow } from './rating';
+import { DECLINE_AGE } from './ages';
 import { ARCHETYPES, effectsOf } from '../data/archtypes';
 import { gymMultiplier, rehabFactor } from './facilities';
 
@@ -34,6 +35,7 @@ export function trainWeekly(state: GameState) {
   const last: Record<string, TrainingReport> = {};
 
   for (const f of Object.values(state.fighters)) {
+    if (f.retired) continue;
     const own = mine.has(f.id);
     const plan = own ? (state.training.plans[f.id] ?? DEFAULT_PLAN) : DEFAULT_PLAN;
     const i = own ? (plan.intensity ?? state.training.team) : 5;
@@ -44,8 +46,8 @@ export function trainWeekly(state: GameState) {
       f.fatigue = clamp(f.fatigue - 22);
       f.morale = Math.min(100, f.morale + 2);
     } else {
-      if (f.age <= 40) {
-        const base = f.age <= 22 ? 0.5 : f.age <= 26 ? 0.3 : 0.15;
+        // ветеранки шліфують лише техніку, і повільніше
+        const base = f.age <= 22 ? 0.5 : f.age <= 26 ? 0.3 : f.age < DECLINE_AGE ? 0.15 : 0.05;
         const tired = f.fatigue > 50 ? 1 - (f.fatigue - 50) / 100 : 1;
         const chance =
           base * (0.7 + 0.1 * f.potential) * effectsOf(f.archetype).growth * gainFactor(i) * tired
@@ -61,7 +63,6 @@ export function trainWeekly(state: GameState) {
             points--;
           }
         }
-      }
     const load = Math.round(
         fatigueGain(i) * effectsOf(f.archetype).fatigue * (own ? rehabFactor(state) : 1),
       );

@@ -28,7 +28,7 @@ function shuffle<T>(arr: T[]): T[] {
   }
   return a;
 }
-export const MEETINGS = 3;   
+export const MEETINGS = 2;   
 
 
 

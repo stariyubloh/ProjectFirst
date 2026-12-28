@@ -6,14 +6,14 @@ export type Sponsor = {
   id: string; name: string; tag: string;
   sign: number; weekly: number; top8: number; champion: number; solo: number; team: number;
 };
-// Якщо виграти все, кожен дає $800 000 за контракт:
-// sign + weekly×90 + 2×(top8 + champion + solo) + team
+// Розраховано так, щоб навіть за ідеальної гри повна прокачка об’єктів ($226 000)
+// після зарплат збиралась не раніше 4-го сезону (сезон = 45 тижнів).
 export const SPONSORS: Sponsor[] = [
-  { id: 'nova',  name: 'Nova Bank',  tag: 'Збалансований',  sign: 40000,  weekly: 5000, top8: 60000, champion: 50000,  solo: 25000,  team: 40000 },
-  { id: 'fuel',  name: 'FitFuel',    tag: 'Великий аванс',  sign: 200000, weekly: 3800, top8: 50000, champion: 40000,  solo: 20000,  team: 38000 },
-  { id: 'iron',  name: 'Iron Gym',   tag: 'Щедрий щотижня', sign: 20000,  weekly: 6500, top8: 40000, champion: 30000,  solo: 15000,  team: 25000 },
-  { id: 'titan', name: 'Titan Wear', tag: 'За чемпіонство', sign: 30000,  weekly: 3000, top8: 50000, champion: 150000, solo: 30000,  team: 40000 },
-  { id: 'arena', name: 'Arena TV',   tag: 'За турніри',     sign: 40000,  weekly: 3200, top8: 40000, champion: 40000,  solo: 100000, team: 112000 },
+  { id: 'nova',  name: 'Nova Bank',  tag: 'Збалансований',  sign: 6000, weekly: 4000, top8: 6000, champion: 8000, solo: 4000, team: 6000 },
+  { id: 'fuel',  name: 'FitFuel',    tag: 'Великий аванс',  sign: 25000, weekly: 3800, top8: 6000, champion: 6000, solo: 3000, team: 5000 },
+  { id: 'iron',  name: 'Iron Gym',   tag: 'Щедрий щотижня', sign: 3000, weekly: 4250, top8: 4000, champion: 4000, solo: 2000, team: 3000 },
+  { id: 'titan', name: 'Titan Wear', tag: 'За чемпіонство', sign: 5000, weekly: 3800, top8: 6000, champion: 20000, solo: 4000, team: 5000 },
+  { id: 'arena', name: 'Arena TV',   tag: 'За турніри',     sign: 5000, weekly: 3800, top8: 5000, champion: 6000, solo: 18000, team: 20000 },
 ];
 
 export const sponsorOf = (state: GameState) => SPONSORS.find((s) => s.id === state.sponsor?.id);

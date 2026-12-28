@@ -3,11 +3,11 @@
 export type Tier = 'cup' | 'contender' | 'middle' | 'rebuild' | 'survival';
 
 export const TIERS: Record<Tier, { label: string; bonus: number; fine: number }> = {
-  cup:       { label: 'Боротьба за кубок', bonus: 80000, fine: 40000 },
-  contender: { label: 'Претенденти',       bonus: 60000, fine: 30000 },
-  middle:    { label: 'Міцні середняки',   bonus: 45000, fine: 20000 },
-  rebuild:   { label: 'Перебудова',        bonus: 35000, fine: 15000 },
-  survival:  { label: 'Виживання',         bonus: 30000, fine: 10000 },
+  cup:       { label: 'Боротьба за кубок', bonus: 20000, fine: 10000 },
+  contender: { label: 'Претенденти',       bonus: 16000, fine: 8000 },
+  middle:    { label: 'Міцні середняки',   bonus: 12000, fine: 6000 },
+  rebuild:   { label: 'Перебудова',        bonus: 10000, fine: 5000 },
+  survival:  { label: 'Виживання',         bonus: 8000, fine: 4000 },
 };
 
 export type Objective = { tier: Tier; quote: string; place: number; chance: number };

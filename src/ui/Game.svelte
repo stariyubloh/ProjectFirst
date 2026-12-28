@@ -14,7 +14,7 @@
   import Roster from './Roster.svelte';
   import { developWeekly } from '../core/growth';
   import Underground from './Underground.svelte';
-  import { fightUnderground, signBeaten, applyVerdict, ladderFighter, type Verdict } from '../core/underground';
+  import { fightUnderground, signBeaten, applyVerdict, settleUnderground, ladderFighter, type Verdict } from '../core/underground';
   import Mercy from './Mercy.svelte';
   import { trainWeekly } from '../core/training';
   import Training from './Training.svelte';
@@ -23,7 +23,6 @@
   import { resolveMatch, recordMatch, playOtherMatches, finishRound, currentMatchOf } from '../core/league';
   import { hireFighter, aiTransfers, weeklyIncome, paySalaries, MIN_SQUAD, MAX_SQUAD } from '../core/transfers';
   import { ovrOf } from '../core/rating';
-  import FreeAgents from './FreeAgents.svelte';
   import Activities from './Activities.svelte';
   import { weeklyEvent } from '../core/events';
   import EventWindow from './EventWindow.svelte';
@@ -32,13 +31,14 @@
   import Sponsors from './Sponsors.svelte';
   import { signSponsor, sponsorWeekly, sponsorSeason } from '../core/sponsors';
   import { healWeekly } from '../core/injuries';
+  import { ageSeason } from '../core/aging';
   import ContractOffer from './ContractOffer.svelte';
   import { refusal, applyContract, updateContracts, type Terms } from '../core/contracts';
   import { priceFor } from '../core/transferMarket';
   import { signFee } from '../core/transfers';
   import { lineupIds, mainIds, cupPool, setMain } from '../core/lineup';
   import Interview from './Interview.svelte';
-  import { interview, afterInterview, weeklyPress, favoriteOf, fansOf, type Answer } from '../core/press';
+  import { interview, interviewReason, afterInterview, weeklyPress, favoriteOf, fansOf, type Answer } from '../core/press';
   import { hireCoach, fireCoach, weeklyStaff } from '../core/staff';
   import { cupsOf, scheduleCups, startCup, playCupRound, type CupKind, type CupFight } from '../core/cups';
   import { doActivity } from '../core/activities';
@@ -66,7 +66,7 @@
   let objective = $derived(objectiveOf(game));
   let squad = $derived(club.fighterIds.map((id) => game.fighters[id]));
 
-  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'transfers' | 'league' | 'history' | 'agents' | 'underground' | 'cups' | 'staff' | 'sponsors'>('home');
+  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'transfers' | 'league' | 'history' | 'underground' | 'cups' | 'staff' | 'sponsors'>('home');
   let leagueTab = $state<'table' | 'calendar'>('table');
   let historyTab = $state<'matches' | 'hall'>('matches');
   const groups = [
@@ -81,7 +81,6 @@
     { title: 'Люди', tabs: [
       { id: 'relations', label: 'Відносини' },
       { id: 'transfers', label: 'Трансфери' },
-      { id: 'agents', label: 'Вільні агентки' },
       { id: 'underground', label: 'Підпільні бої' },
     ] },
     { title: 'Змагання', tabs: [
@@ -139,11 +138,22 @@
     match = { a, b, res, codes: [club.code, club.code], frames: buildTimeline(a, b, res), title: true };
   }
 
+  // якщо сторінку закрили під час підпільного бою, його підсумок застосовується тут
+  // svelte-ignore state_referenced_locally
+  const carried = settleUnderground(game);
+  let death = $state(carried?.dead ? carried.text : '');
+
   let asking = $state(false);
   let favorite = $derived(favoriteOf(game, game.playerClubId));
 
+  // інтерв'ю буває лише перед гарячими боями
+  let hype = $derived(fixture.played ? null
+    : interviewReason(game, game.fighters[selectedId], game.fighters[fixture.oppId]));
+
   function fight() {
-    if (!fixture.played) asking = true;
+    if (fixture.played) return;
+    if (hype) asking = true;
+    else startMatch();
   }
 
   // на матч виходить лише основна (або заміна травмованої)
@@ -152,13 +162,13 @@
     if (!ok.includes(selectedId)) selectedId = ok[0];
   });
 
-  function answerInterview(answer: Answer) {
+  function startMatch(answer?: Answer) {
     asking = false;
     if (fixture.played) return;
     const opp = game.clubs[fixture.oppClubId];
     const a = game.fighters[selectedId];
     const b = game.fighters[fixture.oppId];
-    const nervous = interview(game, a, b, answer);
+    const nervous = answer ? interview(game, a, b, answer) : b;
     const res = simulateFight(a, nervous, kindBetween(game, a.id, b.id));
     match = { a, b, res, codes: [club.code, opp.code], frames: buildTimeline(a, b, res), answer };
   }
@@ -282,7 +292,10 @@
     }
     if (match.pit) {
       const won = res.winnerId === a.id;
-      if (!won) notice = { text: `${a.name} програла ${b.name}.`, ok: false };
+      const end = match.cup ? null : settleUnderground(game);
+      if (end?.dead) death = end.text;
+      else if (end) notice = { text: end.text, ok: true };
+      else if (!won) notice = { text: `${a.name} програла ${b.name}.`, ok: false };
       match = null;
       return;
     }
@@ -322,6 +335,8 @@
     const inducted = game.hallOfFame.length > hallBefore
       ? game.hallOfFame[game.hallOfFame.length - 1]
       : null;
+
+    const careers = payouts ? ageSeason(game) : [];   // до відносин і трансферів нового сезону
 
     weeklyRelations(game);
     event = weeklyEvent(game);
@@ -364,6 +379,7 @@
       highlights.push(`Сезон ${inducted.season} завершено.${inducted.championClub ? ` Чемпіон ліги: ${inducted.championClub}.` : ''}`);
       highlights.push(`У Зал слави вводиться ${inducted.name} (${inducted.clubName}): ${inducted.score} балів.`);
     }
+    highlights.push(...careers);
     report = { week: done, rows, news, social,highlights };
   }
   
@@ -445,6 +461,12 @@
       <div class="relbanner" style="border-color: {KIND_INFO[matchKind].color}">
         <b>{KIND_INFO[matchKind].icon} {game.fighters[selectedId].name} і {game.fighters[fixture.oppId].name}: {KIND_INFO[matchKind].label}</b>
         <span>{KIND_INFO[matchKind].fight}</span>
+      </div>
+    {/if}
+    {#if hype}
+      <div class="relbanner" style="border-color: #f2c230">
+        <b>🎤 {hype.icon} {hype.title}</b>
+        <span>Перед боєм на тебе чекають журналісти.</span>
       </div>
     {/if}
     <Dashboard
@@ -531,16 +553,13 @@
   {:else if tab === 'transfers'}
     <Transfers {game} minSquad={MIN_SQUAD} onpoach={(id) => (deal = { kind: 'poach', id })} onaccept={accept} onreject={reject}
       onunlist={(id) => unlistFighter(game, id)}
-      onprofile={(id) => (profileId = id)} />
+      onprofile={(id) => (profileId = id)} onhire={(id) => (deal = { kind: 'free', id })} />
   {:else if tab === 'sponsors'}
     <Sponsors {game} onsign={(id) => (notice = { text: signSponsor(game, id), ok: true })} />
   {:else if tab === 'staff'}
     <Staff {game} onhire={hireStaff} onfire={(role) => fireCoach(game, role)} />
   {:else if tab === 'cups'}
     <Cups {game} squad={cupPool(game, club.id, 3)} onstart={beginCup} onround={playRound} />
-  {:else if tab === 'agents'}
-    <FreeAgents agents={game.freeAgents.map((id) => game.fighters[id])} squadSize={squad.length}
-      money={club.money} onhire={(id) => (deal = { kind: 'free', id })} onprofile={(id) => (profileId = id)} />
   {:else if tab === 'underground'}
     <Underground {game} {squad} onfight={fightPit} onsign={(place) => (deal = { kind: 'pit', place })} />
   {/if}
@@ -551,9 +570,9 @@
     {/key}
   {/if}
 
-  {#if asking}
-    <Interview name={game.fighters[selectedId].name} opponent={game.fighters[fixture.oppId].name}
-      onanswer={answerInterview} oncancel={() => (asking = false)} />
+  {#if asking && hype}
+    <Interview reason={hype}
+      onanswer={startMatch} oncancel={() => (asking = false)} />
   {/if}
 
   {#if event}
@@ -574,6 +593,14 @@
   {#if game.underground?.pending && !match}
     {@const p = game.underground.pending}
     <Mercy winner={game.fighters[p.fighterId]?.name ?? ''} loser={ladderFighter(p.place, game).name} onchoose={choose} />
+  {/if}
+
+  {#if death}
+    <div class="fired" role="dialog" aria-modal="true">
+      <h2>☠ Загибель на арені</h2>
+      <p>{death}</p>
+      <button class="hire" onclick={() => (death = '')}>Далі</button>
+    </div>
   {/if}
 
   {#if game.board?.fired}

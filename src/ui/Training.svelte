@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Fighter, StatKey, TrainingFocus, TrainingPlan, TrainingReport } from '../core/types';
+  import { DECLINE_AGE } from '../core/ages';
   import { ARCHETYPES } from '../data/archtypes';
   import { ceilingFor, ovrOf } from '../core/rating';
   import { gainFactor, focusAccuracy, fatigueGain, doubleChance } from '../core/training';
@@ -90,7 +91,7 @@
         <tr>
           <td>
             <b>{f.name}</b>
-            <small>Вік {f.age} · {ARCHETYPES[f.archetype].label}</small>
+            <small>Вік {f.age} · {ARCHETYPES[f.archetype].label}{f.age >= DECLINE_AGE ? ' · лише техніка' : ''}</small>
           </td>
           <td class="c">
             <Stars value={f.potential} size={13} />

@@ -235,7 +235,10 @@ export function weeklyRelations(state: GameState) {
     if (teammates.has(key)) continue;
     const [a, b] = key.split('|');
     if (!state.fighters[a] || !state.fighters[b]) { delete state.relations[key]; continue; }
-    if (r.kind !== 'lovers') {
+    // вороги не забувають, а суперництво між клубами згасає повільно
+    const cools = r.kind !== 'lovers' && r.kind !== 'enemies' &&
+      (r.kind !== 'rivals' || Math.random() < 0.4);
+    if (cools) {
       bump(state, a, b, delta({
         bond: r.bond > 0 ? -1 : r.bond < 0 ? 1 : 0,
         rivalry: r.rivalry > 0 ? -1 : 0,

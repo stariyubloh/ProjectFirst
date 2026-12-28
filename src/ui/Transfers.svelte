@@ -8,8 +8,9 @@
   import Flag from './Flag.svelte';
   import Portrait from './Portrait.svelte';
   import Stars from './Stars.svelte';
+  import FreeAgents from './FreeAgents.svelte';
 
-  let { game, minSquad, onpoach, onaccept, onreject, onunlist, onprofile }: {
+  let { game, minSquad, onpoach, onaccept, onreject, onunlist, onprofile, onhire }: {
     game: GameState;
     minSquad: number;
     onpoach: (fighterId: string) => void;
@@ -17,12 +18,14 @@
     onreject: (offerId: number) => void;
     onunlist: (fighterId: string) => void;
     onprofile: (fighterId: string) => void;
+    onhire: (fighterId: string) => void;
   } = $props();
 
-  let section = $state<'offers' | 'poach' | 'listed' | 'history'>('offers');
+  let section = $state<'offers' | 'agents' | 'poach' | 'listed' | 'history'>('offers');
 
   let me = $derived(game.clubs[game.playerClubId]);
   let offers = $derived(offersOf(game));
+  let agents = $derived(game.freeAgents.map((id) => game.fighters[id]));
 
   // ---------- переманювання ----------
   let clubFilter = $state('all');
@@ -76,6 +79,9 @@
   <button class={{ active: section === 'offers' }} onclick={() => (section = 'offers')}>
     Пропозиції {#if offers.length}<span class="badge">{offers.length}</span>{/if}
   </button>
+  <button class={{ active: section === 'agents' }} onclick={() => (section = 'agents')}>
+    Вільні агентки {#if agents.length}<span class="badge">{agents.length}</span>{/if}
+  </button>
   <button class={{ active: section === 'poach' }} onclick={() => (section = 'poach')}>Переманити</button>
   <button class={{ active: section === 'listed' }} onclick={() => (section = 'listed')}>
     Виставлені на трансфер {#if listed.length}<span class="badge">{listed.length}</span>{/if}
@@ -85,7 +91,9 @@
   </button>
 </div>
 
-{#if section === 'listed'}
+{#if section === 'agents'}
+  <FreeAgents {agents} squadSize={me.fighterIds.length} money={me.money} {onhire} {onprofile} />
+{:else if section === 'listed'}
   {#if listed.length === 0}
     <p class="empty">Зараз на трансфері нікого немає.</p>
   {:else}
@@ -98,7 +106,7 @@
           <tr>
             <td><button class="link" onclick={() => onprofile(r.f.id)}>{r.f.name}</button></td>
             <td>{r.club.name}</td>
-            <td>{r.f.age}</td>
+            <td>{r.f.age}{#if r.f.farewell} <span title="Останній сезон перед завершенням кар'єри">🏁</span>{/if}</td>
             <td>{ovrOf(r.f)}</td>
             <td><Stars value={r.f.potential} size={14} /></td>
             <td>${r.price}</td>
@@ -130,7 +138,7 @@
           <Portrait portrait={f.portrait} name={f.name} width={56} height={64} />
           <span class="fname">
             <b>{f.name}</b>
-            <small>Вік {f.age} · {styleLabels[f.mainStyle]} · OVR {ovrOf(f)}</small>
+            <small>Вік {f.age}{f.farewell ? ' 🏁' : ''} · {styleLabels[f.mainStyle]} · OVR {ovrOf(f)}</small>
             <Stars value={f.potential} size={13} />
           </span>
         </button>
@@ -183,7 +191,7 @@
               </button>
             </td>
             <td class="l"><span class="clubcell"><Flag code={c.code} size={18} /> {c.name}</span></td>
-            <td>{r.f.age}</td>
+            <td>{r.f.age}{#if r.f.farewell} <span title="Останній сезон перед завершенням кар'єри">🏁</span>{/if}</td>
             <td>{styleLabels[r.f.mainStyle]}</td>
             <td><b>{ovrOf(r.f)}</b></td>
             <td><Stars value={r.f.potential} size={13} /></td>

@@ -1,0 +1,269 @@
+diff --git a/src/core/aging.ts b/src/core/aging.ts
+index bb6b26f..7222d45 100644
+--- a/src/core/aging.ts
++++ b/src/core/aging.ts
+@@ -51,7 +51,7 @@ function rookieFor(state: GameState, old: Fighter, portraits: string[]): Fighter
+   return rookieFighter(state, country, old.mainStyle, portrait);
+ }
+ 
+-function retire(state: GameState, f: Fighter) {
++export function retire(state: GameState, f: Fighter) {
+   f.retired = state.league.season - 1;
+   delete f.farewell;
+   delete f.contract;
+@@ -80,6 +80,13 @@ function portraitPool(state: GameState, leaving: Set<string>): string[] {
+   return Array.from({ length: 96 }, (_, i) => `p${i + 1}.jpg`).filter((p) => !hidden.has(p));
+ }
+ 
++// Термінова заміна у твій клуб; повертає ім'я
++export function addAcademyRookie(state: GameState, old: Fighter): string {
++  const rookie = rookieFor(state, old, portraitPool(state, new Set([old.id])));
++  state.clubs[state.playerClubId].fighterIds.push(rookie.id);
++  return rookie.name;
++}
++
+ // Викликається один раз, коли почався новий сезон. Повертає рядки для підсумків.
+ export function ageSeason(state: GameState): string[] {
+   const me = state.clubs[state.playerClubId];
+diff --git a/src/core/cups.ts b/src/core/cups.ts
+index b68a7d8..0e2832d 100644
+--- a/src/core/cups.ts
++++ b/src/core/cups.ts
+@@ -76,6 +76,8 @@ export function playCupRound(state: GameState): CupFight[] {
+       // копії без втоми: турнір не виснажує
+       const x = { ...state.fighters[id], fatigue: 0 };
+       const y = { ...state.fighters[eb.ids[i]], fatigue: 0 };
++      // хто вже не виступає, той програє без бою
++      if (x.retired || y.retired) { if (x.retired) wb++; else wa++; return; }
+       const res = simulateFight(x, y);
+       if (res.winnerId === x.id) wa++; else wb++;
+       if (mine) {
+diff --git a/src/core/types.ts b/src/core/types.ts
+index d241896..da21a2c 100644
+--- a/src/core/types.ts
++++ b/src/core/types.ts
+@@ -13,6 +13,7 @@ export type Fighter = {
+   age: number;
+   farewell?: boolean;   // прощальний сезон
+   retired?: number;     // сезон, після якого завершила кар'єру
++  dead?: boolean;       // загинула в підпільному бою
+   mainStyle: Style;     
+   potential: Potential;
+   stats: { strength: number; speed: number; technique: number; stamina: number; toughness: number };
+diff --git a/src/core/underground.ts b/src/core/underground.ts
+index 0752dfc..11ffa5c 100644
+--- a/src/core/underground.ts
++++ b/src/core/underground.ts
+@@ -5,7 +5,9 @@ import { undergroundRoster } from '../data/underground';
+ import { simulateFight, type FightResult } from './fight';
+ import { changeAuthority } from './authority';
+ import { ovrOf, initMax } from './rating';
+-import { signFee, MAX_SQUAD, type TransferResult } from './transfers';
++import { signFee, MAX_SQUAD, MIN_SQUAD, type TransferResult } from './transfers';
++import { retire, addAcademyRookie } from './aging';
++import { kindBetween } from './relations';
+ import { logTransfer } from './transferLog';
+ 
+ export const REACH = 6;   // на скільки місць вище можна кинути виклик
+@@ -17,6 +19,7 @@ export type UndergroundState = {
+   best: Record<string, number>;     // найвище місце, яке здобула твоя дівчина
+   marks?: Record<number, Mark>;     // наслідки для суперниць, за місцем
+   pending?: { place: number; fighterId: string }; // перемога, після якої ще не зроблено вибір
++  aftermath?: { fighterId: string; oppName: string; prize: number; dead: boolean }; // ще не показано гравцю
+ };
+ 
+ export type Mark = {
+@@ -27,7 +30,11 @@ export type Mark = {
+ 
+ export type Verdict = 'leave' | 'injure' | 'humiliate' | 'destroy';
+ 
+-export const DEATH_CHANCE = 1 / 150;
++export const DEATH_CHANCE = 1 / 40;   // однакова для обох: твоєї після поразки і суперниці після «Знищити»
++const PRIZE_MIN = 500;     // за останнє місце рейтингу
++const PRIZE_MAX = 5000;    // за перше
++const REPEAT_SHARE = 0.3;  // повторна перемога над тією ж суперницею
++const DEATH_FINE = 3000;   // штраф керівництва за загибель бійчині
+ const SHAME_MORALE = 20;   // скільки моралі втрачає принижена
+ const SHAME_STRESS = 30;   // скільки стресу отримує
+ const SHAME_FADE = 3;      // на стільки дебаф слабшає щотижня
+@@ -59,6 +66,14 @@ export function ladderFighter(place: number, state?: GameState): Fighter & { cod
+   return f;
+ }
+ 
++// Приз за перемогу: що вище місце, то більше
++export function prizeOf(state: GameState, place: number): number {
++  const last = undergroundRoster.length;
++  const full = PRIZE_MIN + (PRIZE_MAX - PRIZE_MIN) * (last - place) / (last - 1);
++  const share = undergroundOf(state).beaten.includes(place) ? REPEAT_SHARE : 1;
++  return Math.round((full * share) / 50) * 50;
++}
++
+ // Найвище місце (найменше число), яке може викликати дівчина
+ export const reachOf = (state: GameState, fighterId: string) =>
+   Math.max(1, (undergroundOf(state).best[fighterId] ?? undergroundRoster.length + 1) - REACH);
+@@ -82,7 +97,14 @@ export function fightUnderground(state: GameState, fighterId: string, place: num
+   const opp = ladderFighter(place, state);
+   const res: FightResult = simulateFight(me, opp);
+   const won = res.winnerId === me.id;
++  res.method = res.method.replace('рішення суддів', 'за раундами');   // суддів тут немає
+   const u = (state.underground ??= empty());
++  // гроші та загибель застосовуються після перегляду бою, але зберігаються одразу
++  u.aftermath = {
++    fighterId: me.id, oppName: opp.name,
++    prize: won ? prizeOf(state, place) : 0,
++    dead: !won && Math.random() < DEATH_CHANCE,
++  };
+   u.lastWeek = state.week;
+   // випадкова травма зачіпає лише твою: долю суперниці вирішуєш ти після бою
+   injureAfterFight(won ? me : opp, won ? { ...opp } : me, res.method);
+@@ -100,6 +122,48 @@ export function fightUnderground(state: GameState, fighterId: string, place: num
+ 
+ const clamp = (n: number) => Math.max(0, Math.min(100, n));
+ 
++// Підсумок бою: приз або загибель. null = нічого не сталося
++export function settleUnderground(state: GameState): { text: string; dead: boolean } | null {
++  const u = state.underground;
++  const a = u?.aftermath;
++  if (!u || !a) return null;
++  delete u.aftermath;
++  const club = state.clubs[state.playerClubId];
++  const f = state.fighters[a.fighterId];
++  if (a.prize) {
++    club.money += a.prize;
++    return { text: `${f.name} перемогла ${a.oppName} і принесла $${a.prize}.`, dead: false };
++  }
++  return a.dead ? { text: die(state, f, a.oppName), dead: true } : null;
++}
++
++function die(state: GameState, f: Fighter, oppName: string): string {
++  const club = state.clubs[state.playerClubId];
++  // смерть б'є по всіх, а по близьких найсильніше
++  for (const id of club.fighterIds) {
++    if (id === f.id) continue;
++    const kind = kindBetween(state, f.id, id);
++    const loss = kind === 'lovers' ? 30 : kind === 'friends' || kind === 'bestFriends' ? 15 : 5;
++    const mate = state.fighters[id];
++    mate.morale = clamp(mate.morale - loss);
++  }
++  club.fighterIds = club.fighterIds.filter((id) => id !== f.id);
++  if (club.alphaId === f.id) delete club.alphaId;
++  if (club.starters?.[f.mainStyle] === f.id) delete club.starters[f.mainStyle];
++  retire(state, f);
++  f.retired = state.league.season;
++  f.dead = true;
++  delete state.underground!.best[f.id];
++
++  const fine = Math.min(DEATH_FINE, club.money);
++  club.money -= fine;
++  let text = `${f.name} не пережила бою з ${oppName}. Команда в жалобі, керівництво оштрафувало клуб на $${fine}.`;
++  if (club.fighterIds.length < MIN_SQUAD) {
++    text += ` Склад замалий, тому з академії взяли ${addAcademyRookie(state, f)}.`;
++  }
++  return text;
++}
++
+ // Вибір після перемоги. Повертає текст того, що сталося.
+ export function applyVerdict(state: GameState, verdict: Verdict): string {
+   const u = state.underground;
+diff --git a/src/ui/Game.svelte b/src/ui/Game.svelte
+index c292be3..e7afc34 100644
+--- a/src/ui/Game.svelte
++++ b/src/ui/Game.svelte
+@@ -14,7 +14,7 @@
+   import Roster from './Roster.svelte';
+   import { developWeekly } from '../core/growth';
+   import Underground from './Underground.svelte';
+-  import { fightUnderground, signBeaten, applyVerdict, ladderFighter, type Verdict } from '../core/underground';
++  import { fightUnderground, signBeaten, applyVerdict, settleUnderground, ladderFighter, type Verdict } from '../core/underground';
+   import Mercy from './Mercy.svelte';
+   import { trainWeekly } from '../core/training';
+   import Training from './Training.svelte';
+@@ -138,6 +138,11 @@
+     match = { a, b, res, codes: [club.code, club.code], frames: buildTimeline(a, b, res), title: true };
+   }
+ 
++  // якщо сторінку закрили під час підпільного бою, його підсумок застосовується тут
++  // svelte-ignore state_referenced_locally
++  const carried = settleUnderground(game);
++  let death = $state(carried?.dead ? carried.text : '');
++
+   let asking = $state(false);
+   let favorite = $derived(favoriteOf(game, game.playerClubId));
+ 
+@@ -287,7 +292,10 @@
+     }
+     if (match.pit) {
+       const won = res.winnerId === a.id;
+-      if (!won) notice = { text: `${a.name} програла ${b.name}.`, ok: false };
++      const end = match.cup ? null : settleUnderground(game);
++      if (end?.dead) death = end.text;
++      else if (end) notice = { text: end.text, ok: true };
++      else if (!won) notice = { text: `${a.name} програла ${b.name}.`, ok: false };
+       match = null;
+       return;
+     }
+@@ -587,6 +595,14 @@
+     <Mercy winner={game.fighters[p.fighterId]?.name ?? ''} loser={ladderFighter(p.place, game).name} onchoose={choose} />
+   {/if}
+ 
++  {#if death}
++    <div class="fired" role="dialog" aria-modal="true">
++      <h2>☠ Загибель на арені</h2>
++      <p>{death}</p>
++      <button class="hire" onclick={() => (death = '')}>Далі</button>
++    </div>
++  {/if}
++
+   {#if game.board?.fired}
+     <div class="fired" role="dialog" aria-modal="true">
+       <h2>Тебе звільнено</h2>
+diff --git a/src/ui/Mercy.svelte b/src/ui/Mercy.svelte
+index 1d46d7f..067e729 100644
+--- a/src/ui/Mercy.svelte
++++ b/src/ui/Mercy.svelte
+@@ -9,7 +9,7 @@
+     { id: 'leave', title: '🚶 Просто піти', text: 'Нічого не відбувається.', color: '#2e7d32' },
+     { id: 'injure', title: '🩹 Травмувати', text: 'Суперниця отримує легку травму за стилем твоєї бійчині.', color: '#b3541e' },
+     { id: 'humiliate', title: '👑 Принизити', text: 'Їй мінус мораль і стрес, твоїй плюс мораль і менше стресу.', color: '#6a1b9a' },
+-    { id: 'destroy', title: '💀 Знищити', text: 'Травма, а ще шанс 1 зі 150, що суперниця загине.', color: '#8b1a1a' },
++    { id: 'destroy', title: '💀 Знищити', text: 'Травма, а ще шанс 1 з 40, що суперниця загине.', color: '#8b1a1a' },
+   ];
+ </script>
+ 
+diff --git a/src/ui/Underground.svelte b/src/ui/Underground.svelte
+index 4202ece..fc6c3fc 100644
+--- a/src/ui/Underground.svelte
++++ b/src/ui/Underground.svelte
+@@ -1,7 +1,7 @@
+ <script lang="ts">
+   import type { GameState, Fighter } from '../core/types';
+   import { undergroundRoster } from '../data/underground';
+-  import { undergroundOf, ladderFighter, challengeBlock, reachOf } from '../core/underground';
++  import { undergroundOf, ladderFighter, challengeBlock, reachOf, prizeOf } from '../core/underground';
+   import { signFee, MAX_SQUAD } from '../core/transfers';
+   import { ovrOf } from '../core/rating';
+   import { styleLabels } from '../data/styles';
+@@ -24,6 +24,7 @@
+ 
+ <h3 class="title">ПІДПІЛЬНІ БОЇ</h3>
+ <p>{u.lastWeek === game.week ? 'Цього тижня бій уже проведено.' : 'Цього тижня можна провести один бій.'}</p>
++<p class="risk">☠ Бої без правил і суддів: після поразки є шанс 1 з 40, що твоя бійчиня загине.</p>
+ 
+ <div class="row">
+   <button class={{ active: section === 'ladder' }} onclick={() => (section = 'ladder')}>Рейтинг</button>
+@@ -52,6 +53,7 @@
+           {:else if r.f.injury}<br /><small>🩹 {r.f.injury.name}, ще {r.f.injury.weeks} тиж.</small>{/if}
+         </td>
+         <td>OVR {ovrOf(r.f)}</td>
++        <td>{u.marks?.[r.place]?.dead || signed ? '' : `💰 $${prizeOf(game, r.place)}`}</td>
+         <td>
+           {#if u.marks?.[r.place]?.dead}
+             <small>—</small>
+@@ -73,6 +75,7 @@
+ 
+ <style>
+   .title { color: #ff5050; }
++  .risk { color: #ff8080; }
+   .row { display: flex; gap: 8px; margin: 12px 0; }
+   .row button, select { background: #1a1a22; color: inherit; font: inherit; border: 1px solid #363644; border-radius: 6px; padding: 8px 14px; }
+   .row button.active { background: #ff5050; border-color: #ff5050; color: #fff; }
