@@ -8,6 +8,7 @@
 </script>
 
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   let { week, rows, news = [], social = [], highlights = [], onclose }: {
     week: number;
     rows: ReportRow[];
@@ -18,8 +19,8 @@
   } = $props();
 
   const labels: Record<StatKey, string> = {
-    strength: 'сила', speed: 'швидкість', technique: 'техніка',
-    stamina: 'витривалість', toughness: 'міцність',
+    strength: tr("сила"), speed: tr("швидкість"), technique: tr("техніка"),
+    stamina: tr("витривалість"), toughness: tr("міцність"),
   };
 
   let total = $derived(rows.reduce((s, r) => s + r.gains.reduce((a, g) => a + g.delta, 0), 0));
@@ -32,21 +33,21 @@
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -->
   <div class="card" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
     <div class="head">
-      <h2>Тиждень {week}: звіт</h2>
-      <button class="x" onclick={onclose} aria-label="Закрити">×</button>
+      <h2>Тиждень {week}{tr(": звіт")}</h2>
+      <button class="x" onclick={onclose} aria-label={tr("Закрити")}>×</button>
     </div>
 
     <div class="body">
-      <p class="sub">Тиждень {week} завершено</p>
+      <p class="sub">Тиждень {week} {tr("завершено")}</p>
             {#if highlights.length}
-        <h3>🏆 Підсумки сезону</h3>
+        <h3>{tr("🏆 Підсумки сезону")}</h3>
         <ul>
           {#each highlights as h}<li class="news">{h}</li>{/each}
         </ul>
       {/if}
-      <h3>💪 Результати тренувань</h3>
+      <h3>{tr("💪 Результати тренувань")}</h3>
       {#if rows.length === 0}
-        <p class="empty">Цього тижня ніхто не покращився.</p>
+        <p class="empty">{tr("Цього тижня ніхто не покращився.")}</p>
       {:else}
         <ul>
           {#each rows as r}
@@ -61,16 +62,16 @@
             </li>
           {/each}
         </ul>
-        <p class="total">Усього покращень: <b>{total}</b></p>
+        <p class="total">{tr("Усього покращень:")} <b>{total}</b></p>
       {/if}
         {#if news.length}
-        <h3 class="market">📰 Ринок трансферів</h3>
+        <h3 class="market">{tr("📰 Ринок трансферів")}</h3>
         <ul>
           {#each news as n}<li class="news">{n}</li>{/each}
         </ul>
       {/if}
         {#if social.length}
-        <h3 class="market">💞 Відносини</h3>
+        <h3 class="market">{tr("💞 Відносини")}</h3>
         <ul>
           {#each social as n}<li class="news">{n}</li>{/each}
         </ul>
@@ -78,7 +79,7 @@
     </div>
 
     <div class="foot">
-      <button class="close" onclick={onclose}>ЗАКРИТИ</button>
+      <button class="close" onclick={onclose}>{tr("ЗАКРИТИ")}</button>
     </div>
   </div>
 </div>

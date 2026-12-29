@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import type { GameState, Fighter } from '../core/types';
   import { undergroundRoster } from '../data/underground';
   import { undergroundOf, ladderFighter, challengeBlock, reachOf, prizeOf } from '../core/underground';
@@ -16,12 +17,12 @@
   } = $props();
 
   const tabs = [
-    { id: 'duel', label: '🔪 Кривава яма (1 на 1)', color: '#ff5050' },
-    { id: 'eight', label: '⛓️ Випробування (8)', color: '#ffeb3b' },
-    { id: 'sixteen', label: '⚙️ М’ясорубка (16)', color: '#ff3d00' },
-    { id: 'recruit', label: '📥 Вербування', color: '#00e676' },
-    { id: 'circuit', label: '💀 Коло', color: '#b388ff' },
-    { id: 'history', label: '📜 Історія', color: '#29b6f6' },
+    { id: 'duel', label: tr("🔪 Кривава яма (1 на 1)"), color: '#ff5050' },
+    { id: 'eight', label: tr("⛓️ Випробування (8)"), color: '#ffeb3b' },
+    { id: 'sixteen', label: tr("⚙️ М’ясорубка (16)"), color: '#ff3d00' },
+    { id: 'recruit', label: tr("📥 Вербування"), color: '#00e676' },
+    { id: 'circuit', label: tr("💀 Коло"), color: '#b388ff' },
+    { id: 'history', label: tr("📜 Історія"), color: '#29b6f6' },
   ] as const;
   let section = $state<(typeof tabs)[number]['id']>('duel');
   let picked = $state('');
@@ -34,13 +35,13 @@
   let full = $derived(squad.length >= MAX_SQUAD);
   let money = $derived(game.clubs[game.playerClubId].money);
   let free = $derived(u.lastWeek !== game.week);
-  const tier = (p: number) => (p <= 8 ? ['ЕЛІТА', '#ff1744'] : p <= 25 ? ['ВАЖКИЙ', '#ff9100'] : ['НОВАЧКИ', '#9e9ea8']);
+  const tier = (p: number) => (p <= 8 ? [tr("ЕЛІТА"), '#ff1744'] : p <= 25 ? [tr("ВАЖКИЙ"), '#ff9100'] : [tr("НОВАЧКИ"), '#9e9ea8']);
 </script>
 
-<h2>ПІДПІЛЛЯ</h2>
-<div class="status">Доступно цього тижня: {free ? 'так' : 'ні'}</div>
-<p class="motto">Ні суддів. Ні правил. Ні лікарів. Увесь ризик на тобі.</p>
-<p class="small">Звичайний бій: після поразки шанс загинути 1 з 40. Турніри: 1 з 10.</p>
+<h2>{tr("ПІДПІЛЛЯ")}</h2>
+<div class="status">{tr("Доступно цього тижня:")} {free ? tr("так") : tr("ні")}</div>
+<p class="motto">{tr("Ні суддів. Ні правил. Ні лікарів. Увесь ризик на тобі.")}</p>
+<p class="small">{tr("Звичайний бій: після поразки шанс загинути 1 з 40. Турніри: 1 з 10.")}</p>
 
 <nav>
   {#each tabs as t (t.id)}
@@ -49,21 +50,21 @@
 </nav>
 
 {#if section === 'duel'}
-  <h4 style="color: #ff5050">Миттєве насильство</h4>
-  <p class="muted">Обери бійчиню, а потім суперницю. Що вище місце суперниці, то більший приз.</p>
+  <h4 style="color: #ff5050">{tr("Миттєве насильство")}</h4>
+  <p class="muted">{tr("Обери бійчиню, а потім суперницю. Що вище місце суперниці, то більший приз.")}</p>
   <div class="split">
     <div class="list">
       {#each squad as f (f.id)}
         <button class={['pick', { on: me?.id === f.id }]} disabled={!!f.injury} onclick={() => (picked = f.id)}>
-          <b>{f.name}</b><small>OVR {ovrOf(f)} · Втома {f.fatigue}{f.injury ? ' · 🩹 травма' : ''}</small>
+          <b>{f.name}</b><small>OVR {ovrOf(f)} {tr("· Втома")} {f.fatigue}{f.injury ? tr(" · 🩹 травма") : ''}</small>
         </button>
       {/each}
     </div>
     <div>
       {#if !me}
-        <p class="center">Обери бійчиню зі свого складу.</p>
+        <p class="center">{tr("Обери бійчиню зі свого складу.")}</p>
       {:else}
-        <p class="muted">{me.name} може кинути виклик до місця №{reachOf(game, me.id)}.</p>
+        <p class="muted">{me.name} {tr("може кинути виклик до місця №")}{reachOf(game, me.id)}.</p>
         {#each targets as r (r.place)}
           {@const block = challengeBlock(game, me.id, r.place)}
           <div class="row">
@@ -71,7 +72,7 @@
             <img src={`/portraits/${r.f.portrait}`} alt={r.f.name} />
             <span class="who"><b>{r.f.name}</b><small>OVR {ovrOf(r.f)} · {styleLabels[r.f.mainStyle]}{r.f.injury ? ' · 🩹' : ''}</small></span>
             <span class="money">${prizeOf(game, r.place)}</span>
-            <button class="go" disabled={!!block} title={block ?? ''} onclick={() => onfight(me!.id, r.place)}>Викликати</button>
+            <button class="go" disabled={!!block} title={block ?? ''} onclick={() => onfight(me!.id, r.place)}>{tr("Викликати")}</button>
           </div>
         {/each}
       {/if}
@@ -82,32 +83,32 @@
     <PitCups {game} {squad} size={section === 'eight' ? 8 : 16} {onstart} {onround} />
   {/key}
 {:else if section === 'recruit'}
-  <h4 style="color: #00e676">Вербування з підпілля</h4>
-  <p>Переможені тобою в Кривавій ямі можуть приєднатися до клубу.<br />Склад: {squad.length}/{MAX_SQUAD} · Гроші: ${money}</p>
+  <h4 style="color: #00e676">{tr("Вербування з підпілля")}</h4>
+  <p>{tr("Переможені тобою в Кривавій ямі можуть приєднатися до клубу.")}<br />{tr("Склад:")} {squad.length}/{MAX_SQUAD} {tr("· Гроші: $")}{money}</p>
   {#if recruits.length === 0}
-    <div class="empty"><p>Поки нікого вербувати.</p><p>Перемагай у Кривавій ямі, щоб список поповнився.</p></div>
+    <div class="empty"><p>{tr("Поки нікого вербувати.")}</p><p>{tr("Перемагай у Кривавій ямі, щоб список поповнився.")}</p></div>
   {:else}
     {#each recruits as r (r.place)}
       {@const fee = signFee(r.f.salary)}
       <div class="row">
         <img src={`/portraits/${r.f.portrait}`} alt={r.f.name} />
-        <span class="who"><b>{r.f.name}</b><small>OVR {ovrOf(r.f)} · {styleLabels[r.f.mainStyle]} · {r.f.age} р.</small></span>
-        <button class="go" disabled={full || money < fee} title={full ? 'Склад заповнений' : money < fee ? 'Не вистачає грошей' : ''}
-          onclick={() => onsign(r.place)}>Контракт · ${fee}</button>
+        <span class="who"><b>{r.f.name}</b><small>OVR {ovrOf(r.f)} · {styleLabels[r.f.mainStyle]} · {r.f.age} {tr("р.")}</small></span>
+        <button class="go" disabled={full || money < fee} title={full ? tr("Склад заповнений") : money < fee ? tr("Не вистачає грошей") : ''}
+          onclick={() => onsign(r.place)}>{tr("Контракт · $")}{fee}</button>
       </div>
     {/each}
   {/if}
 {:else if section === 'circuit'}
   {#if alive[0]}
     <div class="champ">
-      <small>ТРИМАЄ ЯМУ</small>
+      <small>{tr("ТРИМАЄ ЯМУ")}</small>
       <h3>{alive[0].f.name}</h3>
-      <span>OVR {ovrOf(alive[0].f)} · {styleLabels[alive[0].f.mainStyle]} · {alive[0].f.age} р.</span>
+      <span>OVR {ovrOf(alive[0].f)} · {styleLabels[alive[0].f.mainStyle]} · {alive[0].f.age} {tr("р.")}</span>
     </div>
   {/if}
   <div class="wrap">
     <table>
-      <thead><tr><th>#</th><th>Бійчиня</th><th>Вік</th><th>Рівень</th><th>OVR</th><th>Стиль</th><th>Стан</th></tr></thead>
+      <thead><tr><th>#</th><th>{tr("Бійчиня")}</th><th>Вік</th><th>{tr("Рівень")}</th><th>OVR</th><th>{tr("Стиль")}</th><th>{tr("Стан")}</th></tr></thead>
       <tbody>
         {#each ladder as r (r.place)}
           {@const dead = u.marks?.[r.place]?.dead}
@@ -118,17 +119,17 @@
             <td style="color: {tier(r.place)[1]}"><b>{tier(r.place)[0]}</b></td>
             <td>{ovrOf(r.f)}</td>
             <td>{styleLabels[r.f.mainStyle]}</td>
-            <td>{dead ? '✝ Загинула' : u.signed.includes(r.place) ? 'У клубі' : r.f.injury ? `🩹 ${r.f.injury.weeks} тиж.` : 'Готова'}</td>
+            <td>{dead ? tr("✝ Загинула") : u.signed.includes(r.place) ? tr("У клубі") : r.f.injury ? `🩹 ${r.f.injury.weeks} тиж.` : tr("Готова")}</td>
           </tr>
         {/each}
       </tbody>
     </table>
   </div>
 {:else if !u.log?.length}
-  <p class="muted">Історія підпілля поки порожня.</p>
+  <p class="muted">{tr("Історія підпілля поки порожня.")}</p>
 {:else}
   {#each [...u.log].reverse() as h}
-    <p class="log" style="border-color: {h.won ? '#00e676' : '#ff5050'}">Сезон {h.season}, тиждень {h.week}: {h.text}</p>
+    <p class="log" style="border-color: {h.won ? '#00e676' : '#ff5050'}">{tr("Сезон")} {h.season}{tr(", тиждень")} {h.week}: {h.text}</p>
   {/each}
 {/if}
 

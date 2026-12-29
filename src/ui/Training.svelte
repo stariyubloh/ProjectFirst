@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import type { Fighter, StatKey, TrainingFocus, TrainingPlan, TrainingReport } from '../core/types';
   import { DECLINE_AGE } from '../core/ages';
   import { ARCHETYPES } from '../data/archtypes';
@@ -16,22 +17,22 @@
     onintensity: (id: string, value: number | null) => void;
   } = $props();
 
-  const levelNames = ['Мінімум', 'Дуже легке', 'Легке', 'Помірне', 'Стандарт',
-    'Підвищене', 'Інтенсивне', 'Важке', 'Виснажливе', 'Максимум'];
+  const levelNames = [tr("Мінімум"), tr("Дуже легке"), tr("Легке"), tr("Помірне"), tr("Стандарт"),
+    tr("Підвищене"), tr("Інтенсивне"), tr("Важке"), tr("Виснажливе"), tr("Максимум")];
 
   const statLabels: Record<StatKey, string> = {
-    strength: 'Сила', speed: 'Швидкість', technique: 'Техніка',
-    stamina: 'Витривалість', toughness: 'Міцність',
+    strength: tr("Сила"), speed: tr("Швидкість"), technique: tr("Техніка"),
+    stamina: tr("Витривалість"), toughness: tr("Міцність"),
   };
 
   const focusOptions: { id: TrainingFocus; label: string }[] = [
-    { id: 'general', label: 'Загальне' },
-    { id: 'strength', label: 'Сила' },
-    { id: 'speed', label: 'Швидкість' },
-    { id: 'technique', label: 'Техніка' },
-    { id: 'stamina', label: 'Витривалість' },
-    { id: 'toughness', label: 'Міцність' },
-    { id: 'rest', label: 'Відпочинок' },
+    { id: 'general', label: tr("Загальне") },
+    { id: 'strength', label: tr("Сила") },
+    { id: 'speed', label: tr("Швидкість") },
+    { id: 'technique', label: tr("Техніка") },
+    { id: 'stamina', label: tr("Витривалість") },
+    { id: 'toughness', label: tr("Міцність") },
+    { id: 'rest', label: tr("Відпочинок") },
   ];
 
   const levels = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -46,44 +47,44 @@
 
   function report(id: string): string {
     const r = last[id];
-    if (!r) return 'Немає даних';
+    if (!r) return tr("Немає даних");
     const parts = (Object.entries(r.gains) as [StatKey, number][]).map(([k, v]) => `+${v} ${statLabels[k]}`);
-    const fat = r.fatigue === 0 ? 'втома 0' : `втома ${r.fatigue > 0 ? '+' : ''}${r.fatigue}`;
-    return `${parts.length ? parts.join(', ') : 'без росту'} · ${fat}`;
+    const fat = r.fatigue === 0 ? tr("втома 0") : `втома ${r.fatigue > 0 ? '+' : ''}${r.fatigue}`;
+    return `${parts.length ? parts.join(', ') : tr("без росту")} · ${fat}`;
   }
 </script>
 
 <h2>Тренування</h2>
-<p class="sub">Налаштуй навантаження для команди й для кожної бійчині окремо.</p>
+<p class="sub">{tr("Налаштуй навантаження для команди й для кожної бійчині окремо.")}</p>
 
 <section class="team">
   <div class="teamhead">
     <div>
-      <h3>Інтенсивність командних тренувань</h3>
+      <h3>{tr("Інтенсивність командних тренувань")}</h3>
       <p class="desc">{describe(team)}</p>
     </div>
     <div class="badge"><b>{team}</b> {levelNames[team - 1]}</div>
   </div>
 
   <div class="slider">
-    <span>Мінімум</span>
+    <span>{tr("Мінімум")}</span>
     <input type="range" min="1" max="10" step="1" value={team}
-      aria-label="Інтенсивність командних тренувань"
+      aria-label={tr("Інтенсивність командних тренувань")}
       oninput={(e) => onteam(Number(e.currentTarget.value))} />
-    <span>Максимум</span>
+    <span>{tr("Максимум")}</span>
   </div>
   <div class="segs">
     {#each levels as n}<span class:on={n <= team}></span>{/each}
   </div>
 </section>
 
-<h3 class="title">Індивідуальний фокус</h3>
+<h3 class="title">{tr("Індивідуальний фокус")}</h3>
 <div class="tablewrap">
   <table>
     <thead>
       <tr>
-        <th>Бійчиня</th><th>Потенціал</th><th>Втома</th>
-        <th>Фокус тренування</th><th>Інтенсивність</th><th>Минулий тиждень</th>
+        <th>{tr("Бійчиня")}</th><th>{tr("Потенціал")}</th><th>Втома</th>
+        <th>{tr("Фокус тренування")}</th><th>{tr("Інтенсивність")}</th><th>{tr("Минулий тиждень")}</th>
       </tr>
     </thead>
     <tbody>
@@ -91,11 +92,11 @@
         <tr>
           <td>
             <b>{f.name}</b>
-            <small>Вік {f.age} · {ARCHETYPES[f.archetype].label}{f.age >= DECLINE_AGE ? ' · лише техніка' : ''}</small>
+            <small>Вік {f.age} · {ARCHETYPES[f.archetype].label}{f.age >= DECLINE_AGE ? tr(" · лише техніка") : ''}</small>
           </td>
           <td class="c">
             <Stars value={f.potential} size={13} />
-            <small>стеля {ceilingFor(f)} ·
+            <small>{tr("стеля")} {ceilingFor(f)} ·
               <span class="togo">+{Math.max(0, ceilingFor(f) - ovrOf(f))}</span></small>
           </td>
           <td class="c">
@@ -103,16 +104,16 @@
             <div class="bar"><div class="fill" class:hot={f.fatigue > 75} style="width: {f.fatigue}%"></div></div>
           </td>
           <td>
-            <select aria-label="Фокус тренування" onchange={(e) => onfocus(f.id, e.currentTarget.value as TrainingFocus)}>
+            <select aria-label={tr("Фокус тренування")} onchange={(e) => onfocus(f.id, e.currentTarget.value as TrainingFocus)}>
               {#each focusOptions as o}
                 <option value={o.id} selected={planOf(f.id).focus === o.id}>{o.label}</option>
               {/each}
             </select>
           </td>
           <td>
-            <select aria-label="Інтенсивність" disabled={planOf(f.id).focus === 'rest'}
+            <select aria-label={tr("Інтенсивність")} disabled={planOf(f.id).focus === 'rest'}
               onchange={(e) => onintensity(f.id, e.currentTarget.value === 'team' ? null : Number(e.currentTarget.value))}>
-              <option value="team" selected={planOf(f.id).intensity === null}>Як у команди ({team})</option>
+              <option value="team" selected={planOf(f.id).intensity === null}>{tr("Як у команди (")}{team})</option>
               {#each levels as n}
                 <option value={n} selected={planOf(f.id).intensity === n}>{n} · {levelNames[n - 1]}</option>
               {/each}
@@ -126,10 +127,7 @@
 </div>
 
 <div class="note">
-  Тренування виконується автоматично при натисканні «Наступний тиждень». Характеристики не можуть
-  перевищити стелю потенціалу. Втома понад 50% зменшує приріст, а бої додають ще 15-25% втоми,
-  тому перед важливим боєм постав <b>Відпочинок</b>. Від рівня 7 втома накопичується швидше,
-  ніж відновлюється.
+  {tr("Тренування виконується автоматично при натисканні «Наступний тиждень». Характеристики не можуть перевищити стелю потенціалу. Втома понад 50% зменшує приріст, а бої додають ще 15-25% втоми, тому перед важливим боєм постав")} <b>{tr("Відпочинок")}</b>{tr(". Від рівня 7 втома накопичується швидше, ніж відновлюється.")}
 </div>
 
 <style>

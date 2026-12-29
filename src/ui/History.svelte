@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import type { GameState } from '../core/types';
   import { girlsOf } from '../core/history';
 
@@ -14,28 +15,28 @@
   let champion = $derived(game.hallOfFame.find((h) => h.season === season)?.championClub);
 </script>
 
-<h3>Історія сезонів</h3>
+<h3>{tr("Історія сезонів")}</h3>
 
 {#if seasons.length === 0}
-  <p>Ще немає жодного записаного бою.</p>
+  <p>{tr("Ще немає жодного записаного бою.")}</p>
 {:else}
   <div class="row">
     {#each seasons as s (s)}
-      <button class={{ active: s === season }} onclick={() => (picked = s)}>Сезон {s}</button>
+      <button class={{ active: s === season }} onclick={() => (picked = s)}>{tr("Сезон")} {s}</button>
     {/each}
   </div>
 
-  <p>Перемоги: <b class="win">{wins}</b> · Поразки: <b class="loss">{fights.length - wins}</b>
-    {#if champion}· Чемпіон: <b>{champion}</b>{/if}</p>
+  <p>{tr("Перемоги:")} <b class="win">{wins}</b> {tr("· Поразки:")} <b class="loss">{fights.length - wins}</b>
+    {#if champion}{tr("· Чемпіон:")} <b>{champion}</b>{/if}</p>
 
   <div class="best">
-    👑 Найкраща в команді: <button class="link" onclick={() => onprofile(girls[0].id)}>{girls[0].name}</button>
-    — {girls[0].wins} перем., {girls[0].losses} пораз., нокаутів {girls[0].knockouts}, очки {girls[0].score}
+    {tr("👑 Найкраща в команді:")} <button class="link" onclick={() => onprofile(girls[0].id)}>{girls[0].name}</button>
+    — {girls[0].wins} {tr("перем.,")} {girls[0].losses} {tr("пораз., нокаутів")} {girls[0].knockouts}{tr(", очки")} {girls[0].score}
   </div>
 
-  <h4>Дівчата</h4>
+  <h4>{tr("Дівчата")}</h4>
   <table>
-    <thead><tr><th>Ім’я</th><th>Бої</th><th>Перемоги</th><th>Поразки</th><th>Нокаути</th><th>Очки</th></tr></thead>
+    <thead><tr><th>{tr("Ім’я")}</th><th>{tr("Бої")}</th><th>{tr("Перемоги")}</th><th>{tr("Поразки")}</th><th>{tr("Нокаути")}</th><th>{tr("Очки")}</th></tr></thead>
     <tbody>
       {#each girls as g (g.id)}
         <tr>
@@ -46,14 +47,14 @@
     </tbody>
   </table>
 
-  <h4>Усі бої</h4>
+  <h4>{tr("Усі бої")}</h4>
   <table>
-    <thead><tr><th>Тиждень</th><th>Моя</th><th>Суперниця</th><th>Клуб</th><th>Результат</th><th>Як</th></tr></thead>
+    <thead><tr><th>Тиждень</th><th>{tr("Моя")}</th><th>{tr("Суперниця")}</th><th>Клуб</th><th>{tr("Результат")}</th><th>{tr("Як")}</th></tr></thead>
     <tbody>
       {#each [...fights].reverse() as f, i (i)}
         <tr>
           <td>{f.week}</td><td>{f.meName}</td><td>{f.oppName}</td><td>{f.oppClub}</td>
-          <td class={f.won ? 'win' : 'loss'}>{f.won ? 'Перемога' : 'Поразка'}</td><td>{f.method}</td>
+          <td class={f.won ? 'win' : 'loss'}>{f.won ? tr("Перемога") : tr("Поразка")}</td><td>{f.method}</td>
         </tr>
       {/each}
     </tbody>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import type { Fighter } from '../core/types';
   import { signFee, MAX_SQUAD } from '../core/transfers';
   import { ovrOf } from '../core/rating';
@@ -14,24 +15,24 @@
   let full = $derived(squadSize >= MAX_SQUAD);
 </script>
 
-<p class="hint">Тут з’являються звільнені дівчата зі стартових складів і випускниці твоєї академії. Найм коштує 8/30 сезонної зарплати.</p>
+<p class="hint">{tr("Тут з’являються звільнені дівчата зі стартових складів і випускниці твоєї академії. Найм коштує 8/30 сезонної зарплати.")}</p>
 
 {#if sorted.length === 0}
-  <p>Поки що нікого не звільнили.</p>
+  <p>{tr("Поки що нікого не звільнили.")}</p>
 {:else}
   <div class="wrap"><table>
-    <thead><tr><th>Ім’я</th><th>Країна</th><th>Вік</th><th>Стиль</th><th>OVR</th><th>Потенціал</th><th></th></tr></thead>
+    <thead><tr><th>{tr("Ім’я")}</th><th>{tr("Країна")}</th><th>Вік</th><th>{tr("Стиль")}</th><th>OVR</th><th>{tr("Потенціал")}</th><th></th></tr></thead>
     <tbody>
       {#each sorted as f (f.id)}
         {@const fee = signFee(f.salary)}
         <tr>
           <td><button class="link" onclick={() => onprofile(f.id)}>{f.name}</button></td>
-          <td>{f.country}</td><td>{f.age}{#if f.farewell} <span title="Останній сезон перед завершенням кар'єри">🏁</span>{/if}</td><td>{styleLabels[f.mainStyle]}</td><td>{ovrOf(f)}</td>
+          <td>{f.country}</td><td>{f.age}{#if f.farewell} <span title={tr("Останній сезон перед завершенням кар'єри")}>🏁</span>{/if}</td><td>{styleLabels[f.mainStyle]}</td><td>{ovrOf(f)}</td>
           <td><Stars value={f.potential} size={14} /></td>
           <td>
             <button class="hire" disabled={full || money < fee}
-              title={full ? 'Склад заповнений' : money < fee ? 'Не вистачає грошей' : ''}
-              onclick={() => onhire(f.id)}>Найняти · ${fee}</button>
+              title={full ? tr("Склад заповнений") : money < fee ? tr("Не вистачає грошей") : ''}
+              onclick={() => onhire(f.id)}>{tr("Найняти · $")}{fee}</button>
           </td>
         </tr>
       {/each}

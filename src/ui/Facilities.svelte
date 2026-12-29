@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import { FACILITIES, MAX_LEVEL, type FacilityId } from '../data/facilities';
 
   let { levels, money, onupgrade }: {
@@ -11,10 +12,9 @@
   const steps = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1);
 </script>
 
-<h2>Об'єкти</h2>
+<h2>{tr("Об'єкти")}</h2>
 <p class="sub">
-  Покращуй клуб за гроші. Бонуси діють одразу й лише на твоїх бійчинь.
-  Бюджет: <b>${money}</b>
+  {tr("Покращуй клуб за гроші. Бонуси діють одразу й лише на твоїх бійчинь. Бюджет:")} <b>${money}</b>
 </p>
 
 <div class="grid">
@@ -30,27 +30,27 @@
           <h3>{def.name}</h3>
           <p class="desc">{def.description}</p>
         </div>
-        <span class="lvl">Рівень {lvl}/{MAX_LEVEL}</span>
+        <span class="lvl">{tr("Рівень")} {lvl}/{MAX_LEVEL}</span>
       </header>
 
       <div class="pips">
         {#each steps as n}<span class:on={n <= lvl}></span>{/each}
       </div>
 
-      <p class="now">Зараз: <b>{def.effectLabel(def.effects[lvl])}</b></p>
+      <p class="now">{tr("Зараз:")} <b>{def.effectLabel(def.effects[lvl])}</b></p>
 
       {#if !maxed}
-        <p class="next">Наступний рівень: <b>{def.effectLabel(def.effects[lvl + 1])}</b></p>
+        <p class="next">{tr("Наступний рівень:")} <b>{def.effectLabel(def.effects[lvl + 1])}</b></p>
         <button class="up" disabled={money < cost} onclick={() => onupgrade(id)}
           title={money < cost ? `Не вистачає $${cost - money}` : ''}>
-          Покращити до рівня {lvl + 1} · ${cost}
+          {tr("Покращити до рівня")} {lvl + 1} · ${cost}
         </button>
       {:else}
-        <p class="max">Максимальний рівень досягнуто</p>
+        <p class="max">{tr("Максимальний рівень досягнуто")}</p>
       {/if}
 
       <table>
-        <thead><tr><th>Рівень</th><th>Ефект</th><th>Ціна</th></tr></thead>
+        <thead><tr><th>{tr("Рівень")}</th><th>{tr("Ефект")}</th><th>{tr("Ціна")}</th></tr></thead>
         <tbody>
           {#each steps as n}
             <tr class:done={n <= lvl} class:cur={n === lvl}>

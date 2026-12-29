@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import { ANSWERS, type Answer, type Reason } from '../core/press';
 
   let { reason, onanswer, oncancel }: {
@@ -7,8 +8,8 @@
 </script>
 
 <div class="overlay">
-  <div class="modal" role="dialog" aria-modal="true" aria-label="Інтерв’ю">
-    <h3>🎤 Інтерв’ю перед боєм</h3>
+  <div class="modal" role="dialog" aria-modal="true" aria-label={tr("Інтерв’ю")}>
+    <h3>{tr("🎤 Інтерв’ю перед боєм")}</h3>
     <p class="reason">{reason.icon} {reason.title}</p>
     <p>{reason.question}</p>
     {#each ANSWERS as a (a.id)}
@@ -16,7 +17,7 @@
         <b>{a.title}</b><span>{a.quote}</span><small>{a.effect}</small>
       </button>
     {/each}
-    <button class="cancel" onclick={oncancel}>Назад</button>
+    <button class="cancel" onclick={oncancel}>{tr("Назад")}</button>
   </div>
 </div>
 

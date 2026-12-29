@@ -5,6 +5,7 @@
 </script>
 
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   let { rounds, onfight, onsim }: {
     rounds: Match[][];
     onfight?: (index: number) => void;   // відсутні, коли турнір завершено
@@ -13,7 +14,7 @@
 
   let current = $derived(rounds[rounds.length - 1]);
   let waiting = $derived(current.some((m) => !m.winner && (m.a.mine || m.b.mine)));
-  const roundName = (n: number) => (n === 1 ? 'ФІНАЛ' : n === 2 ? 'ПІВФІНАЛ' : `1/${n} ФІНАЛУ`);
+  const roundName = (n: number) => (n === 1 ? tr("ФІНАЛ") : n === 2 ? tr("ПІВФІНАЛ") : `1/${n} ФІНАЛУ`);
 </script>
 
 {#snippet side(s: Side, right: boolean, lost: boolean)}
@@ -43,9 +44,9 @@
         {#if m.winner}
           <p class="result">🏆 {(m.winner === 'a' ? m.a : m.b).label ?? (m.winner === 'a' ? m.a : m.b).people[0].name}</p>
         {:else if live && my && onfight}
-          <button class="fight" onclick={() => onfight(i)}>БИТИСЯ</button>
+          <button class="fight" onclick={() => onfight(i)}>{tr("БИТИСЯ")}</button>
         {:else}
-          <p class="pending">Очікує симуляції…</p>
+          <p class="pending">{tr("Очікує симуляції…")}</p>
         {/if}
       </div>
     {/each}
@@ -55,7 +56,7 @@
 <h3>{roundName(current.length)}</h3>
 {@render cards(current, true)}
 {#if onsim && !waiting}
-  <button class="fight sim" onclick={onsim}>Симулювати раунд</button>
+  <button class="fight sim" onclick={onsim}>{tr("Симулювати раунд")}</button>
 {/if}
 
 {#each rounds.slice(0, -1).reverse() as round}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import type { GameState, Fighter } from '../core/types';
   import { demandOf, defaultRelease, YEARS, type Terms } from '../core/contracts';
   import { seasonSalary, SEASON_TOURS } from '../core/transfers';
@@ -18,30 +19,30 @@
   let release = $state(defaultRelease(start));
   let answer = $state('');
   let d = $derived(demandOf(game, fighter, years, release));
-  const labels = { strength: 'Сила', speed: 'Швидкість', technique: 'Техніка', stamina: 'Витривалість', toughness: 'Міцність' };
+  const labels = { strength: tr("Сила"), speed: tr("Швидкість"), technique: tr("Техніка"), stamina: tr("Витривалість"), toughness: tr("Міцність") };
 </script>
 
 <div class="overlay">
-  <div class="modal" role="dialog" aria-modal="true" aria-label="Пропозиція контракту">
+  <div class="modal" role="dialog" aria-modal="true" aria-label={tr("Пропозиція контракту")}>
     <h3>{fighter.name} · {styleLabels[fighter.mainStyle]} · OVR {ovrOf(fighter)}</h3>
     <div class="stats">
       {#each Object.entries(fighter.stats) as [k, v]}<span>{labels[k as keyof typeof labels]}: <b>{v}</b></span>{/each}
     </div>
     <div class="box">
       {#each d.reasons as r}<p class={r.good ? 'good' : 'bad'}>{r.good ? '▲' : '▼'} {r.text}</p>{/each}
-      <p>Ринкова зарплата ${seasonSalary(d.worth)} за сезон.</p>
+      <p>{tr("Ринкова зарплата $")}{seasonSalary(d.worth)} {tr("за сезон.")}</p>
     </div>
-    <p class="box"><b>Агент:</b> «Ми хочемо <b>${seasonSalary(d.salary)}</b> за сезон на {years} р. з відступними ${release}».</p>
+    <p class="box"><b>{tr("Агент:")}</b> {tr("«Ми хочемо")} <b>${seasonSalary(d.salary)}</b> {tr("за сезон на")} {years} {tr("р. з відступними $")}{release}».</p>
     <div class="fields">
-      <label>Зарплата за сезон<input type="number" min="0" step="300" bind:value={salary} /></label>
-      <label>Років<select bind:value={years}>{#each YEARS as y}<option value={y}>{y}</option>{/each}</select></label>
-      <label>Відступні<input type="number" min="0" step="100" bind:value={release} /></label>
+      <label>{tr("Зарплата за сезон")}<input type="number" min="0" step="300" bind:value={salary} /></label>
+      <label>{tr("Років")}<select bind:value={years}>{#each YEARS as y}<option value={y}>{y}</option>{/each}</select></label>
+      <label>{tr("Відступні")}<input type="number" min="0" step="100" bind:value={release} /></label>
     </div>
-    {#if cost}<p>Разова виплата при підписанні: <b>${cost}</b></p>{/if}
+    {#if cost}<p>{tr("Разова виплата при підписанні:")} <b>${cost}</b></p>{/if}
     {#if answer}<p class="bad">{answer}</p>{/if}
     <div class="buttons">
-      <button onclick={oncancel}>Скасувати</button>
-      <button class="go" onclick={() => (answer = onsubmit({ salary: salary / SEASON_TOURS, years, release }) ?? '')}>Запропонувати</button>
+      <button onclick={oncancel}>{tr("Скасувати")}</button>
+      <button class="go" onclick={() => (answer = onsubmit({ salary: salary / SEASON_TOURS, years, release }) ?? '')}>{tr("Запропонувати")}</button>
     </div>
   </div>
 </div>

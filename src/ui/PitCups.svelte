@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import Bracket, { type Match, type Side } from './Bracket.svelte';
   import { ladderFighter } from '../core/underground';
   import type { GameState, Fighter } from '../core/types';
@@ -24,7 +25,7 @@
     const e = cup!.entries[i];
     const mine = 'me' in e;
     const f = 'me' in e ? game.fighters[e.me] : ladderFighter(e.place, game);
-    return { mine, people: [{ name: e.name, portrait: f.portrait, info: `OVR ${ovrOf(f)} · ${mine ? 'твоя' : `№${(e as { place: number }).place}`}` }] };
+    return { mine, people: [{ name: e.name, portrait: f.portrait, info: `OVR ${ovrOf(f)} · ${mine ? tr("твоя") : `№${(e as { place: number }).place}`}` }] };
   };
   let rounds = $derived((cup?.rounds ?? []).map((round) => round.map((m): Match => ({
     a: side(m.a), b: side(m.b),
@@ -33,32 +34,32 @@
 </script>
 
 {#if !active}
-  <h4>Обери учасниць (максимум {info.mine})</h4>
-  <p class="muted">{size} учасниць, приз ${info.prize}. Переможена гине з шансом 1 з 10. Раз на сезон.</p>
+  <h4>{tr("Обери учасниць (максимум")} {info.mine})</h4>
+  <p class="muted">{size} {tr("учасниць, приз $")}{info.prize}{tr(". Переможена гине з шансом 1 з 10. Раз на сезон.")}</p>
   <div class="split">
     <div class="list">
       {#each squad as f (f.id)}
         <button class={['pick', { on: ids.includes(f.id) }]} disabled={!!f.injury} onclick={() => toggle(f.id)}>
           <b>{f.name}</b>
-          <small>OVR {ovrOf(f)} · Втома {f.fatigue}{f.injury ? ' · 🩹 травма' : ''}</small>
+          <small>OVR {ovrOf(f)} {tr("· Втома")} {f.fatigue}{f.injury ? tr(" · 🩹 травма") : ''}</small>
         </button>
       {/each}
     </div>
     <div class="side">
       {#if block}<p>{block}</p>
-      {:else if ids.length < info.mine}<p class="muted">Обери бійчинь: {ids.length} з {info.mine}.</p>
-      {:else}<button class="go" onclick={() => onstart(size, [...ids])}>Увійти в турнір</button>{/if}
+      {:else if ids.length < info.mine}<p class="muted">{tr("Обери бійчинь:")} {ids.length} {tr("з")} {info.mine}.</p>
+      {:else}<button class="go" onclick={() => onstart(size, [...ids])}>{tr("Увійти в турнір")}</button>{/if}
     </div>
   </div>
 {/if}
 
 {#if cup}
   {#if !active}
-    <p>🏆 Переможниця: <b>{cup.entries[cup.champion!].name}</b></p>
+    <p>{tr("🏆 Переможниця:")} <b>{cup.entries[cup.champion!].name}</b></p>
   {/if}
   <Bracket {rounds} onfight={active ? onround : undefined} onsim={active ? () => onround() : undefined} />
 {:else if running(game)}
-  <p>Зараз триває інший турнір.</p>
+  <p>{tr("Зараз триває інший турнір.")}</p>
 {/if}
 
 <style>

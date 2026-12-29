@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import type { Club, Fighter, LeagueState } from '../core/types';
   import { ovrOf } from '../core/rating';
   import { styleLabels } from '../data/styles';
@@ -27,27 +28,26 @@
   let upcoming = $derived(league.schedule[league.round] ?? []);
 </script>
 
-<h2>Таблиця ліги</h2>
+<h2>{tr("Таблиця ліги")}</h2>
 <p class="sub">
-  Сезон {league.season} · тур {league.round + 1} з {league.schedule.length}.
-  Усі клуби грають між собою, перемога дає 3 очки.
+  {tr("Сезон")} {league.season} {tr("· тур")} {league.round + 1} {tr("з")} {league.schedule.length}{tr(". Усі клуби грають між собою, перемога дає 3 очки.")}
 </p>
 
 <section class="box"> 
-  <h3>Чемпіонат</h3>
+  <h3>{tr("Чемпіонат")}</h3>
   <div class="wrap">
     <table>
       <thead>
         <tr>
-          <th class="l">Поз.</th>
+          <th class="l">{tr("Поз.")}</th>
           <th class="l">Клуб</th>
-          <th title="Матчі">М</th>
-          <th title="Перемоги">В</th>
-          <th title="Поразки">П</th>
-          <th title="Виграні раунди">РВ</th>
-          <th title="Програні раунди">РП</th>
-          <th title="Різниця раундів">Різн.</th>
-          <th title="Очки">Очки</th>  
+          <th title={tr("Матчі")}>{tr("М")}</th>
+          <th title={tr("Перемоги")}>В</th>
+          <th title={tr("Поразки")}>П</th>
+          <th title={tr("Виграні раунди")}>{tr("РВ")}</th>
+          <th title={tr("Програні раунди")}>{tr("РП")}</th>
+          <th title={tr("Різниця раундів")}>{tr("Різн.")}</th>
+          <th title={tr("Очки")}>{tr("Очки")}</th>  
         </tr>
       </thead>
       <tbody>
@@ -58,8 +58,8 @@
               <span class="club">
                 <Flag code={clubs[r.clubId].code} size={22} />
               <button class="clublink" onclick={() => (openClubId = r.clubId)}
-              title="Показати склад">{clubs[r.clubId].name}</button>
-                {#if r.clubId === playerClubId}<em>твій клуб</em>{/if}
+              title={tr("Показати склад")}>{clubs[r.clubId].name}</button>
+                {#if r.clubId === playerClubId}<em>{tr("твій клуб")}</em>{/if}
               </span>
             </td>
             <td>{r.played}</td>
@@ -75,14 +75,13 @@
     </table>
   </div>
   <p class="legend">
-    М: матчі · В: перемоги · П: поразки · РВ / РП: виграні й програні раунди ·
-    Різн.: різниця раундів · Нокаут рахується як 5:0
+    {tr("М: матчі · В: перемоги · П: поразки · РВ / РП: виграні й програні раунди · Різн.: різниця раундів · Нокаут рахується як 5:0")}
   </p>
 </section>
 
 <div class="cols">
   <section class="box">
-    <h3>Пари поточного туру</h3>
+    <h3>{tr("Пари поточного туру")}</h3>
     {#each upcoming as m}
       <div class="pair" class:me={m.home === playerClubId || m.away === playerClubId}>
         <span><Flag code={clubs[m.home].code} size={20} /> {clubs[m.home].name}</span>
@@ -93,13 +92,13 @@
   </section>
 
   <section class="box">
-    <h3>Чемпіони минулих сезонів</h3>
+    <h3>{tr("Чемпіони минулих сезонів")}</h3>
     {#if league.champions.length === 0}
-      <p class="empty">Перший сезон ще триває.</p>
+      <p class="empty">{tr("Перший сезон ще триває.")}</p>
     {:else}
       {#each [...league.champions].reverse() as c}
         <div class="champ">
-          <span>Сезон {c.season}</span>
+          <span>{tr("Сезон")} {c.season}</span>
           <span><Flag code={clubs[c.clubId].code} size={20} /> <b>{clubs[c.clubId].name}</b></span>
         </div>
       {/each}
@@ -115,9 +114,9 @@
         <Flag code={openClub.code} size={36} />
         <div>
           <h3>{openClub.name}</h3>
-          <p>Бійчинь: {squad.length}{openClubId === playerClubId ? ' · твій клуб' : ''}</p>
+          <p>{tr("Бійчинь:")} {squad.length}{openClubId === playerClubId ? tr(" · твій клуб") : ''}</p>
         </div>
-        <button class="x" onclick={() => (openClubId = null)} aria-label="Закрити">×</button>
+        <button class="x" onclick={() => (openClubId = null)} aria-label={tr("Закрити")}>×</button>
       </div>
 
       <div class="squad">

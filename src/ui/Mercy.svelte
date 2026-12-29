@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import type { Verdict } from '../core/underground';
 
   let { winner, loser, onchoose }: {
@@ -6,17 +7,17 @@
   } = $props();
 
   const options: { id: Verdict; title: string; text: string; color: string }[] = [
-    { id: 'leave', title: '🚶 Просто піти', text: 'Нічого не відбувається.', color: '#2e7d32' },
-    { id: 'injure', title: '🩹 Травмувати', text: 'Суперниця отримує легку травму за стилем твоєї бійчині.', color: '#b3541e' },
-    { id: 'humiliate', title: '👑 Принизити', text: 'Їй мінус мораль і стрес, твоїй плюс мораль і менше стресу.', color: '#6a1b9a' },
-    { id: 'destroy', title: '💀 Знищити', text: 'Травма, а ще шанс 1 з 40, що суперниця загине.', color: '#8b1a1a' },
+    { id: 'leave', title: tr("🚶 Просто піти"), text: tr("Нічого не відбувається."), color: '#2e7d32' },
+    { id: 'injure', title: tr("🩹 Травмувати"), text: tr("Суперниця отримує легку травму за стилем твоєї бійчині."), color: '#b3541e' },
+    { id: 'humiliate', title: tr("👑 Принизити"), text: tr("Їй мінус мораль і стрес, твоїй плюс мораль і менше стресу."), color: '#6a1b9a' },
+    { id: 'destroy', title: tr("💀 Знищити"), text: tr("Травма, а ще шанс 1 з 40, що суперниця загине."), color: '#8b1a1a' },
   ];
 </script>
 
 <div class="backdrop" role="dialog" aria-modal="true">
   <div class="card">
-    <h2>{winner} перемогла</h2>
-    <p>{loser} лежить на арені. Що далі?</p>
+    <h2>{winner} {tr("перемогла")}</h2>
+    <p>{loser} {tr("лежить на арені. Що далі?")}</p>
     {#each options as o}
       <button style="background: {o.color}" onclick={() => onchoose(o.id)}>
         <b>{o.title}</b><small>{o.text}</small>

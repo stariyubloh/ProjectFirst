@@ -10,6 +10,7 @@
 </script>
 
 <script lang="ts">
+  import { t } from '../i18n.svelte';
   import type { Fighter, Club } from '../core/types';
   import { styleLabels } from '../data/styles';
   import Flag from '../ui/Flag.svelte';
@@ -38,14 +39,14 @@
     <img src={`/portraits/${f.portrait}`} alt={f.name} />
     <b>{f.name}</b>
     <span><Flag {code} size={18} /> OVR {ovr(f)}</span>
-    <small>{styleLabels[f.mainStyle]}</small>
+    <small>{t(styleLabels[f.mainStyle])}</small>
   </button>
 {/snippet}
 
 <section class="card hero">
   <div class="hero-title">
-    <span>Бій тижня {week}</span>
-    <span class="tag">{fixture.home ? 'ВДОМА' : 'У ГОСТЯХ'}</span>
+    <span>{t('Бій тижня {0}', week)}</span>
+    <span class="tag">{fixture.home ? t('ВДОМА') : t('У ГОСТЯХ')}</span>
   </div>
 
   <div class="faceoff">
@@ -54,34 +55,34 @@
     {@render corner(opponent, opponentClub.code)}
   </div>
 
-  <p class="opp-club">Суперник: {opponentClub.name}</p>
+  <p class="opp-club">{t('Суперник:')} {opponentClub.name}</p>
 
   {#if fixture.played}
-    <button class="primary" onclick={onnextweek}>Наступний тиждень →</button>
+    <button class="primary" onclick={onnextweek}>{t('Наступний тиждень →')}</button>
   {:else}
     <label>
-      Твоя бійчиня:
+      {t('Твоя бійчиня:')}
       <select bind:value={selectedId}>
         {#each fighters.filter((f) => lineup.includes(f.id)) as f}
-          <option value={f.id} disabled={!!f.injury}>{f.name} · OVR {ovr(f)} · {f.injury ? '🩹 травма' : `втома ${f.fatigue}`}</option>
+          <option value={f.id} disabled={!!f.injury}>{f.name} · OVR {ovr(f)} · {f.injury ? t('🩹 травма') : t('втома {0}', f.fatigue)}</option>
         {/each}
       </select>
     </label>
-    <button class="primary" onclick={onfight}>Вийти на бій</button>
+    <button class="primary" onclick={onfight}>{t('Вийти на бій')}</button>
   {/if}
 </section>
 
 <div class="notice" class:warn={tired.length > 0}>
   {#if fixture.played}
-    Бій тижня зіграно. Переходь до наступного тижня.
+    {t('Бій тижня зіграно. Переходь до наступного тижня.')}
   {:else if tired.length}
-    Втомлені бійчині: {tired.map((f) => f.name).join(', ')}
+    {t('Втомлені бійчині:')} {tired.map((f) => f.name).join(', ')}
   {:else}
-    Бій заплановано. Обери бійчиню.
+    {t('Бій заплановано. Обери бійчиню.')}
   {/if}
 </div>
 
-<h3>Найсильніші</h3>
+<h3>{t('Найсильніші')}</h3>
 <div class="top">
   {#each top as f, i}
     <button class="card fighter" onclick={() => onprofile(f.id)}>
@@ -89,15 +90,15 @@
         <img src={`/portraits/${f.portrait}`} alt={f.name} />
         <div>
           <b>{i === 0 ? '👑 ' : ''}{f.name}</b>
-          <small>Вік {f.age} · {styleLabels[f.mainStyle]}</small>
+          <small>{t('Вік')} {f.age} · {t(styleLabels[f.mainStyle])}</small>
         </div>
       </div>
       <div class="numbers">
         <span>OVR<b>{ovr(f)}</b></span>
-        <span>В/П<b>{f.wins}/{f.losses}</b></span>
-        <span>Мораль<b>{f.morale}%</b></span>
+        <span>{t('В/П')}<b>{f.wins}/{f.losses}</b></span>
+        <span>{t('Мораль')}<b>{f.morale}%</b></span>
       </div>
-      <small>Втома {f.fatigue}%</small>
+      <small>{t('Втома')} {f.fatigue}%</small>
       <div class="bar"><div style="width: {f.fatigue}%"></div></div>
     </button>
   {/each}
@@ -105,28 +106,28 @@
 
 <div class="bottom">
   <section>
-    <h3>Стан команди</h3>
+    <h3>{t('Стан команди')}</h3>
     <div class="card">
-      <div class="row"><span>Перемоги / поразки</span><b>{wins} / {history.length - wins}</b></div>
-      <div class="row"><span>Середній OVR</span><b>{avg(fighters.map(ovr))}</b></div>
-      <div class="row"><span>Середня мораль</span><b>{avg(fighters.map((f) => f.morale))}%</b></div>
-      <div class="row"><span>Середня втома</span><b>{avg(fighters.map((f) => f.fatigue))}%</b></div>
+      <div class="row"><span>{t('Перемоги / поразки')}</span><b>{wins} / {history.length - wins}</b></div>
+      <div class="row"><span>{t('Середній OVR')}</span><b>{avg(fighters.map(ovr))}</b></div>
+      <div class="row"><span>{t('Середня мораль')}</span><b>{avg(fighters.map((f) => f.morale))}%</b></div>
+      <div class="row"><span>{t('Середня втома')}</span><b>{avg(fighters.map((f) => f.fatigue))}%</b></div>
     </div>
   </section>
 
   <section>
-    <h3>Останні бої</h3>
+    <h3>{t('Останні бої')}</h3>
     {#each history.slice(0, 5) as m}
       <details class="card match">
         <summary>
-          <span class="result" class:won={m.won}>{m.won ? 'В' : 'П'}</span>
-          Тиждень {m.week}: {m.me} – {m.opp} <Flag code={m.oppCode} size={16} />
+          <span class="result" class:won={m.won}>{m.won ? t('В') : t('П')}</span>
+          {t('Тиждень')} {m.week}: {m.me} – {m.opp} <Flag code={m.oppCode} size={16} />
           <small>{m.method}</small>
         </summary>
         {#each m.log as line}<p>{line}</p>{/each}
       </details>
     {:else}
-      <p class="muted">Боїв ще не було.</p>
+      <p class="muted">{t('Боїв ще не було.')}</p>
     {/each}
   </section>
 </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import type { Club, LeagueState } from '../core/types';
   import { MEETINGS } from '../core/league';
   import Flag from '../ui/Flag.svelte';
@@ -67,34 +68,33 @@
   );
 </script>
 
-<h2>Календар</h2>
+<h2>{tr("Календар")}</h2>
 <p class="sub">
-  Сезон {league.season}: {league.schedule.length} турів, з кожною країною по {MEETINGS} бої.
-  Залишилося боїв: <b>{remaining}</b> · перемог {wins}, поразок {losses}.
+  {tr("Сезон")} {league.season}: {league.schedule.length} {tr("турів, з кожною країною по")} {MEETINGS} {tr("бої. Залишилося боїв:")} <b>{remaining}</b> {tr("· перемог")} {wins}{tr(", поразок")} {losses}.
 </p>
 
 <div class="layout">
   <section class="box">
     <div class="bar">
-      <h3>Усі бої проти країн</h3>
-      <label class="check"><input type="checkbox" bind:checked={onlyUpcoming} /> Лише майбутні</label>
+      <h3>{tr("Усі бої проти країн")}</h3>
+      <label class="check"><input type="checkbox" bind:checked={onlyUpcoming} /> {tr("Лише майбутні")}</label>
     </div>
 
     {#each cycles as g (g.cycle)}
-      <h4>Коло {g.cycle} з {MEETINGS}</h4>
+      <h4>{tr("Коло")} {g.cycle} {tr("з")} {MEETINGS}</h4>
       {#each g.list as it (it.round)}
         {@const opp = clubs[it.oppId]}
         <div class={['row', it.status]}>
-          <span class="round">Тур {it.round}</span>
+          <span class="round">{tr("Тур")} {it.round}</span>
           <span class="opp"><Flag code={opp.code} size={22} /> <b>{opp.name}</b></span>
-          <span class="meet">зустріч {it.meeting}/{MEETINGS}</span>
-          <span class="where">{it.home ? 'Вдома' : 'У гостях'}</span>
+          <span class="meet">{tr("зустріч")} {it.meeting}/{MEETINGS}</span>
+          <span class="where">{it.home ? tr("Вдома") : tr("У гостях")}</span>
           <span class="status">
-            {#if it.result === 'W'}<em class="win">Перемога</em>
-            {:else if it.result === 'L'}<em class="loss">Поразка</em>
-            {:else if it.status === 'now'}<em class="now">Зараз</em>
-            {:else if it.status === 'done'}<em class="done">Зіграно</em>
-            {:else}<em class="next">Попереду</em>{/if}
+            {#if it.result === 'W'}<em class="win">{tr("Перемога")}</em>
+            {:else if it.result === 'L'}<em class="loss">{tr("Поразка")}</em>
+            {:else if it.status === 'now'}<em class="now">{tr("Зараз")}</em>
+            {:else if it.status === 'done'}<em class="done">{tr("Зіграно")}</em>
+            {:else}<em class="next">{tr("Попереду")}</em>{/if}
           </span>
         </div>
       {/each}
@@ -102,10 +102,10 @@
   </section>
 
   <section class="box side">
-    <h3>Зведення за країнами</h3>
+    <h3>{tr("Зведення за країнами")}</h3>
     <table>
       <thead>
-        <tr><th class="l">Країна</th><th>Бої</th><th>В/П</th><th>Найближча</th></tr>
+        <tr><th class="l">{tr("Країна")}</th><th>{tr("Бої")}</th><th>В/П</th><th>{tr("Найближча")}</th></tr>
       </thead>
       <tbody>
         {#each summary as s (s.club.id)}

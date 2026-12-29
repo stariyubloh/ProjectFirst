@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import type { Fighter } from '../core/types';
   import { DRIVES, BEHAVIORS } from '../data/motives';
   import { motivesOf } from '../core/motives';
@@ -15,9 +16,9 @@
 
 {#if m}
   <section>
-    <h3>Психологія та характер</h3>
-    <p><b>Рушії:</b> {@render term(DRIVES[m[0]].label, DRIVES[m[0]].effect)}, {@render term(DRIVES[m[1]].label, DRIVES[m[1]].effect)}</p>
-    <p><b>Стиль суперництва:</b> {@render term(BEHAVIORS[m[2]].label, BEHAVIORS[m[2]].effect)}</p>
+    <h3>{tr("Психологія та характер")}</h3>
+    <p><b>{tr("Рушії:")}</b> {@render term(DRIVES[m[0]].label, DRIVES[m[0]].effect)}, {@render term(DRIVES[m[1]].label, DRIVES[m[1]].effect)}</p>
+    <p><b>{tr("Стиль суперництва:")}</b> {@render term(BEHAVIORS[m[2]].label, BEHAVIORS[m[2]].effect)}</p>
   </section>
 {/if}
 

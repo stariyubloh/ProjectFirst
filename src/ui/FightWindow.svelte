@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import type { Fighter } from '../core/types';
   import type { FightResult } from '../core/fight';
   import type { Frame } from '../core/timeline';
@@ -12,9 +13,9 @@
 
   // затримка між кадрами, мс
   const speeds = [
-    { label: '▶ Старт', delay: 1200 },
-    { label: '⏩ Швидко', delay: 500 },
-    { label: '⏭ Миттєво', delay: 100 },
+    { label: tr("▶ Старт"), delay: 1200 },
+    { label: tr("⏩ Швидко"), delay: 500 },
+    { label: tr("⏭ Миттєво"), delay: 100 },
   ];
 
   let step = $state(0);
@@ -42,7 +43,7 @@
   });
 </script>
 
-<div class="window" role="dialog" aria-modal="true" aria-label="Бій">
+<div class="window" role="dialog" aria-modal="true" aria-label={tr("Бій")}>
   <div class="content">
     {#if title}<h2 style="margin: 0 0 8px; text-align: center; color: #f2c230">{title}</h2>{/if}
     <div class="controls">
@@ -51,8 +52,8 @@
           onclick={() => play(s.delay)}>{s.label}</button>
       {/each}
       <button class:active={!playing && step > 0 && !done} disabled={done}
-        onclick={() => (playing = false)}>⏸ Пауза</button>
-      <button class="close" onclick={onclose}>{done ? 'Закрити' : 'Пропустити бій'}</button>
+        onclick={() => (playing = false)}>{tr("⏸ Пауза")}</button>
+      <button class="close" onclick={onclose}>{done ? tr("Закрити") : tr("Пропустити бій")}</button>
     </div>
 
     <div class="panel versus">
@@ -70,7 +71,7 @@
       {/each}
       <div class="score">
         <b>{frame.score[0]} – {frame.score[1]}</b>
-        <span>Раунд {frame.round}</span>
+        <span>{tr("Раунд")} {frame.round}</span>
       </div>
     </div>
 
@@ -78,9 +79,9 @@
       {#each [0, 1] as i}
         <div class="panel">
           {#each [
-            { label: 'Здоров’я', value: frame.health[i], color: '#00e676' },
-            { label: 'Витривалість', value: frame.stamina[i], color: '#29b6f6' },
-            { label: 'Домінування', value: frame.dominance[i], color: '#e8335d' },
+            { label: tr("Здоров’я"), value: frame.health[i], color: '#00e676' },
+            { label: tr("Витривалість"), value: frame.stamina[i], color: '#29b6f6' },
+            { label: tr("Домінування"), value: frame.dominance[i], color: '#e8335d' },
           ] as bar}
             <div class="row"><span>{bar.label}</span><span>{bar.value}%</span></div>
             <div class="bar">
@@ -92,7 +93,7 @@
     </div>
 
     <div class="row energy-labels">
-      <span>СПОКІЙ</span><span class="title">НАПРУГА БОЮ ⚡</span><span>ВОГОНЬ</span>
+      <span>{tr("СПОКІЙ")}</span><span class="title">{tr("НАПРУГА БОЮ ⚡")}</span><span>{tr("ВОГОНЬ")}</span>
     </div>
     <div class="bar">
       <div class="fill energy" style="clip-path: inset(0 {100 - frame.energy}% 0 0)"></div>

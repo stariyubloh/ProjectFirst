@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import type { Fighter, GameState } from '../core/types';
   import type { TransferRecord } from '../core/transferLog';
   import { offersOf, historyOf } from '../core/transferLog';
@@ -66,28 +67,27 @@
 
   const clubName = (id: string | null, fallback: string) => (id ? game.clubs[id].name : fallback);
   const mineRec = (r: TransferRecord) => r.fromClubId === game.playerClubId || r.toClubId === game.playerClubId;
-  const kindLabel = { poach: 'Трансфер', signing: 'Підписання', release: 'Звільнення' } as const;
+  const kindLabel = { poach: tr("Трансфер"), signing: tr("Підписання"), release: tr("Звільнення") } as const;
 </script>
 
 <h2>Трансфери</h2>
 <p class="sub">
-  Бюджет: <b>${me.money}</b> · Склад: <b>{me.fighterIds.length}</b>.
-  Переманюй бійчинь з інших клубів, а ШІ-клуби можуть пропонувати гроші за твоїх.
+  {tr("Бюджет:")} <b>${me.money}</b> {tr("· Склад:")} <b>{me.fighterIds.length}</b>{tr(". Переманюй бійчинь з інших клубів, а ШІ-клуби можуть пропонувати гроші за твоїх.")}
 </p>
 
 <div class="tabs">
   <button class={{ active: section === 'offers' }} onclick={() => (section = 'offers')}>
-    Пропозиції {#if offers.length}<span class="badge">{offers.length}</span>{/if}
+    {tr("Пропозиції")} {#if offers.length}<span class="badge">{offers.length}</span>{/if}
   </button>
   <button class={{ active: section === 'agents' }} onclick={() => (section = 'agents')}>
-    Вільні агентки {#if agents.length}<span class="badge">{agents.length}</span>{/if}
+    {tr("Вільні агентки")} {#if agents.length}<span class="badge">{agents.length}</span>{/if}
   </button>
-  <button class={{ active: section === 'poach' }} onclick={() => (section = 'poach')}>Переманити</button>
+  <button class={{ active: section === 'poach' }} onclick={() => (section = 'poach')}>{tr("Переманити")}</button>
   <button class={{ active: section === 'listed' }} onclick={() => (section = 'listed')}>
-    Виставлені на трансфер {#if listed.length}<span class="badge">{listed.length}</span>{/if}
+    {tr("Виставлені на трансфер")} {#if listed.length}<span class="badge">{listed.length}</span>{/if}
   </button>
   <button class={{ active: section === 'history' }} onclick={() => (section = 'history')}>
-    Історія (2 сезони)
+    {tr("Історія (2 сезони)")}
   </button>
 </div>
 
@@ -95,27 +95,27 @@
   <FreeAgents {agents} squadSize={me.fighterIds.length} money={me.money} {onhire} {onprofile} />
 {:else if section === 'listed'}
   {#if listed.length === 0}
-    <p class="empty">Зараз на трансфері нікого немає.</p>
+    <p class="empty">{tr("Зараз на трансфері нікого немає.")}</p>
   {:else}
     <table>
       <thead>
-        <tr><th>Бійчиня</th><th>Клуб</th><th>Вік</th><th>OVR</th><th>Потенціал</th><th>Ціна</th><th></th></tr>
+        <tr><th>{tr("Бійчиня")}</th><th>Клуб</th><th>Вік</th><th>OVR</th><th>{tr("Потенціал")}</th><th>{tr("Ціна")}</th><th></th></tr>
       </thead>
       <tbody>
         {#each listed as r (r.f.id)}
           <tr>
             <td><button class="link" onclick={() => onprofile(r.f.id)}>{r.f.name}</button></td>
             <td>{r.club.name}</td>
-            <td>{r.f.age}{#if r.f.farewell} <span title="Останній сезон перед завершенням кар'єри">🏁</span>{/if}</td>
+            <td>{r.f.age}{#if r.f.farewell} <span title={tr("Останній сезон перед завершенням кар'єри")}>🏁</span>{/if}</td>
             <td>{ovrOf(r.f)}</td>
             <td><Stars value={r.f.potential} size={14} /></td>
             <td>${r.price}</td>
             <td>
               {#if r.mine}
-                <button onclick={() => onunlist(r.f.id)}>Зняти з трансферу</button>
+                <button onclick={() => onunlist(r.f.id)}>{tr("Зняти з трансферу")}</button>
               {:else}
                 {@const block = poachBlockReason(game, r.f.id)}
-                <button disabled={!!block} title={block ?? ''} onclick={() => onpoach(r.f.id)}>Купити</button>
+                <button disabled={!!block} title={block ?? ''} onclick={() => onpoach(r.f.id)}>{tr("Купити")}</button>
               {/if}
             </td>
           </tr>
@@ -125,7 +125,7 @@
   {/if}
 {:else if section === 'offers'}
   {#if offers.length === 0}
-    <p class="empty">Поки що пропозицій немає. Клуби придивляються до сильніших бійчинь, і пропозиції приходитимуть сюди щотижня.</p>
+    <p class="empty">{tr("Поки що пропозицій немає. Клуби придивляються до сильніших бійчинь, і пропозиції приходитимуть сюди щотижня.")}</p>
   {:else}
     {#each offers as o (o.id)}
       {@const f = game.fighters[o.fighterId]}
@@ -143,14 +143,14 @@
           </span>
         </button>
         <div class="deal">
-          <span><Flag code={buyer.code} size={18} /> <b>{buyer.name}</b> пропонує</span>
+          <span><Flag code={buyer.code} size={18} /> <b>{buyer.name}</b> {tr("пропонує")}</span>
           <b class="fee">${o.fee}</b>
-          <small>ринкова ціна ${market} · діє ще {left} {left === 1 ? 'тиждень' : 'тижні'}</small>
+          <small>{tr("ринкова ціна $")}{market} {tr("· діє ще")} {left} {left === 1 ? tr("тиждень") : tr("тижні")}</small>
         </div>
         <div class="btns">
           <button class="yes" disabled={tooSmall} onclick={() => onaccept(o.id)}
-            title={tooSmall ? `У складі має лишитись щонайменше ${minSquad}` : ''}>Прийняти</button>
-          <button class="no" onclick={() => onreject(o.id)}>Відхилити</button>
+            title={tooSmall ? `У складі має лишитись щонайменше ${minSquad}` : ''}>{tr("Прийняти")}</button>
+          <button class="no" onclick={() => onreject(o.id)}>{tr("Відхилити")}</button>
         </div>
       </div>
     {/each}
@@ -160,18 +160,18 @@
   <div class="filters">
     <label>Клуб
       <select bind:value={clubFilter}>
-        <option value="all">Усі клуби</option>
+        <option value="all">{tr("Усі клуби")}</option>
         {#each Object.values(game.clubs).filter((c) => c.id !== game.playerClubId) as c}
           <option value={c.id}>{c.name}</option>
         {/each}
       </select>
     </label>
-    <label>Сортувати
+    <label>{tr("Сортувати")}
       <select bind:value={sortBy}>
-        <option value="ovr">за OVR</option>
-        <option value="potential">за потенціалом</option>
-        <option value="age">за віком (молодші)</option>
-        <option value="price">за ціною</option>
+        <option value="ovr">{tr("за OVR")}</option>
+        <option value="potential">{tr("за потенціалом")}</option>
+        <option value="age">{tr("за віком (молодші)")}</option>
+        <option value="price">{tr("за ціною")}</option>
       </select>
     </label>
   </div>
@@ -179,7 +179,7 @@
   <div class="wrap">
     <table>
       <thead>
-        <tr><th class="l">Бійчиня</th><th class="l">Клуб</th><th>Вік</th><th>Стиль</th><th>OVR</th><th>Потенціал</th><th>Ціна</th><th></th></tr>
+        <tr><th class="l">{tr("Бійчиня")}</th><th class="l">Клуб</th><th>Вік</th><th>{tr("Стиль")}</th><th>OVR</th><th>{tr("Потенціал")}</th><th>{tr("Ціна")}</th><th></th></tr>
       </thead>
       <tbody>
         {#each rows as r (r.f.id)}
@@ -188,54 +188,54 @@
             <td class="l">
               <button class={['star', { on: game.watched?.includes(r.f.id) }]}
                 aria-pressed={!!game.watched?.includes(r.f.id)}
-                title={game.watched?.includes(r.f.id) ? 'Не стежити' : 'Стежити'}
+                title={game.watched?.includes(r.f.id) ? tr("Не стежити") : tr("Стежити")}
                 onclick={() => toggleWatch(game, r.f.id)}>{game.watched?.includes(r.f.id) ? '★' : '☆'}</button>
               <button class="link person" onclick={() => onprofile(r.f.id)}>
                 <Portrait portrait={r.f.portrait} name={r.f.name} width={34} height={40} />{r.f.name}
               </button>
             </td>
             <td class="l"><span class="clubcell"><Flag code={c.code} size={18} /> {c.name}</span></td>
-            <td>{r.f.age}{#if r.f.farewell} <span title="Останній сезон перед завершенням кар'єри">🏁</span>{/if}</td>
+            <td>{r.f.age}{#if r.f.farewell} <span title={tr("Останній сезон перед завершенням кар'єри")}>🏁</span>{/if}</td>
             <td>{styleLabels[r.f.mainStyle]}</td>
             <td><b>{ovrOf(r.f)}</b></td>
             <td><Stars value={r.f.potential} size={13} /></td>
             <td>${r.price}</td>
             <td>
               <button class="buy" disabled={r.block !== null} title={r.block ?? ''}
-                onclick={() => onpoach(r.f.id)}>Переманити</button>
+                onclick={() => onpoach(r.f.id)}>{tr("Переманити")}</button>
             </td>
           </tr>
         {/each}
       </tbody>
     </table>
   </div>
-  <p class="legend">Клуб просить більше за свою найкращу (+50%) і другу за силою (+25%) бійчиню. Гроші йдуть клубу-продавцю.</p>
+  <p class="legend">{tr("Клуб просить більше за свою найкращу (+50%) і другу за силою (+25%) бійчиню. Гроші йдуть клубу-продавцю.")}</p>
 
 {:else}
   <div class="chips">
-    <button class={{ active: kindFilter === 'all' }} onclick={() => { kindFilter = 'all'; limit = 40; }}>Усі</button>
-    <button class={{ active: kindFilter === 'poach' }} onclick={() => { kindFilter = 'poach'; limit = 40; }}>Між клубами</button>
-    <button class={{ active: kindFilter === 'free' }} onclick={() => { kindFilter = 'free'; limit = 40; }}>Вільні агентки</button>
+    <button class={{ active: kindFilter === 'all' }} onclick={() => { kindFilter = 'all'; limit = 40; }}>{tr("Усі")}</button>
+    <button class={{ active: kindFilter === 'poach' }} onclick={() => { kindFilter = 'poach'; limit = 40; }}>{tr("Між клубами")}</button>
+    <button class={{ active: kindFilter === 'free' }} onclick={() => { kindFilter = 'free'; limit = 40; }}>{tr("Вільні агентки")}</button>
   </div>
 
   {#if history.length === 0}
-    <p class="empty">Трансферів ще не було.</p>
+    <p class="empty">{tr("Трансферів ще не було.")}</p>
   {:else}
     <div class="list">
       {#each history.slice(0, limit) as r (r.id)}
         <div class={{ rec: true, mine: mineRec(r) }}>
-          <span class="when">С{r.season} · Т{r.week}</span>
+          <span class="when">{tr("С")}{r.season} {tr("· Т")}{r.week}</span>
           <span class={`kind ${r.kind}`}>{kindLabel[r.kind]}</span>
           <button class="link" onclick={() => onprofile(r.fighterId)}>{r.fighterName}</button>
           <span class="route">
-            {clubName(r.fromClubId, 'Вільна агентка')} → {clubName(r.toClubId, 'Звільнена')}
+            {clubName(r.fromClubId, tr("Вільна агентка"))} → {clubName(r.toClubId, tr("Звільнена"))}
           </span>
           <span class="amount">${r.fee}</span>
         </div>
       {/each}
     </div>
     {#if history.length > limit}
-      <button class="more" onclick={() => (limit += 40)}>Показати ще ({history.length - limit})</button>
+      <button class="more" onclick={() => (limit += 40)}>{tr("Показати ще (")}{history.length - limit})</button>
     {/if}
   {/if}
 {/if}

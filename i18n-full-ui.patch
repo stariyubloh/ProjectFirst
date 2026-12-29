@@ -1,0 +1,3037 @@
+diff --git a/src/i18n.en.ts b/src/i18n.en.ts
+new file mode 100644
+index 0000000..c6dc6b6
+--- /dev/null
++++ b/src/i18n.en.ts
+@@ -0,0 +1,514 @@
++export const en: Record<string, string> = {
++  'Керуй жіночим бойовим клубом': 'Manage a women’s fight club',
++  'Продовжити': 'Continue',
++  'Нова гра': 'New game',
++  'Обери клуб': 'Choose a club',
++  '← Назад': '← Back',
++  'Почати нову гру? Поточне збереження буде замінено.': 'Start a new game? Your current save will be replaced.',
++  'Топ-{0} · шанс {1}%': 'Top {0} · {1}% chance',
++  'Тиждень': 'Week',
++  'Бюджет': 'Budget',
++  'Зарплати за сезон': 'Season salaries',
++  'Бійчинь': 'Fighters',
++  '⭐ Улюблениця': '⭐ Fan favourite',
++  '🎯 Задача': '🎯 Goal',
++  'Провали': 'Failures',
++  'Премія / штраф': 'Bonus / fine',
++  'Вийти': 'Exit',
++  'До виплати (через {0} т.)': 'Next payment (in {0} rounds)',
++  'Топ-{0}': 'Top {0}',
++  'Головна': 'Home',
++  'Склад': 'Squad',
++  'Тренування': 'Training',
++  'Персонал': 'Staff',
++  'Спонсори': 'Sponsors',
++  'Відносини': 'Relationships',
++  'Трансфери': 'Transfers',
++  'Підпільні бої': 'Underground',
++  'Ліга': 'League',
++  'Турніри': 'Tournaments',
++  'Історія': 'History',
++  'Клуб': 'Club',
++  'Люди': 'People',
++  'Змагання': 'Competition',
++  'Суперник:': 'Opponent:',
++  'Наступний тиждень →': 'Next week →',
++  'Твоя бійчиня:': 'Your fighter:',
++  'Вийти на бій': 'Fight',
++  'Найсильніші': 'Strongest',
++  'Мораль': 'Morale',
++  'В/П': 'W/L',
++  'Стан команди': 'Team condition',
++  'Перемоги / поразки': 'Wins / losses',
++  'Середній OVR': 'Average OVR',
++  'Середня мораль': 'Average morale',
++  'Середня втома': 'Average fatigue',
++  'Останні бої': 'Recent fights',
++  'Боїв ще не було.': 'No fights yet.',
++  'Бій тижня зіграно. Переходь до наступного тижня.': 'This week’s fight is done. Move on to the next week.',
++  'Бій заплановано. Обери бійчиню.': 'The fight is scheduled. Choose a fighter.',
++  'Бій тижня {0}': 'Week {0} fight',
++  'ВДОМА': 'HOME',
++  'У ГОСТЯХ': 'AWAY',
++  '🩹 травма': '🩹 injured',
++  'втома {0}': 'fatigue {0}',
++  'Втомлені бійчині:': 'Tired fighters:',
++  'Втома': 'Fatigue',
++  'Вік': 'Age',
++  'В': 'W',
++  'П': 'L',
++  'Бокс': 'Boxing',
++  'Боротьба': 'Wrestling',
++  'Тхеквондо': 'Taekwondo',
++  'Джиу-джитсу': 'Jiu-jitsu',
++  'Муай-тай': 'Muay Thai',
++  'Карате': 'Karate',
++  'Дзюдо': 'Judo',
++  'Боротьба за кубок': 'Cup contenders',
++  'Претенденти': 'Challengers',
++  'Міцні середняки': 'Solid mid-table',
++  'Перебудова': 'Rebuilding',
++  'Виживання': 'Survival',
++  "Цього тижня активність уже проведена.": "This week’s activity is already done.",
++  "Можна провести одну активність на тиждень.": "You can run one activity per week.",
++  "Провести · $": "Run · $",
++  "БИТИСЯ": "FIGHT",
++  "Очікує симуляції…": "Awaiting simulation…",
++  "Симулювати раунд": "Simulate round",
++  "ФІНАЛ": "FINAL",
++  "ПІВФІНАЛ": "SEMI-FINAL",
++  "Календар": "Calendar",
++  "Сезон": "Season",
++  "турів, з кожною країною по": "rounds, against each country",
++  "бої. Залишилося боїв:": "bouts each. Fights left:",
++  "· перемог": "· wins",
++  ", поразок": ", losses",
++  "Усі бої проти країн": "All fights against countries",
++  "Лише майбутні": "Upcoming only",
++  "Коло": "Cycle",
++  "з": "of",
++  "Тур": "Round",
++  "зустріч": "meeting",
++  "Вдома": "Home",
++  "У гостях": "Away",
++  "Перемога": "Win",
++  "Поразка": "Loss",
++  "Зараз": "Now",
++  "Зіграно": "Played",
++  "Попереду": "Ahead",
++  "Зведення за країнами": "Summary by country",
++  "Країна": "Country",
++  "Бої": "Fights",
++  "Найближча": "Next",
++  "Пропозиція контракту": "Contract offer",
++  "Ринкова зарплата $": "Market salary $",
++  "за сезон.": "per season.",
++  "Агент:": "Agent:",
++  "«Ми хочемо": "“We want",
++  "за сезон на": "per season for",
++  "р. з відступними $": "yr. with a release clause of $",
++  "Зарплата за сезон": "Season salary",
++  "Років": "Years",
++  "Відступні": "Release clause",
++  "Разова виплата при підписанні:": "One-off signing payment:",
++  "Скасувати": "Cancel",
++  "Запропонувати": "Make offer",
++  "Сила": "Strength",
++  "Швидкість": "Speed",
++  "Техніка": "Technique",
++  "Витривалість": "Stamina",
++  "Міцність": "Toughness",
++  "Чемпіонат світу проходить після кожного сезону, командний 3×3 — після кожного другого. Втома не накопичується.": "The world championship is held after every season, the 3×3 team event after every second one. Fatigue does not build up.",
++  "· сезон": "· season",
++  "Нагорода: кубок і +": "Reward: a cup and +",
++  "моралі всій команді.": "morale for the whole team.",
++  "Бійчиня": "Fighter",
++  "Почати турнір": "Start tournament",
++  "Зараз доступних турнірів немає. Дограй сезон ліги.": "No tournaments are available. Finish the league season.",
++  "🏆 Переможець:": "🏆 Winner:",
++  "🏆 Твої кубки:": "🏆 Your cups:",
++  "Переможці минулих турнірів": "Past tournament winners",
++  "Подія": "Event",
++  "Гарна новина": "Good news",
++  "Неприємність": "Trouble",
++  "Зрозуміло": "Got it",
++  "Об'єкти": "Facilities",
++  "Покращуй клуб за гроші. Бонуси діють одразу й лише на твоїх бійчинь. Бюджет:": "Upgrade your club with money. Bonuses apply at once and only to your fighters. Budget:",
++  "Рівень": "Level",
++  "Зараз:": "Now:",
++  "Наступний рівень:": "Next level:",
++  "Покращити до рівня": "Upgrade to level",
++  "Максимальний рівень досягнуто": "Maximum level reached",
++  "Ефект": "Effect",
++  "Ціна": "Price",
++  "Бій": "Fight",
++  "⏸ Пауза": "⏸ Pause",
++  "Закрити": "Close",
++  "Пропустити бій": "Skip fight",
++  "Раунд": "Round",
++  "Здоров’я": "Health",
++  "Домінування": "Dominance",
++  "СПОКІЙ": "CALM",
++  "НАПРУГА БОЮ ⚡": "FIGHT TENSION ⚡",
++  "ВОГОНЬ": "FIRE",
++  "▶ Старт": "▶ Start",
++  "⏩ Швидко": "⏩ Fast",
++  "⏭ Миттєво": "⏭ Instant",
++  "Вік:": "Age:",
++  "Потенціал:": "Potential:",
++  "· стеля": "· ceiling",
++  "Країна:": "Country:",
++  "Стиль:": "Style:",
++  "Архетип:": "Archetype:",
++  "Рекорд:": "Record:",
++  "· Зарплата за сезон:": "· Season salary:",
++  "Характеристики": "Attributes",
++  "Стан": "Condition",
++  ": ще": ": for",
++  "тиж.": "wk.",
++  "Фанати": "Fans",
++  "Стрес": "Stress",
++  "Стиль": "Style",
++  "Тут з’являються звільнені дівчата зі стартових складів і випускниці твоєї академії. Найм коштує 8/30 сезонної зарплати.": "Released starters and your academy graduates appear here. Signing costs 8/30 of the season salary.",
++  "Поки що нікого не звільнили.": "Nobody has been released yet.",
++  "Ім’я": "Name",
++  "Потенціал": "Potential",
++  "Останній сезон перед завершенням кар'єри": "Last season before retirement",
++  "Склад заповнений": "Squad is full",
++  "Не вистачає грошей": "Not enough money",
++  "Найняти · $": "Sign · $",
++  "Українська": "Ukrainian",
++  "👁 За твоїми відстежуваними полюють": "👁 Clubs are hunting the fighters you watch",
++  "» хоче підписати": "” wants to sign",
++  "До трансферів": "Go to transfers",
++  "👑 Бій за титул альфи:": "👑 Alpha title fight:",
++  "проти": "vs",
++  "Якщо перейти до наступного тижня, бій пройде без тебе.": "If you move to the next week, the fight happens without you.",
++  "Провести бій": "Hold the fight",
++  "🥊 Бій за основу:": "🥊 Lineup fight:",
++  ". Причина:": ". Reason:",
++  ". Переможниця стає основною.": ". The winner takes the main spot.",
++  "Відмовити": "Refuse",
++  "🏆 Відкрито турнір": "🏆 A tournament is open",
++  "Перейти до турнірів": "Go to tournaments",
++  "🩹 Травмовані": "🩹 Injured",
++  ", ще": ", for",
++  "💰 Немає спонсора: клуб не отримує грошей": "💰 No sponsor: the club earns nothing",
++  "Обрати спонсора": "Choose a sponsor",
++  "і": "and",
++  "Перед боєм на тебе чекають журналісти.": "Journalists are waiting for you before the fight.",
++  "🏋️ План тренувань": "🏋️ Training plan",
++  "🎯 Спільні активності": "🎯 Team activities",
++  "Переваги стилів (±": "Style advantages (±",
++  "🏆 Таблиця": "🏆 Table",
++  "📅 Календар": "📅 Calendar",
++  "📜 Матчі": "📜 Matches",
++  "⭐ Зал слави": "⭐ Hall of Fame",
++  "👑 Бій за титул альфи": "👑 Alpha title fight",
++  "🥊 Бій за основу": "🥊 Lineup fight",
++  "☠ Загибель на арені": "☠ Death in the arena",
++  "Далі": "Next",
++  "Тебе звільнено": "You have been fired",
++  "Задачу керівництва провалено": "You failed the board’s goal",
++  "рази. «": "times. “",
++  "До головного меню": "Main menu",
++  "Підпільний турнір": "Underground tournament",
++  "Підпільний бій": "Underground fight",
++  "Зал слави": "Hall of Fame",
++  "Статистика бійчинь за сезон і найкращі дівчата за всі сезони.": "Season statistics and the best fighters of all seasons.",
++  ": бійчині, що вийшли на ринг": ": fighters who entered the ring",
++  "Зіграно турів:": "Rounds played:",
++  ". Наприкінці сезону найкраща за балами (мінімум": ". At the end of the season the top scorer (at least",
++  "бої) потрапить у Зал слави.": "fights) enters the Hall of Fame.",
++  "Уся ліга": "Whole league",
++  "Мій клуб": "My club",
++  "У цьому сезоні ще не було жодного бою.": "No fights this season yet.",
++  "Перемоги": "Wins",
++  "Поразки": "Losses",
++  "Перемоги нокаутом": "Knockout wins",
++  "Нок.": "KO",
++  "Виграні : програні раунди": "Rounds won : lost",
++  "Раунди": "Rounds",
++  "Бали сезону": "Season points",
++  "Бали": "Points",
++  "Вже в Залі слави": "Already in the Hall of Fame",
++  "лідер": "leader",
++  "Вільна агентка": "Free agent",
++  "Як рахуються бали": "How points are counted",
++  "Перемога +": "Win +",
++  "· нокаут додатково +": "· extra for a knockout +",
++  "· виграний раунд +": "· round won +",
++  "· програний раунд": "· round lost",
++  "· поразка": "· defeat",
++  ". Нокаут вважається рахунком 5:0.": ". A knockout counts as 5:0.",
++  "🏆 Зал слави": "🏆 Hall of Fame",
++  "Поки порожньо. Кращі бійчині кожного сезону потраплятимуть сюди після його завершення.": "Empty so far. The best fighters of each season will appear here after it ends.",
++  "Зал слави ×": "Hall of Fame ×",
++  "балів": "points",
++  "Нокаути": "Knockouts",
++  "Чемпіон ліги:": "League champion:",
++  "Також у трійці:": "Also in the top three:",
++  "Історія бійчині": "Her story",
++  "Історія:": "Story:",
++  "Виступає за:": "Fights for:",
++  ". Рекорд": ". Record",
++  ". Зараз мораль": ". Current morale",
++  "Поки що нічого не зачепило її за живе.": "Nothing has really touched her yet.",
++  "Усе": "All",
++  "▲ Піднялася": "▲ Rose",
++  "▼ Впала": "▼ Fell",
++  "Історія сезонів": "Season history",
++  "Ще немає жодного записаного бою.": "No fights recorded yet.",
++  "Перемоги:": "Wins:",
++  "· Поразки:": "· Losses:",
++  "· Чемпіон:": "· Champion:",
++  "👑 Найкраща в команді:": "👑 Best in the team:",
++  "перем.,": "wins,",
++  "пораз., нокаутів": "losses, knockouts",
++  ", очки": ", points",
++  "Дівчата": "Fighters",
++  "Очки": "Pts",
++  "Усі бої": "All fights",
++  "Моя": "Mine",
++  "Суперниця": "Opponent",
++  "Результат": "Result",
++  "Як": "How",
++  "Інтерв’ю": "Interview",
++  "🎤 Інтерв’ю перед боєм": "🎤 Pre-fight interview",
++  "Назад": "Back",
++  "Таблиця ліги": "League table",
++  "· тур": "· round",
++  ". Усі клуби грають між собою, перемога дає 3 очки.": ". All clubs play each other; a win gives 3 points.",
++  "Чемпіонат": "Championship",
++  "Поз.": "Pos.",
++  "Матчі": "Matches",
++  "М": "P",
++  "Виграні раунди": "Rounds won",
++  "РВ": "RW",
++  "Програні раунди": "Rounds lost",
++  "РП": "RL",
++  "Різниця раундів": "Round difference",
++  "Різн.": "Diff.",
++  "Показати склад": "Show squad",
++  "твій клуб": "your club",
++  "М: матчі · В: перемоги · П: поразки · РВ / РП: виграні й програні раунди · Різн.: різниця раундів · Нокаут рахується як 5:0": "P: matches · W: wins · L: losses · RW / RL: rounds won and lost · Diff.: round difference · A knockout counts as 5:0",
++  "Пари поточного туру": "Current round pairings",
++  "Чемпіони минулих сезонів": "Past champions",
++  "Перший сезон ще триває.": "The first season is still running.",
++  "Бійчинь:": "Fighters:",
++  " · твій клуб": "· your club",
++  "Прохання про трансфер": "Transfer request",
++  "хоче піти": "wants to leave",
++  "«Я не бачу тут свого майбутнього. Виставіть мене на трансфер».": "“I see no future here. Put me up for transfer.”",
++  "Виставити на трансфер": "List for transfer",
++  "Поговорити": "Talk",
++  "перемогла": "won",
++  "лежить на арені. Що далі?": "is lying in the arena. What now?",
++  "🚶 Просто піти": "🚶 Just walk away",
++  "Нічого не відбувається.": "Nothing happens.",
++  "🩹 Травмувати": "🩹 Injure",
++  "Суперниця отримує легку травму за стилем твоєї бійчині.": "The opponent gets a light injury matching your fighter’s style.",
++  "👑 Принизити": "👑 Humiliate",
++  "Їй мінус мораль і стрес, твоїй плюс мораль і менше стресу.": "She loses morale and gains stress; yours gains morale and loses stress.",
++  "💀 Знищити": "💀 Destroy",
++  "Травма, а ще шанс 1 з 40, що суперниця загине.": "An injury, plus a 1 in 40 chance the opponent dies.",
++  "Психологія та характер": "Psychology and character",
++  "Рушії:": "Drives:",
++  "Стиль суперництва:": "Rivalry style:",
++  "Обери учасниць (максимум": "Choose participants (maximum",
++  "учасниць, приз $": "participants, prize $",
++  ". Переможена гине з шансом 1 з 10. Раз на сезон.": ". A loser dies with a 1 in 10 chance. Once a season.",
++  "· Втома": "· Fatigue",
++  " · 🩹 травма": "· 🩹 injured",
++  "Обери бійчинь:": "Choose fighters:",
++  "Увійти в турнір": "Enter tournament",
++  "🏆 Переможниця:": "🏆 Winner:",
++  "Зараз триває інший турнір.": "Another tournament is in progress.",
++  "твоя": "yours",
++  "Бої, спільні тренування й характери змінюють стосунки між бійчинями.": "Fights, joint training and personalities change how fighters get along.",
++  "Карта роздягальні": "Locker room map",
++  "Усі (": "All (",
++  "Тут поки порожньо. Стосунки з'являться після кількох боїв і тижнів у клубі.": "Empty so far. Relationships appear after a few fights and weeks in the club.",
++  "Дружба": "Friendship",
++  "Суперництво": "Rivalry",
++  "Романтика": "Romance",
++  "Що означають відносини": "What relationships mean",
++  "Бій:": "Fight:",
++  "Клуб:": "Club:",
++  "Керуй бійчинями, стеж за втомою й дивись характеристики.": "Manage your fighters, watch fatigue and check attributes.",
++  "ІЄРАРХІЯ РОЗДЯГАЛЬНІ": "LOCKER ROOM HIERARCHY",
++  "— рейтинг авторитету, визначає, хто кине виклик альфі": "— authority rating, decides who challenges the alpha",
++  "Віддати титул найсильнішій": "Give the title to the strongest",
++  "АЛЬФА": "ALPHA",
++  "ПРЕТЕНДЕНТКА": "CONTENDER",
++  "авт.": "auth.",
++  "🏁 Останній сезон": "🏁 Last season",
++  "★ Основна": "★ Main",
++  "⇄ Заміна": "⇄ Substitute",
++  "⚔ Хоче в основу": "⚔ Wants a main spot",
++  "Запасна": "Reserve",
++  "У бою": "Fighting",
++  "· Авторитет": "· Authority",
++  "🏁 Прощальний сезон: після нього вона завершить кар'єру.": "🏁 Farewell season: she retires after it.",
++  "📉 Спад форми: щосезону слабшає, тренується лише техніка.": "📉 Declining: weaker each season, only technique can be trained.",
++  "· стеля OVR": "· OVR ceiling",
++  "⚔ Хоче в основу:": "⚔ Wants a main spot:",
++  "Вже обрана для бою": "Already picked for the fight",
++  "Обрати для бою": "Pick for the fight",
++  "★ Основна у стилі": "★ Main in style",
++  "Зробити основною": "Make main",
++  "👑 Альфа роздягальні": "👑 Locker room alpha",
++  "Зробити альфою": "Make alpha",
++  "📖 Її історія": "📖 Her story",
++  "На трансфері за": "Listed for",
++  "Зняти з трансферу": "Remove from transfer list",
++  "Контракт": "Contract",
++  "Зарплата:": "Salary:",
++  "/ сезон": "/ season",
++  "Контракт:": "Contract:",
++  "ще": "another",
++  "р. · відступні $": "yr. · release clause $",
++  "Продовжити контракт": "Extend contract",
++  "перемог /": "wins /",
++  "поразок": "losses",
++  "Володіння стилем": "Style mastery",
++  "Плюси архетипу": "Archetype strengths",
++  "Мінуси архетипу": "Archetype flaws",
++  "стеля": "ceiling",
++  "Основні характеристики": "Main attributes",
++  "Зараз / максимум. Максимуми особисті для кожної дівчини.": "Current / maximum. Maximums are individual for each fighter.",
++  "Схильність до стилю": "Style affinity",
++  "Зараз / максимум": "Current / maximum",
++  "Особливих стосунків поки немає.": "No special relationships yet.",
++  "Ринкова ціна $": "Market price $",
++  ", максимум $": ", maximum $",
++  "Виставити": "List",
++  "Контракт на": "A contract for",
++  "сезони, розірвати достроково не можна.": "seasons; it cannot be ended early.",
++  "Твій спонсор до кінця сезону": "Your sponsor until the end of the season",
++  "🔒 Закрито": "🔒 Locked",
++  "Підписати": "Sign",
++  "За підписання": "On signing",
++  "Щотижня": "Weekly",
++  "Топ-8 у лізі": "Top 8 in the league",
++  "Перемога в лізі (додатково)": "League win (extra)",
++  "Перемога в турнірі": "Tournament win",
++  "Командний турнір": "Team tournament",
++  "Тренерський штаб": "Coaching staff",
++  "Зарплати за тиждень: $": "Weekly salaries: $",
++  ". Ефекти спрацьовують при переході на новий тиждень.": ". Effects apply when you move to a new week.",
++  "/тиж.": "/wk.",
++  "Спеціалізація:": "Specialisation:",
++  "Звільнити": "Fire",
++  "Найняти": "Hire",
++  "Налаштуй навантаження для команди й для кожної бійчині окремо.": "Set the workload for the team and for each fighter.",
++  "Інтенсивність командних тренувань": "Team training intensity",
++  "Мінімум": "Minimum",
++  "Максимум": "Maximum",
++  "Індивідуальний фокус": "Individual focus",
++  "Фокус тренування": "Training focus",
++  "Інтенсивність": "Intensity",
++  "Минулий тиждень": "Last week",
++  " · лише техніка": "· technique only",
++  "Як у команди (": "Same as team (",
++  "Тренування виконується автоматично при натисканні «Наступний тиждень». Характеристики не можуть перевищити стелю потенціалу. Втома понад 50% зменшує приріст, а бої додають ще 15-25% втоми, тому перед важливим боєм постав": "Training runs automatically when you press “Next week”. Attributes cannot exceed the potential ceiling. Fatigue above 50% slows growth, and fights add 15-25% more, so before an important fight set",
++  "Відпочинок": "Rest",
++  ". Від рівня 7 втома накопичується швидше, ніж відновлюється.": ". From level 7 fatigue builds up faster than it recovers.",
++  "Дуже легке": "Very light",
++  "Легке": "Light",
++  "Помірне": "Moderate",
++  "Стандарт": "Standard",
++  "Підвищене": "Raised",
++  "Інтенсивне": "Intense",
++  "Важке": "Heavy",
++  "Виснажливе": "Exhausting",
++  "Загальне": "General",
++  "Немає даних": "No data",
++  "втома 0": "fatigue 0",
++  "без росту": "no growth",
++  "Бюджет:": "Budget:",
++  "· Склад:": "· Squad:",
++  ". Переманюй бійчинь з інших клубів, а ШІ-клуби можуть пропонувати гроші за твоїх.": ". Poach fighters from other clubs; AI clubs may offer money for yours.",
++  "Пропозиції": "Offers",
++  "Вільні агентки": "Free agents",
++  "Переманити": "Poach",
++  "Виставлені на трансфер": "Listed for transfer",
++  "Історія (2 сезони)": "History (2 seasons)",
++  "Зараз на трансфері нікого немає.": "Nobody is listed right now.",
++  "Купити": "Buy",
++  "Поки що пропозицій немає. Клуби придивляються до сильніших бійчинь, і пропозиції приходитимуть сюди щотижня.": "No offers yet. Clubs watch the stronger fighters, and offers will arrive here weekly.",
++  "пропонує": "offers",
++  "ринкова ціна $": "market price $",
++  "· діє ще": "· valid for",
++  "тиждень": "week",
++  "тижні": "weeks",
++  "Прийняти": "Accept",
++  "Відхилити": "Reject",
++  "Усі клуби": "All clubs",
++  "Сортувати": "Sort",
++  "за OVR": "by OVR",
++  "за потенціалом": "by potential",
++  "за віком (молодші)": "by age (youngest)",
++  "за ціною": "by price",
++  "Не стежити": "Stop watching",
++  "Стежити": "Watch",
++  "Клуб просить більше за свою найкращу (+50%) і другу за силою (+25%) бійчиню. Гроші йдуть клубу-продавцю.": "A club asks more for its best (+50%) and second strongest (+25%) fighter. The money goes to the selling club.",
++  "Усі": "All",
++  "Між клубами": "Between clubs",
++  "Трансферів ще не було.": "No transfers yet.",
++  "С": "S",
++  "· Т": "· R",
++  "Звільнена": "Released",
++  "Показати ще (": "Show more (",
++  "Трансфер": "Transfer",
++  "Підписання": "Signing",
++  "Звільнення": "Release",
++  "ПІДПІЛЛЯ": "UNDERGROUND",
++  "Доступно цього тижня:": "Available this week:",
++  "так": "yes",
++  "ні": "no",
++  "Ні суддів. Ні правил. Ні лікарів. Увесь ризик на тобі.": "No judges. No rules. No doctors. All the risk is yours.",
++  "Звичайний бій: після поразки шанс загинути 1 з 40. Турніри: 1 з 10.": "Regular fight: a 1 in 40 chance of dying after a loss. Tournaments: 1 in 10.",
++  "Миттєве насильство": "Instant violence",
++  "Обери бійчиню, а потім суперницю. Що вище місце суперниці, то більший приз.": "Pick your fighter, then an opponent. The higher her rank, the bigger the prize.",
++  "Обери бійчиню зі свого складу.": "Pick a fighter from your squad.",
++  "може кинути виклик до місця №": "can challenge up to place #",
++  "Викликати": "Challenge",
++  "Вербування з підпілля": "Underground recruiting",
++  "Переможені тобою в Кривавій ямі можуть приєднатися до клубу.": "Those you beat in the Blood Pit can join the club.",
++  "Склад:": "Squad:",
++  "· Гроші: $": "· Money: $",
++  "Поки нікого вербувати.": "Nobody to recruit yet.",
++  "Перемагай у Кривавій ямі, щоб список поповнився.": "Win in the Blood Pit to fill the list.",
++  "р.": "yr.",
++  "Контракт · $": "Contract · $",
++  "ТРИМАЄ ЯМУ": "HOLDS THE PIT",
++  "✝ Загинула": "✝ Dead",
++  "У клубі": "In the club",
++  "Готова": "Ready",
++  "Історія підпілля поки порожня.": "The underground history is empty.",
++  ", тиждень": ", week",
++  "🔪 Кривава яма (1 на 1)": "🔪 Blood Pit (1 on 1)",
++  "⛓️ Випробування (8)": "⛓️ The Trial (8)",
++  "⚙️ М’ясорубка (16)": "⚙️ Meat Grinder (16)",
++  "📥 Вербування": "📥 Recruiting",
++  "💀 Коло": "💀 Circle",
++  "📜 Історія": "📜 History",
++  "ЕЛІТА": "ELITE",
++  "ВАЖКИЙ": "TOUGH",
++  "НОВАЧКИ": "ROOKIES",
++  ": звіт": ": report",
++  "завершено": "finished",
++  "🏆 Підсумки сезону": "🏆 Season results",
++  "💪 Результати тренувань": "💪 Training results",
++  "Цього тижня ніхто не покращився.": "Nobody improved this week.",
++  "Усього покращень:": "Total improvements:",
++  "📰 Ринок трансферів": "📰 Transfer market",
++  "💞 Відносини": "💞 Relationships",
++  "ЗАКРИТИ": "CLOSE",
++  "сила": "strength",
++  "швидкість": "speed",
++  "техніка": "technique",
++  "витривалість": "stamina",
++  "міцність": "toughness",
++};
+diff --git a/src/i18n.svelte.ts b/src/i18n.svelte.ts
+new file mode 100644
+index 0000000..860939a
+--- /dev/null
++++ b/src/i18n.svelte.ts
+@@ -0,0 +1,14 @@
++// Ключ — український текст. Якщо перекладу немає, показується оригінал.
++import { en } from './i18n.en';
++export type Lang = 'uk' | 'en';
++
++const read = (): Lang => { try { return localStorage.getItem('lang') === 'en' ? 'en' : 'uk'; } catch { return 'uk'; } };
++export const i18n = $state({ lang: read() });
++
++export function setLang(lang: Lang) {
++  i18n.lang = lang;
++  try { localStorage.setItem('lang', lang); } catch { /* лише до перезавантаження */ }
++}
++
++export const t = (key: string, ...args: (string | number)[]) =>
++  ((i18n.lang === 'en' && en[key]) || key).replace(/\{(\d)\}/g, (_, i) => String(args[+i]));
+diff --git a/src/ui/Activities.svelte b/src/ui/Activities.svelte
+index d02cd2c..0201e23 100644
+--- a/src/ui/Activities.svelte
++++ b/src/ui/Activities.svelte
+@@ -1,10 +1,11 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import { activities } from '../core/activities';
+ 
+   let { used, money, onrun }: { used: boolean; money: number; onrun: (id: string) => void } = $props();
+ </script>
+ 
+-<p class="hint">{used ? 'Цього тижня активність уже проведена.' : 'Можна провести одну активність на тиждень.'}</p>
++<p class="hint">{used ? tr("Цього тижня активність уже проведена.") : tr("Можна провести одну активність на тиждень.")}</p>
+ <div class="grid">
+   {#each activities as a (a.id)}
+     <div class="card" style="border-top-color: {a.color}">
+@@ -12,7 +13,7 @@
+       <b style="color: {a.color}">{a.name}</b>
+       <p class="plus">+ {a.bonus}</p>
+       <p class="minus">− {a.debuff}</p>
+-      <button style="background: {a.color}" disabled={used || money < a.cost} onclick={() => onrun(a.id)}>Провести · ${a.cost}</button>
++      <button style="background: {a.color}" disabled={used || money < a.cost} onclick={() => onrun(a.id)}>{tr("Провести · $")}{a.cost}</button>
+     </div>
+   {/each}
+ </div>
+diff --git a/src/ui/Bracket.svelte b/src/ui/Bracket.svelte
+index 07e6d36..df5e3d0 100644
+--- a/src/ui/Bracket.svelte
++++ b/src/ui/Bracket.svelte
+@@ -5,6 +5,7 @@
+ </script>
+ 
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   let { rounds, onfight, onsim }: {
+     rounds: Match[][];
+     onfight?: (index: number) => void;   // відсутні, коли турнір завершено
+@@ -13,7 +14,7 @@
+ 
+   let current = $derived(rounds[rounds.length - 1]);
+   let waiting = $derived(current.some((m) => !m.winner && (m.a.mine || m.b.mine)));
+-  const roundName = (n: number) => (n === 1 ? 'ФІНАЛ' : n === 2 ? 'ПІВФІНАЛ' : `1/${n} ФІНАЛУ`);
++  const roundName = (n: number) => (n === 1 ? tr("ФІНАЛ") : n === 2 ? tr("ПІВФІНАЛ") : `1/${n} ФІНАЛУ`);
+ </script>
+ 
+ {#snippet side(s: Side, right: boolean, lost: boolean)}
+@@ -43,9 +44,9 @@
+         {#if m.winner}
+           <p class="result">🏆 {(m.winner === 'a' ? m.a : m.b).label ?? (m.winner === 'a' ? m.a : m.b).people[0].name}</p>
+         {:else if live && my && onfight}
+-          <button class="fight" onclick={() => onfight(i)}>БИТИСЯ</button>
++          <button class="fight" onclick={() => onfight(i)}>{tr("БИТИСЯ")}</button>
+         {:else}
+-          <p class="pending">Очікує симуляції…</p>
++          <p class="pending">{tr("Очікує симуляції…")}</p>
+         {/if}
+       </div>
+     {/each}
+@@ -55,7 +56,7 @@
+ <h3>{roundName(current.length)}</h3>
+ {@render cards(current, true)}
+ {#if onsim && !waiting}
+-  <button class="fight sim" onclick={onsim}>Симулювати раунд</button>
++  <button class="fight sim" onclick={onsim}>{tr("Симулювати раунд")}</button>
+ {/if}
+ 
+ {#each rounds.slice(0, -1).reverse() as round}
+diff --git a/src/ui/Calendar.svelte b/src/ui/Calendar.svelte
+index 0a91594..df00d02 100644
+--- a/src/ui/Calendar.svelte
++++ b/src/ui/Calendar.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import type { Club, LeagueState } from '../core/types';
+   import { MEETINGS } from '../core/league';
+   import Flag from '../ui/Flag.svelte';
+@@ -67,34 +68,33 @@
+   );
+ </script>
+ 
+-<h2>Календар</h2>
++<h2>{tr("Календар")}</h2>
+ <p class="sub">
+-  Сезон {league.season}: {league.schedule.length} турів, з кожною країною по {MEETINGS} бої.
+-  Залишилося боїв: <b>{remaining}</b> · перемог {wins}, поразок {losses}.
++  {tr("Сезон")} {league.season}: {league.schedule.length} {tr("турів, з кожною країною по")} {MEETINGS} {tr("бої. Залишилося боїв:")} <b>{remaining}</b> {tr("· перемог")} {wins}{tr(", поразок")} {losses}.
+ </p>
+ 
+ <div class="layout">
+   <section class="box">
+     <div class="bar">
+-      <h3>Усі бої проти країн</h3>
+-      <label class="check"><input type="checkbox" bind:checked={onlyUpcoming} /> Лише майбутні</label>
++      <h3>{tr("Усі бої проти країн")}</h3>
++      <label class="check"><input type="checkbox" bind:checked={onlyUpcoming} /> {tr("Лише майбутні")}</label>
+     </div>
+ 
+     {#each cycles as g (g.cycle)}
+-      <h4>Коло {g.cycle} з {MEETINGS}</h4>
++      <h4>{tr("Коло")} {g.cycle} {tr("з")} {MEETINGS}</h4>
+       {#each g.list as it (it.round)}
+         {@const opp = clubs[it.oppId]}
+         <div class={['row', it.status]}>
+-          <span class="round">Тур {it.round}</span>
++          <span class="round">{tr("Тур")} {it.round}</span>
+           <span class="opp"><Flag code={opp.code} size={22} /> <b>{opp.name}</b></span>
+-          <span class="meet">зустріч {it.meeting}/{MEETINGS}</span>
+-          <span class="where">{it.home ? 'Вдома' : 'У гостях'}</span>
++          <span class="meet">{tr("зустріч")} {it.meeting}/{MEETINGS}</span>
++          <span class="where">{it.home ? tr("Вдома") : tr("У гостях")}</span>
+           <span class="status">
+-            {#if it.result === 'W'}<em class="win">Перемога</em>
+-            {:else if it.result === 'L'}<em class="loss">Поразка</em>
+-            {:else if it.status === 'now'}<em class="now">Зараз</em>
+-            {:else if it.status === 'done'}<em class="done">Зіграно</em>
+-            {:else}<em class="next">Попереду</em>{/if}
++            {#if it.result === 'W'}<em class="win">{tr("Перемога")}</em>
++            {:else if it.result === 'L'}<em class="loss">{tr("Поразка")}</em>
++            {:else if it.status === 'now'}<em class="now">{tr("Зараз")}</em>
++            {:else if it.status === 'done'}<em class="done">{tr("Зіграно")}</em>
++            {:else}<em class="next">{tr("Попереду")}</em>{/if}
+           </span>
+         </div>
+       {/each}
+@@ -102,10 +102,10 @@
+   </section>
+ 
+   <section class="box side">
+-    <h3>Зведення за країнами</h3>
++    <h3>{tr("Зведення за країнами")}</h3>
+     <table>
+       <thead>
+-        <tr><th class="l">Країна</th><th>Бої</th><th>В/П</th><th>Найближча</th></tr>
++        <tr><th class="l">{tr("Країна")}</th><th>{tr("Бої")}</th><th>В/П</th><th>{tr("Найближча")}</th></tr>
+       </thead>
+       <tbody>
+         {#each summary as s (s.club.id)}
+diff --git a/src/ui/ContractOffer.svelte b/src/ui/ContractOffer.svelte
+index 872ae1c..1de6751 100644
+--- a/src/ui/ContractOffer.svelte
++++ b/src/ui/ContractOffer.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import type { GameState, Fighter } from '../core/types';
+   import { demandOf, defaultRelease, YEARS, type Terms } from '../core/contracts';
+   import { seasonSalary, SEASON_TOURS } from '../core/transfers';
+@@ -18,30 +19,30 @@
+   let release = $state(defaultRelease(start));
+   let answer = $state('');
+   let d = $derived(demandOf(game, fighter, years, release));
+-  const labels = { strength: 'Сила', speed: 'Швидкість', technique: 'Техніка', stamina: 'Витривалість', toughness: 'Міцність' };
++  const labels = { strength: tr("Сила"), speed: tr("Швидкість"), technique: tr("Техніка"), stamina: tr("Витривалість"), toughness: tr("Міцність") };
+ </script>
+ 
+ <div class="overlay">
+-  <div class="modal" role="dialog" aria-modal="true" aria-label="Пропозиція контракту">
++  <div class="modal" role="dialog" aria-modal="true" aria-label={tr("Пропозиція контракту")}>
+     <h3>{fighter.name} · {styleLabels[fighter.mainStyle]} · OVR {ovrOf(fighter)}</h3>
+     <div class="stats">
+       {#each Object.entries(fighter.stats) as [k, v]}<span>{labels[k as keyof typeof labels]}: <b>{v}</b></span>{/each}
+     </div>
+     <div class="box">
+       {#each d.reasons as r}<p class={r.good ? 'good' : 'bad'}>{r.good ? '▲' : '▼'} {r.text}</p>{/each}
+-      <p>Ринкова зарплата ${seasonSalary(d.worth)} за сезон.</p>
++      <p>{tr("Ринкова зарплата $")}{seasonSalary(d.worth)} {tr("за сезон.")}</p>
+     </div>
+-    <p class="box"><b>Агент:</b> «Ми хочемо <b>${seasonSalary(d.salary)}</b> за сезон на {years} р. з відступними ${release}».</p>
++    <p class="box"><b>{tr("Агент:")}</b> {tr("«Ми хочемо")} <b>${seasonSalary(d.salary)}</b> {tr("за сезон на")} {years} {tr("р. з відступними $")}{release}».</p>
+     <div class="fields">
+-      <label>Зарплата за сезон<input type="number" min="0" step="300" bind:value={salary} /></label>
+-      <label>Років<select bind:value={years}>{#each YEARS as y}<option value={y}>{y}</option>{/each}</select></label>
+-      <label>Відступні<input type="number" min="0" step="100" bind:value={release} /></label>
++      <label>{tr("Зарплата за сезон")}<input type="number" min="0" step="300" bind:value={salary} /></label>
++      <label>{tr("Років")}<select bind:value={years}>{#each YEARS as y}<option value={y}>{y}</option>{/each}</select></label>
++      <label>{tr("Відступні")}<input type="number" min="0" step="100" bind:value={release} /></label>
+     </div>
+-    {#if cost}<p>Разова виплата при підписанні: <b>${cost}</b></p>{/if}
++    {#if cost}<p>{tr("Разова виплата при підписанні:")} <b>${cost}</b></p>{/if}
+     {#if answer}<p class="bad">{answer}</p>{/if}
+     <div class="buttons">
+-      <button onclick={oncancel}>Скасувати</button>
+-      <button class="go" onclick={() => (answer = onsubmit({ salary: salary / SEASON_TOURS, years, release }) ?? '')}>Запропонувати</button>
++      <button onclick={oncancel}>{tr("Скасувати")}</button>
++      <button class="go" onclick={() => (answer = onsubmit({ salary: salary / SEASON_TOURS, years, release }) ?? '')}>{tr("Запропонувати")}</button>
+     </div>
+   </div>
+ </div>
+diff --git a/src/ui/Cups.svelte b/src/ui/Cups.svelte
+index 37a77c2..45e849b 100644
+--- a/src/ui/Cups.svelte
++++ b/src/ui/Cups.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import Bracket, { type Match, type Side } from './Bracket.svelte';
+   import type { GameState, Fighter } from '../core/types';
+   import { cupsOf, roundName, CUP_NAMES, SIZE, CUP_MORALE, type CupKind } from '../core/cups';
+@@ -39,40 +40,40 @@
+ </script>
+ 
+ <h3>Турніри</h3>
+-<p class="hint">Чемпіонат світу проходить після кожного сезону, командний 3×3 — після кожного другого. Втома не накопичується.</p>
++<p class="hint">{tr("Чемпіонат світу проходить після кожного сезону, командний 3×3 — після кожного другого. Втома не накопичується.")}</p>
+ 
+ {#if !running}
+   {#each cups.pending as p (p.kind)}
+     <div class="card">
+-      <b>{CUP_NAMES[p.kind]} · сезон {p.season}</b>
+-      <span class="hint">Нагорода: кубок і +{CUP_MORALE} моралі всій команді.</span>
++      <b>{CUP_NAMES[p.kind]} {tr("· сезон")} {p.season}</b>
++      <span class="hint">{tr("Нагорода: кубок і +")}{CUP_MORALE} {tr("моралі всій команді.")}</span>
+       {#each { length: SIZE[p.kind] } as _, i}
+         <select value={picks[i]} onchange={(e) => (picks[i] = e.currentTarget.value)}>
+-          <option value="">Бійчиня {i + 1}</option>
++          <option value="">{tr("Бійчиня")} {i + 1}</option>
+           {#each squad as f (f.id)}<option value={f.id}>{f.name} · OVR {ovrOf(f)}</option>{/each}
+         </select>
+       {/each}
+-      <button class="go" disabled={!ready(p.kind)} onclick={() => onstart(p.kind, chosen(p.kind))}>Почати турнір</button>
++      <button class="go" disabled={!ready(p.kind)} onclick={() => onstart(p.kind, chosen(p.kind))}>{tr("Почати турнір")}</button>
+     </div>
+   {:else}
+-    <p>Зараз доступних турнірів немає. Дограй сезон ліги.</p>
++    <p>{tr("Зараз доступних турнірів немає. Дограй сезон ліги.")}</p>
+   {/each}
+ {/if}
+ 
+ {#if b}
+-  <h4>{CUP_NAMES[b.kind]} · сезон {b.season}</h4>
++  <h4>{CUP_NAMES[b.kind]} {tr("· сезон")} {b.season}</h4>
+   {#if !running}
+-    <p>🏆 Переможець: <b>{label(b.champion!)}</b></p>
++    <p>{tr("🏆 Переможець:")} <b>{label(b.champion!)}</b></p>
+   {/if}
+   <Bracket {rounds} onfight={running ? onround : undefined} onsim={running ? () => onround() : undefined} />
+ {/if}
+ 
+-<p>🏆 Твої кубки: <b>{cups.past.filter((w) => w.club === game.clubs[game.playerClubId].name).length}</b></p>
++<p>{tr("🏆 Твої кубки:")} <b>{cups.past.filter((w) => w.club === game.clubs[game.playerClubId].name).length}</b></p>
+ 
+ {#if cups.past.length}
+-  <h4>Переможці минулих турнірів</h4>
++  <h4>{tr("Переможці минулих турнірів")}</h4>
+   {#each [...cups.past].reverse() as w}
+-    <p>Сезон {w.season} · {CUP_NAMES[w.kind]}: <b>{w.club}</b> ({w.names})</p>
++    <p>{tr("Сезон")} {w.season} · {CUP_NAMES[w.kind]}: <b>{w.club}</b> ({w.names})</p>
+   {/each}
+ {/if}
+ 
+diff --git a/src/ui/Dashboard.svelte b/src/ui/Dashboard.svelte
+index 68a4bef..e2d4348 100644
+--- a/src/ui/Dashboard.svelte
++++ b/src/ui/Dashboard.svelte
+@@ -10,6 +10,7 @@
+ </script>
+ 
+ <script lang="ts">
++  import { t } from '../i18n.svelte';
+   import type { Fighter, Club } from '../core/types';
+   import { styleLabels } from '../data/styles';
+   import Flag from '../ui/Flag.svelte';
+@@ -38,14 +39,14 @@
+     <img src={`/portraits/${f.portrait}`} alt={f.name} />
+     <b>{f.name}</b>
+     <span><Flag {code} size={18} /> OVR {ovr(f)}</span>
+-    <small>{styleLabels[f.mainStyle]}</small>
++    <small>{t(styleLabels[f.mainStyle])}</small>
+   </button>
+ {/snippet}
+ 
+ <section class="card hero">
+   <div class="hero-title">
+-    <span>Бій тижня {week}</span>
+-    <span class="tag">{fixture.home ? 'ВДОМА' : 'У ГОСТЯХ'}</span>
++    <span>{t('Бій тижня {0}', week)}</span>
++    <span class="tag">{fixture.home ? t('ВДОМА') : t('У ГОСТЯХ')}</span>
+   </div>
+ 
+   <div class="faceoff">
+@@ -54,34 +55,34 @@
+     {@render corner(opponent, opponentClub.code)}
+   </div>
+ 
+-  <p class="opp-club">Суперник: {opponentClub.name}</p>
++  <p class="opp-club">{t('Суперник:')} {opponentClub.name}</p>
+ 
+   {#if fixture.played}
+-    <button class="primary" onclick={onnextweek}>Наступний тиждень →</button>
++    <button class="primary" onclick={onnextweek}>{t('Наступний тиждень →')}</button>
+   {:else}
+     <label>
+-      Твоя бійчиня:
++      {t('Твоя бійчиня:')}
+       <select bind:value={selectedId}>
+         {#each fighters.filter((f) => lineup.includes(f.id)) as f}
+-          <option value={f.id} disabled={!!f.injury}>{f.name} · OVR {ovr(f)} · {f.injury ? '🩹 травма' : `втома ${f.fatigue}`}</option>
++          <option value={f.id} disabled={!!f.injury}>{f.name} · OVR {ovr(f)} · {f.injury ? t('🩹 травма') : t('втома {0}', f.fatigue)}</option>
+         {/each}
+       </select>
+     </label>
+-    <button class="primary" onclick={onfight}>Вийти на бій</button>
++    <button class="primary" onclick={onfight}>{t('Вийти на бій')}</button>
+   {/if}
+ </section>
+ 
+ <div class="notice" class:warn={tired.length > 0}>
+   {#if fixture.played}
+-    Бій тижня зіграно. Переходь до наступного тижня.
++    {t('Бій тижня зіграно. Переходь до наступного тижня.')}
+   {:else if tired.length}
+-    Втомлені бійчині: {tired.map((f) => f.name).join(', ')}
++    {t('Втомлені бійчині:')} {tired.map((f) => f.name).join(', ')}
+   {:else}
+-    Бій заплановано. Обери бійчиню.
++    {t('Бій заплановано. Обери бійчиню.')}
+   {/if}
+ </div>
+ 
+-<h3>Найсильніші</h3>
++<h3>{t('Найсильніші')}</h3>
+ <div class="top">
+   {#each top as f, i}
+     <button class="card fighter" onclick={() => onprofile(f.id)}>
+@@ -89,15 +90,15 @@
+         <img src={`/portraits/${f.portrait}`} alt={f.name} />
+         <div>
+           <b>{i === 0 ? '👑 ' : ''}{f.name}</b>
+-          <small>Вік {f.age} · {styleLabels[f.mainStyle]}</small>
++          <small>{t('Вік')} {f.age} · {t(styleLabels[f.mainStyle])}</small>
+         </div>
+       </div>
+       <div class="numbers">
+         <span>OVR<b>{ovr(f)}</b></span>
+-        <span>В/П<b>{f.wins}/{f.losses}</b></span>
+-        <span>Мораль<b>{f.morale}%</b></span>
++        <span>{t('В/П')}<b>{f.wins}/{f.losses}</b></span>
++        <span>{t('Мораль')}<b>{f.morale}%</b></span>
+       </div>
+-      <small>Втома {f.fatigue}%</small>
++      <small>{t('Втома')} {f.fatigue}%</small>
+       <div class="bar"><div style="width: {f.fatigue}%"></div></div>
+     </button>
+   {/each}
+@@ -105,28 +106,28 @@
+ 
+ <div class="bottom">
+   <section>
+-    <h3>Стан команди</h3>
++    <h3>{t('Стан команди')}</h3>
+     <div class="card">
+-      <div class="row"><span>Перемоги / поразки</span><b>{wins} / {history.length - wins}</b></div>
+-      <div class="row"><span>Середній OVR</span><b>{avg(fighters.map(ovr))}</b></div>
+-      <div class="row"><span>Середня мораль</span><b>{avg(fighters.map((f) => f.morale))}%</b></div>
+-      <div class="row"><span>Середня втома</span><b>{avg(fighters.map((f) => f.fatigue))}%</b></div>
++      <div class="row"><span>{t('Перемоги / поразки')}</span><b>{wins} / {history.length - wins}</b></div>
++      <div class="row"><span>{t('Середній OVR')}</span><b>{avg(fighters.map(ovr))}</b></div>
++      <div class="row"><span>{t('Середня мораль')}</span><b>{avg(fighters.map((f) => f.morale))}%</b></div>
++      <div class="row"><span>{t('Середня втома')}</span><b>{avg(fighters.map((f) => f.fatigue))}%</b></div>
+     </div>
+   </section>
+ 
+   <section>
+-    <h3>Останні бої</h3>
++    <h3>{t('Останні бої')}</h3>
+     {#each history.slice(0, 5) as m}
+       <details class="card match">
+         <summary>
+-          <span class="result" class:won={m.won}>{m.won ? 'В' : 'П'}</span>
+-          Тиждень {m.week}: {m.me} – {m.opp} <Flag code={m.oppCode} size={16} />
++          <span class="result" class:won={m.won}>{m.won ? t('В') : t('П')}</span>
++          {t('Тиждень')} {m.week}: {m.me} – {m.opp} <Flag code={m.oppCode} size={16} />
+           <small>{m.method}</small>
+         </summary>
+         {#each m.log as line}<p>{line}</p>{/each}
+       </details>
+     {:else}
+-      <p class="muted">Боїв ще не було.</p>
++      <p class="muted">{t('Боїв ще не було.')}</p>
+     {/each}
+   </section>
+ </div>
+diff --git a/src/ui/EventWindow.svelte b/src/ui/EventWindow.svelte
+index c0e46ca..499a73d 100644
+--- a/src/ui/EventWindow.svelte
++++ b/src/ui/EventWindow.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   let { text, good, onclose }: { text: string; good: boolean; onclose: () => void } = $props();
+ 
+   // перший символ тексту: значок події
+@@ -7,11 +8,11 @@
+ </script>
+ 
+ <div class="overlay">
+-  <div class={['modal', { good }]} role="dialog" aria-modal="true" aria-label="Подія">
++  <div class={['modal', { good }]} role="dialog" aria-modal="true" aria-label={tr("Подія")}>
+     <div class="icon">{icon}</div>
+-    <h3>{good ? 'Гарна новина' : 'Неприємність'}</h3>
++    <h3>{good ? tr("Гарна новина") : tr("Неприємність")}</h3>
+     <p>{body}</p>
+-    <button onclick={onclose}>Зрозуміло</button>
++    <button onclick={onclose}>{tr("Зрозуміло")}</button>
+   </div>
+ </div>
+ 
+diff --git a/src/ui/Facilities.svelte b/src/ui/Facilities.svelte
+index 31f09e7..bd3997f 100644
+--- a/src/ui/Facilities.svelte
++++ b/src/ui/Facilities.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import { FACILITIES, MAX_LEVEL, type FacilityId } from '../data/facilities';
+ 
+   let { levels, money, onupgrade }: {
+@@ -11,10 +12,9 @@
+   const steps = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1);
+ </script>
+ 
+-<h2>Об'єкти</h2>
++<h2>{tr("Об'єкти")}</h2>
+ <p class="sub">
+-  Покращуй клуб за гроші. Бонуси діють одразу й лише на твоїх бійчинь.
+-  Бюджет: <b>${money}</b>
++  {tr("Покращуй клуб за гроші. Бонуси діють одразу й лише на твоїх бійчинь. Бюджет:")} <b>${money}</b>
+ </p>
+ 
+ <div class="grid">
+@@ -30,27 +30,27 @@
+           <h3>{def.name}</h3>
+           <p class="desc">{def.description}</p>
+         </div>
+-        <span class="lvl">Рівень {lvl}/{MAX_LEVEL}</span>
++        <span class="lvl">{tr("Рівень")} {lvl}/{MAX_LEVEL}</span>
+       </header>
+ 
+       <div class="pips">
+         {#each steps as n}<span class:on={n <= lvl}></span>{/each}
+       </div>
+ 
+-      <p class="now">Зараз: <b>{def.effectLabel(def.effects[lvl])}</b></p>
++      <p class="now">{tr("Зараз:")} <b>{def.effectLabel(def.effects[lvl])}</b></p>
+ 
+       {#if !maxed}
+-        <p class="next">Наступний рівень: <b>{def.effectLabel(def.effects[lvl + 1])}</b></p>
++        <p class="next">{tr("Наступний рівень:")} <b>{def.effectLabel(def.effects[lvl + 1])}</b></p>
+         <button class="up" disabled={money < cost} onclick={() => onupgrade(id)}
+           title={money < cost ? `Не вистачає $${cost - money}` : ''}>
+-          Покращити до рівня {lvl + 1} · ${cost}
++          {tr("Покращити до рівня")} {lvl + 1} · ${cost}
+         </button>
+       {:else}
+-        <p class="max">Максимальний рівень досягнуто</p>
++        <p class="max">{tr("Максимальний рівень досягнуто")}</p>
+       {/if}
+ 
+       <table>
+-        <thead><tr><th>Рівень</th><th>Ефект</th><th>Ціна</th></tr></thead>
++        <thead><tr><th>{tr("Рівень")}</th><th>{tr("Ефект")}</th><th>{tr("Ціна")}</th></tr></thead>
+         <tbody>
+           {#each steps as n}
+             <tr class:done={n <= lvl} class:cur={n === lvl}>
+diff --git a/src/ui/FightWindow.svelte b/src/ui/FightWindow.svelte
+index bf0f666..9781413 100644
+--- a/src/ui/FightWindow.svelte
++++ b/src/ui/FightWindow.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import type { Fighter } from '../core/types';
+   import type { FightResult } from '../core/fight';
+   import type { Frame } from '../core/timeline';
+@@ -12,9 +13,9 @@
+ 
+   // затримка між кадрами, мс
+   const speeds = [
+-    { label: '▶ Старт', delay: 1200 },
+-    { label: '⏩ Швидко', delay: 500 },
+-    { label: '⏭ Миттєво', delay: 100 },
++    { label: tr("▶ Старт"), delay: 1200 },
++    { label: tr("⏩ Швидко"), delay: 500 },
++    { label: tr("⏭ Миттєво"), delay: 100 },
+   ];
+ 
+   let step = $state(0);
+@@ -42,7 +43,7 @@
+   });
+ </script>
+ 
+-<div class="window" role="dialog" aria-modal="true" aria-label="Бій">
++<div class="window" role="dialog" aria-modal="true" aria-label={tr("Бій")}>
+   <div class="content">
+     {#if title}<h2 style="margin: 0 0 8px; text-align: center; color: #f2c230">{title}</h2>{/if}
+     <div class="controls">
+@@ -51,8 +52,8 @@
+           onclick={() => play(s.delay)}>{s.label}</button>
+       {/each}
+       <button class:active={!playing && step > 0 && !done} disabled={done}
+-        onclick={() => (playing = false)}>⏸ Пауза</button>
+-      <button class="close" onclick={onclose}>{done ? 'Закрити' : 'Пропустити бій'}</button>
++        onclick={() => (playing = false)}>{tr("⏸ Пауза")}</button>
++      <button class="close" onclick={onclose}>{done ? tr("Закрити") : tr("Пропустити бій")}</button>
+     </div>
+ 
+     <div class="panel versus">
+@@ -70,7 +71,7 @@
+       {/each}
+       <div class="score">
+         <b>{frame.score[0]} – {frame.score[1]}</b>
+-        <span>Раунд {frame.round}</span>
++        <span>{tr("Раунд")} {frame.round}</span>
+       </div>
+     </div>
+ 
+@@ -78,9 +79,9 @@
+       {#each [0, 1] as i}
+         <div class="panel">
+           {#each [
+-            { label: 'Здоров’я', value: frame.health[i], color: '#00e676' },
+-            { label: 'Витривалість', value: frame.stamina[i], color: '#29b6f6' },
+-            { label: 'Домінування', value: frame.dominance[i], color: '#e8335d' },
++            { label: tr("Здоров’я"), value: frame.health[i], color: '#00e676' },
++            { label: tr("Витривалість"), value: frame.stamina[i], color: '#29b6f6' },
++            { label: tr("Домінування"), value: frame.dominance[i], color: '#e8335d' },
+           ] as bar}
+             <div class="row"><span>{bar.label}</span><span>{bar.value}%</span></div>
+             <div class="bar">
+@@ -92,7 +93,7 @@
+     </div>
+ 
+     <div class="row energy-labels">
+-      <span>СПОКІЙ</span><span class="title">НАПРУГА БОЮ ⚡</span><span>ВОГОНЬ</span>
++      <span>{tr("СПОКІЙ")}</span><span class="title">{tr("НАПРУГА БОЮ ⚡")}</span><span>{tr("ВОГОНЬ")}</span>
+     </div>
+     <div class="bar">
+       <div class="fill energy" style="clip-path: inset(0 {100 - frame.energy}% 0 0)"></div>
+diff --git a/src/ui/FighterProfile.svelte b/src/ui/FighterProfile.svelte
+index 302b335..a4e21da 100644
+--- a/src/ui/FighterProfile.svelte
++++ b/src/ui/FighterProfile.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import Appearance from './Appearance.svelte';
+   import Motives from './Motives.svelte';
+   import { seasonSalary } from '../core/transfers';
+@@ -13,8 +14,8 @@
+   let { fighter, onclose }: { fighter: Fighter; onclose: () => void } = $props();
+ 
+   const labels: Record<string, string> = {
+-    strength: 'Сила', speed: 'Швидкість', technique: 'Техніка',
+-    stamina: 'Витривалість', toughness: 'Міцність',
++    strength: tr("Сила"), speed: tr("Швидкість"), technique: tr("Техніка"),
++    stamina: tr("Витривалість"), toughness: tr("Міцність"),
+   };
+ 
+   let ovr = $derived(
+@@ -48,13 +49,13 @@
+ 
+       <div class="info">
+         <h2>{fighter.name}</h2>
+-        <p>Вік: <b>{fighter.age}</b> · OVR: <b class="accent">{ovr}</b></p>
+-        <p>Потенціал: <Stars value={fighter.potential} size={16} /> · стеля <b>{ceilingFor(fighter)}</b></p>
+-        <p>Країна: <b>{fighter.country}</b></p>
+-        <p>Стиль: <b>{styleLabels[fighter.mainStyle]}</b></p>
+-        <p>Архетип: <b>{ARCHETYPES[fighter.archetype].label}</b></p>
++        <p>{tr("Вік:")} <b>{fighter.age}</b> · OVR: <b class="accent">{ovr}</b></p>
++        <p>{tr("Потенціал:")} <Stars value={fighter.potential} size={16} /> {tr("· стеля")} <b>{ceilingFor(fighter)}</b></p>
++        <p>{tr("Країна:")} <b>{fighter.country}</b></p>
++        <p>{tr("Стиль:")} <b>{styleLabels[fighter.mainStyle]}</b></p>
++        <p>{tr("Архетип:")} <b>{ARCHETYPES[fighter.archetype].label}</b></p>
+         <Appearance {fighter} />
+-        <p>Рекорд: <b>{fighter.wins}/{fighter.losses}</b> · Зарплата за сезон: <b>${seasonSalary(fighter.salary)}</b></p>
++        <p>{tr("Рекорд:")} <b>{fighter.wins}/{fighter.losses}</b> {tr("· Зарплата за сезон:")} <b>${seasonSalary(fighter.salary)}</b></p>
+       </div>
+     </div>
+ 
+@@ -62,7 +63,7 @@
+       <p>🏆 {t}</p>
+     {/each}
+ 
+-    <h4>Характеристики</h4>
++    <h4>{tr("Характеристики")}</h4>
+     {#each Object.entries(fighter.stats) as [key, value]}
+       <div class="stat">
+         <span class="label">{labels[key]}</span>
+@@ -73,20 +74,20 @@
+ 
+     <Motives {fighter} />
+ 
+-    <h4>Стан</h4>
+-    {#if fighter.injury}<p>🩹 {fighter.injury.name}: ще {fighter.injury.weeks} тиж.</p>{/if}
++    <h4>{tr("Стан")}</h4>
++    {#if fighter.injury}<p>🩹 {fighter.injury.name}{tr(": ще")} {fighter.injury.weeks} {tr("тиж.")}</p>{/if}
+     <div class="stat">
+-      <span class="label">Фанати</span>
++      <span class="label">{tr("Фанати")}</span>
+       <div class="bar"><div class="fill good" style="width: {fansOf(fighter)}%"></div></div>
+       <span class="num">{fansOf(fighter)}</span>
+     </div>
+     <div class="stat">
+-      <span class="label">Стрес</span>
++      <span class="label">{tr("Стрес")}</span>
+       <div class="bar"><div class="fill bad" style="width: {stressOf(fighter)}%"></div></div>
+       <span class="num">{stressOf(fighter)}</span>
+     </div>
+     <div class="stat">
+-      <span class="label">Стиль</span>
++      <span class="label">{tr("Стиль")}</span>
+       <div class="bar"><div class="fill good" style="width: {masteryOf(fighter)}%"></div></div>
+       <span class="num">{masteryOf(fighter)}</span>
+     </div>
+@@ -102,7 +103,7 @@
+     </div>
+ 
+     <div class="actions">
+-      <button onclick={onclose}>Закрити</button>
++      <button onclick={onclose}>{tr("Закрити")}</button>
+     </div>
+   </div>
+ </div>
+diff --git a/src/ui/FreeAgents.svelte b/src/ui/FreeAgents.svelte
+index 13876a9..4068963 100644
+--- a/src/ui/FreeAgents.svelte
++++ b/src/ui/FreeAgents.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import type { Fighter } from '../core/types';
+   import { signFee, MAX_SQUAD } from '../core/transfers';
+   import { ovrOf } from '../core/rating';
+@@ -14,24 +15,24 @@
+   let full = $derived(squadSize >= MAX_SQUAD);
+ </script>
+ 
+-<p class="hint">Тут з’являються звільнені дівчата зі стартових складів і випускниці твоєї академії. Найм коштує 8/30 сезонної зарплати.</p>
++<p class="hint">{tr("Тут з’являються звільнені дівчата зі стартових складів і випускниці твоєї академії. Найм коштує 8/30 сезонної зарплати.")}</p>
+ 
+ {#if sorted.length === 0}
+-  <p>Поки що нікого не звільнили.</p>
++  <p>{tr("Поки що нікого не звільнили.")}</p>
+ {:else}
+   <div class="wrap"><table>
+-    <thead><tr><th>Ім’я</th><th>Країна</th><th>Вік</th><th>Стиль</th><th>OVR</th><th>Потенціал</th><th></th></tr></thead>
++    <thead><tr><th>{tr("Ім’я")}</th><th>{tr("Країна")}</th><th>Вік</th><th>{tr("Стиль")}</th><th>OVR</th><th>{tr("Потенціал")}</th><th></th></tr></thead>
+     <tbody>
+       {#each sorted as f (f.id)}
+         {@const fee = signFee(f.salary)}
+         <tr>
+           <td><button class="link" onclick={() => onprofile(f.id)}>{f.name}</button></td>
+-          <td>{f.country}</td><td>{f.age}{#if f.farewell} <span title="Останній сезон перед завершенням кар'єри">🏁</span>{/if}</td><td>{styleLabels[f.mainStyle]}</td><td>{ovrOf(f)}</td>
++          <td>{f.country}</td><td>{f.age}{#if f.farewell} <span title={tr("Останній сезон перед завершенням кар'єри")}>🏁</span>{/if}</td><td>{styleLabels[f.mainStyle]}</td><td>{ovrOf(f)}</td>
+           <td><Stars value={f.potential} size={14} /></td>
+           <td>
+             <button class="hire" disabled={full || money < fee}
+-              title={full ? 'Склад заповнений' : money < fee ? 'Не вистачає грошей' : ''}
+-              onclick={() => onhire(f.id)}>Найняти · ${fee}</button>
++              title={full ? tr("Склад заповнений") : money < fee ? tr("Не вистачає грошей") : ''}
++              onclick={() => onhire(f.id)}>{tr("Найняти · $")}{fee}</button>
+           </td>
+         </tr>
+       {/each}
+diff --git a/src/ui/Game.svelte b/src/ui/Game.svelte
+index d0f17ac..73e98c9 100644
+--- a/src/ui/Game.svelte
++++ b/src/ui/Game.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import LoyaltyRequest from './LoyaltyRequest.svelte';
+   import { weeklyLoyalty, answerRequest } from '../core/loyalty';
+   import { weeklyMotives } from '../core/motives';
+@@ -61,6 +62,7 @@
+   import HallOfFame from './HallOfFame.svelte';
+   import History from './History.svelte';
+   import { objectiveOf, judgeSeason, MAX_FAILS } from '../core/board';
++  import { t, i18n, setLang } from '../i18n.svelte';
+   import Calendar from './Calendar.svelte';
+ 
+   let { playerCode, save, onexit }: { playerCode: string; save: SaveData | null; onexit: () => void } = $props();
+@@ -84,7 +86,7 @@
+     { title: 'Клуб', tabs: [
+       { id: 'squad', label: 'Склад' },
+       { id: 'training', label: 'Тренування' },
+-      { id: 'facilities', label: "Об'єкти" },
++      { id: 'facilities', label: tr("Об'єкти") },
+       { id: 'staff', label: 'Персонал' },
+       { id: 'sponsors', label: 'Спонсори' },
+     ] },
+@@ -179,7 +181,7 @@
+     const r = playPitRound(game, index);
+     pitDeaths = r.deaths;
+     if (r.news.length) notice = { text: r.news.join(' '), ok: true };
+-    cupQueue = r.fights.map((f) => ({ ...f, codes: [club.code, club.code] as [string, string], title: 'Підпільний турнір' }));
++    cupQueue = r.fights.map((f) => ({ ...f, codes: [club.code, club.code] as [string, string], title: tr("Підпільний турнір") }));
+     nextCupFight();
+   }
+ 
+@@ -253,7 +255,7 @@
+     const r = fightUnderground(game, fighterId, place);
+     if (!r) return;
+     const { me, opp, res } = r;
+-    match = { a: me, b: opp, res, codes: [club.code, opp.code], frames: buildTimeline(me, opp, res), pit: 'Підпільний бій' };
++    match = { a: me, b: opp, res, codes: [club.code, opp.code], frames: buildTimeline(me, opp, res), pit: tr("Підпільний бій") };
+   }
+   function choose(verdict: Verdict) {
+     notice = { text: applyVerdict(game, verdict), ok: true };
+@@ -469,104 +471,106 @@
+       <h1>{club.name}</h1>
+     </div>
+     <div class="stats">
+-      <p><span>Тиждень</span><b>{game.week}</b></p>
+-      <p><span>Бюджет</span><b>${club.money}</b></p>
+-      <p><span>Зарплати за сезон</span><b>${seasonSalary(payrollOf(game, club))}</b></p>
+-      <p><span>До виплати (через {PAY_EVERY - game.league.round % PAY_EVERY} т.)</span><b>${Math.round(club.salaryDue ?? 0)}</b></p>
+-      <p><span>Бійчинь</span><b>{squad.length}/{MAX_SQUAD}</b></p>
++      <p><span>{t('Тиждень')}</span><b>{game.week}</b></p>
++      <p><span>{t('Бюджет')}</span><b>${club.money}</b></p>
++      <p><span>{t('Зарплати за сезон')}</span><b>${seasonSalary(payrollOf(game, club))}</b></p>
++      <p><span>{t('До виплати (через {0} т.)', PAY_EVERY - game.league.round % PAY_EVERY)}</span><b>${Math.round(club.salaryDue ?? 0)}</b></p>
++      <p><span>{t('Бійчинь')}</span><b>{squad.length}/{MAX_SQUAD}</b></p>
+     </div>
+     <div class="stats">
+-      <p><span>⭐ Улюблениця</span><b>{favorite ? `${favorite.name} (${fansOf(favorite)})` : '—'}</b></p>
++      <p><span>{t('⭐ Улюблениця')}</span><b>{favorite ? `${favorite.name} (${fansOf(favorite)})` : '—'}</b></p>
+     </div>
+ 
+     <div class="stats">
+-      <p><span>🎯 Задача</span><b>Топ-{objective.place}</b></p>
+-      <p><span>Провали</span><b>{game.board?.fails ?? 0}/{MAX_FAILS}</b></p>
+-      <p><span>Премія / штраф</span><b>${objective.bonus} / ${objective.fine}</b></p>
++      <p><span>{t('🎯 Задача')}</span><b>{t('Топ-{0}', objective.place)}</b></p>
++      <p><span>{t('Провали')}</span><b>{game.board?.fails ?? 0}/{MAX_FAILS}</b></p>
++      <p><span>{t('Премія / штраф')}</span><b>${objective.bonus} / ${objective.fine}</b></p>
+     </div>
+ 
+     <nav>
+       {#each groups as g}
+-        {#if g.title}<h4>{g.title}</h4>{/if}
+-        {#each g.tabs as t}
+-          <button class={{ active: tab === t.id }} onclick={() => (tab = t.id)}>{t.label}</button>
++        {#if g.title}<h4>{t(g.title)}</h4>{/if}
++        {#each g.tabs as item}
++          <button class={{ active: tab === item.id }} onclick={() => (tab = item.id)}>{t(item.label)}</button>
+         {/each}
+       {/each}
+     </nav>
+ 
+-    <button class="exit" onclick={onexit}>Вийти</button>
++    <button class="exit" onclick={() => setLang(i18n.lang === 'uk' ? 'en' : 'uk')}>{i18n.lang === 'uk' ? 'English' : tr("Українська")}</button>
++    <button class="exit" onclick={onexit}>{t('Вийти')}</button>
+   </aside>
+ 
+   <div class="content">
++  {#key i18n.lang}
+   {#if notice}
+     <div class="notice" class:bad={!notice.ok}>
+       <span>{notice.text}</span>
+-      <button onclick={() => (notice = null)} aria-label="Закрити">×</button>
++      <button onclick={() => (notice = null)} aria-label={tr("Закрити")}>×</button>
+     </div>
+   {/if}
+ 
+   {#if game.interest?.length && !match}
+     <div class="relbanner" style="border-color: #f2c230">
+-      <b>👁 За твоїми відстежуваними полюють</b>
++      <b>{tr("👁 За твоїми відстежуваними полюють")}</b>
+       {#each game.interest as d (d.fighterId)}
+-        <span>«{game.clubs[d.buyerId].name}» хоче підписати {game.fighters[d.fighterId].name}.</span>
++        <span>«{game.clubs[d.buyerId].name}{tr("» хоче підписати")} {game.fighters[d.fighterId].name}.</span>
+       {/each}
+-      <button class="hire" onclick={() => (tab = 'transfers')}>До трансферів</button>
++      <button class="hire" onclick={() => (tab = 'transfers')}>{tr("До трансферів")}</button>
+     </div>
+   {/if}
+ 
+   {#if challenge}
+     <div class="relbanner" style="border-color: #f2c230">
+-      <b>👑 Бій за титул альфи: {game.fighters[challenge.challengerId].name} проти {game.fighters[challenge.alphaId].name}</b>
+-      <span>Якщо перейти до наступного тижня, бій пройде без тебе.</span>
+-      <button class="hire" onclick={fightChallenge}>Провести бій</button>
++      <b>{tr("👑 Бій за титул альфи:")} {game.fighters[challenge.challengerId].name} {tr("проти")} {game.fighters[challenge.alphaId].name}</b>
++      <span>{tr("Якщо перейти до наступного тижня, бій пройде без тебе.")}</span>
++      <button class="hire" onclick={fightChallenge}>{tr("Провести бій")}</button>
+     </div>
+   {/if}
+ 
+   {#if lineupFight}
+     <div class="relbanner" style="border-color: #e5534b">
+-      <b>🥊 Бій за основу: {game.fighters[lineupFight.challengerId].name} проти {game.fighters[lineupFight.mainId].name}</b>
+-      <span>{styleLabels[game.fighters[lineupFight.mainId].mainStyle]}. Причина: {lineupFight.reason}. Переможниця стає основною.</span>
+-      <span>Якщо перейти до наступного тижня, бій пройде без тебе.</span>
+-      <button class="hire" onclick={fightLineup}>Провести бій</button>
+-      <button class="hire" onclick={refuseLineup}>Відмовити</button>
++      <b>{tr("🥊 Бій за основу:")} {game.fighters[lineupFight.challengerId].name} {tr("проти")} {game.fighters[lineupFight.mainId].name}</b>
++      <span>{styleLabels[game.fighters[lineupFight.mainId].mainStyle]}{tr(". Причина:")} {lineupFight.reason}{tr(". Переможниця стає основною.")}</span>
++      <span>{tr("Якщо перейти до наступного тижня, бій пройде без тебе.")}</span>
++      <button class="hire" onclick={fightLineup}>{tr("Провести бій")}</button>
++      <button class="hire" onclick={refuseLineup}>{tr("Відмовити")}</button>
+     </div>
+   {/if}
+ 
+   {#if cupsOf(game).pending.length && tab !== 'cups'}
+     <div class="relbanner" style="border-color: #d29922">
+-      <b>🏆 Відкрито турнір</b>
+-      <button class="hire" onclick={() => (tab = 'cups')}>Перейти до турнірів</button>
++      <b>{tr("🏆 Відкрито турнір")}</b>
++      <button class="hire" onclick={() => (tab = 'cups')}>{tr("Перейти до турнірів")}</button>
+     </div>
+   {/if}
+ 
+   {#if squad.some((f) => f.injury)}
+     <div class="relbanner" style="border-color: #e5534b">
+-      <b>🩹 Травмовані</b>
++      <b>{tr("🩹 Травмовані")}</b>
+       {#each squad.filter((f) => f.injury) as f (f.id)}
+-        <span>{f.name}: {f.injury!.name.toLowerCase()}, ще {f.injury!.weeks} тиж.</span>
++        <span>{f.name}: {f.injury!.name.toLowerCase()}{tr(", ще")} {f.injury!.weeks} {tr("тиж.")}</span>
+       {/each}
+     </div>
+   {/if}
+ 
+   {#if !game.sponsor && tab !== 'sponsors'}
+     <div class="relbanner" style="border-color: #3fb950">
+-      <b>💰 Немає спонсора: клуб не отримує грошей</b>
+-      <button class="hire" onclick={() => (tab = 'sponsors')}>Обрати спонсора</button>
++      <b>{tr("💰 Немає спонсора: клуб не отримує грошей")}</b>
++      <button class="hire" onclick={() => (tab = 'sponsors')}>{tr("Обрати спонсора")}</button>
+     </div>
+   {/if}
+ 
+   {#if tab === 'home'}
+       {#if matchKind && matchKind !== 'acquaintances'}
+       <div class="relbanner" style="border-color: {KIND_INFO[matchKind].color}">
+-        <b>{KIND_INFO[matchKind].icon} {game.fighters[selectedId].name} і {game.fighters[fixture.oppId].name}: {KIND_INFO[matchKind].label}</b>
++        <b>{KIND_INFO[matchKind].icon} {game.fighters[selectedId].name} {tr("і")} {game.fighters[fixture.oppId].name}: {KIND_INFO[matchKind].label}</b>
+         <span>{KIND_INFO[matchKind].fight}</span>
+       </div>
+     {/if}
+     {#if hype}
+       <div class="relbanner" style="border-color: #f2c230">
+         <b>🎤 {hype.icon} {hype.title}</b>
+-        <span>Перед боєм на тебе чекають журналісти.</span>
++        <span>{tr("Перед боєм на тебе чекають журналісти.")}</span>
+       </div>
+     {/if}
+     <Dashboard
+@@ -590,8 +594,8 @@
+       relationsFor={(id) => relationsOf(game, id)} />
+   {:else if tab === 'training'}
+     <div class="subtabs">
+-      <button class={{ active: trainTab === 'plan' }} onclick={() => (trainTab = 'plan')}>🏋️ План тренувань</button>
+-      <button class={{ active: trainTab === 'team' }} onclick={() => (trainTab = 'team')}>🎯 Спільні активності</button>
++      <button class={{ active: trainTab === 'plan' }} onclick={() => (trainTab = 'plan')}>{tr("🏋️ План тренувань")}</button>
++      <button class={{ active: trainTab === 'team' }} onclick={() => (trainTab = 'team')}>{tr("🎯 Спільні активності")}</button>
+     </div>
+     {#if trainTab === 'team'}
+       <Activities used={game.activityWeek === game.week} money={club.money} onrun={runActivity} />
+@@ -606,7 +610,7 @@
+       onintensity={setFighterIntensity}
+     />
+     <details>
+-      <summary>Переваги стилів (±{Math.round(STYLE_BONUS * 100)}%)</summary>
++      <summary>{tr("Переваги стилів (±")}{Math.round(STYLE_BONUS * 100)}%)</summary>
+       {#each matchupLines as line}<p>{line}</p>{/each}
+     </details>
+     {/if}
+@@ -621,8 +625,8 @@
+     />
+   {:else if tab === 'league'}
+     <div class="subtabs">
+-      <button class={{ active: leagueTab === 'table' }} onclick={() => (leagueTab = 'table')}>🏆 Таблиця</button>
+-      <button class={{ active: leagueTab === 'calendar' }} onclick={() => (leagueTab = 'calendar')}>📅 Календар</button>
++      <button class={{ active: leagueTab === 'table' }} onclick={() => (leagueTab = 'table')}>{tr("🏆 Таблиця")}</button>
++      <button class={{ active: leagueTab === 'calendar' }} onclick={() => (leagueTab = 'calendar')}>{tr("📅 Календар")}</button>
+     </div>
+     {#if leagueTab === 'table'}
+     <League league={game.league} clubs={game.clubs} playerClubId={game.playerClubId}
+@@ -632,8 +636,8 @@
+     {/if}
+   {:else if tab === 'history'}
+     <div class="subtabs">
+-      <button class={{ active: historyTab === 'matches' }} onclick={() => (historyTab = 'matches')}>📜 Матчі</button>
+-      <button class={{ active: historyTab === 'hall' }} onclick={() => (historyTab = 'hall')}>⭐ Зал слави</button>
++      <button class={{ active: historyTab === 'matches' }} onclick={() => (historyTab = 'matches')}>{tr("📜 Матчі")}</button>
++      <button class={{ active: historyTab === 'hall' }} onclick={() => (historyTab = 'hall')}>{tr("⭐ Зал слави")}</button>
+     </div>
+     {#if historyTab === 'matches'}
+     <History {game} onprofile={(id) => (profileId = id)} />
+@@ -702,7 +706,7 @@
+     <FightWindow
+       a={match.a} b={match.b} codes={match.codes}
+       result={match.res} frames={match.frames}
+-      title={match.pit ?? (match.title ? '👑 Бій за титул альфи' : match.lineup ? '🥊 Бій за основу' : '')}
++      title={match.pit ?? (match.title ? tr("👑 Бій за титул альфи") : match.lineup ? tr("🥊 Бій за основу") : '')}
+       onclose={finishFight}
+     />
+     {/key}
+@@ -715,17 +719,17 @@
+ 
+   {#if death}
+     <div class="fired" role="dialog" aria-modal="true">
+-      <h2>☠ Загибель на арені</h2>
++      <h2>{tr("☠ Загибель на арені")}</h2>
+       <p>{death}</p>
+-      <button class="hire" onclick={() => (death = '')}>Далі</button>
++      <button class="hire" onclick={() => (death = '')}>{tr("Далі")}</button>
+     </div>
+   {/if}
+ 
+   {#if game.board?.fired}
+     <div class="fired" role="dialog" aria-modal="true">
+-      <h2>Тебе звільнено</h2>
+-      <p>Задачу керівництва провалено {MAX_FAILS} рази. «{objective.quote}»</p>
+-      <button class="hire" onclick={onexit}>До головного меню</button>
++      <h2>{tr("Тебе звільнено")}</h2>
++      <p>{tr("Задачу керівництва провалено")} {MAX_FAILS} {tr("рази. «")}{objective.quote}»</p>
++      <button class="hire" onclick={onexit}>{tr("До головного меню")}</button>
+     </div>
+   {/if}
+ 
+@@ -738,6 +742,7 @@
+       social={report.social} highlights={report.highlights} onclose={() => (report = null)} />
+   {/if}
+ 
++  {/key}
+   </div>
+ </main>
+ 
+diff --git a/src/ui/HallOfFame.svelte b/src/ui/HallOfFame.svelte
+index 0ba94b9..728b31d 100644
+--- a/src/ui/HallOfFame.svelte
++++ b/src/ui/HallOfFame.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import type { Club, Fighter, HallEntry, SeasonStat } from '../core/types';
+   import { seasonTable, MIN_FIGHTS, POINTS } from '../core/hall';
+   import { ARCHETYPES } from '../data/archtypes';
+@@ -40,35 +41,34 @@
+   const timesIn = (id: string) => hall.filter((h) => h.fighterId === id).length;
+ </script>
+ 
+-<h2>Зал слави</h2>
+-<p class="sub">Статистика бійчинь за сезон і найкращі дівчата за всі сезони.</p>
++<h2>{tr("Зал слави")}</h2>
++<p class="sub">{tr("Статистика бійчинь за сезон і найкращі дівчата за всі сезони.")}</p>
+ 
+ <section class="box">
+   <div class="bhead">
+     <div>
+-      <h3>Сезон {season}: бійчині, що вийшли на ринг</h3>
++      <h3>{tr("Сезон")} {season}{tr(": бійчині, що вийшли на ринг")}</h3>
+       <p class="muted">
+-        Зіграно турів: {round} з {rounds}. Наприкінці сезону найкраща за балами
+-        (мінімум {MIN_FIGHTS} бої) потрапить у Зал слави.
++        {tr("Зіграно турів:")} {round} {tr("з")} {rounds}{tr(". Наприкінці сезону найкраща за балами (мінімум")} {MIN_FIGHTS} {tr("бої) потрапить у Зал слави.")}
+       </p>
+     </div>
+     <div class="seg">
+-      <button class:on={scope === 'all'} onclick={() => (scope = 'all')}>Уся ліга</button>
+-      <button class:on={scope === 'mine'} onclick={() => (scope = 'mine')}>Мій клуб</button>
++      <button class:on={scope === 'all'} onclick={() => (scope = 'all')}>{tr("Уся ліга")}</button>
++      <button class:on={scope === 'mine'} onclick={() => (scope = 'mine')}>{tr("Мій клуб")}</button>
+     </div>
+   </div>
+ 
+   {#if rows.length === 0}
+-    <p class="empty">У цьому сезоні ще не було жодного бою.</p>
++    <p class="empty">{tr("У цьому сезоні ще не було жодного бою.")}</p>
+   {:else}
+     <div class="wrap">
+       <table>
+         <thead>
+           <tr>
+-            <th>#</th><th class="l">Бійчиня</th>
+-            <th title="Бої">Бої</th><th title="Перемоги">В</th><th title="Поразки">П</th>
+-            <th title="Перемоги нокаутом">Нок.</th><th title="Виграні : програні раунди">Раунди</th>
+-            <th title="Бали сезону">Бали</th>
++            <th>#</th><th class="l">{tr("Бійчиня")}</th>
++            <th title={tr("Бої")}>{tr("Бої")}</th><th title={tr("Перемоги")}>В</th><th title={tr("Поразки")}>П</th>
++            <th title={tr("Перемоги нокаутом")}>{tr("Нок.")}</th><th title={tr("Виграні : програні раунди")}>{tr("Раунди")}</th>
++            <th title={tr("Бали сезону")}>{tr("Бали")}</th>
+           </tr>
+         </thead>
+         <tbody>
+@@ -83,9 +83,9 @@
+                   <Portrait portrait={f.portrait} name={f.name} width={34} height={40} />
+                   <div>
+                     <button class="link" onclick={() => onprofile(r.id)}>{f.name}</button>
+-                    {#if hallIds.has(r.id)}<span title="Вже в Залі слави">🏆</span>{/if}
+-                    {#if r.id === leaderId}<em>лідер</em>{/if}
+-                    <small>{c ? c.name : 'Вільна агентка'}</small>
++                    {#if hallIds.has(r.id)}<span title={tr("Вже в Залі слави")}>🏆</span>{/if}
++                    {#if r.id === leaderId}<em>{tr("лідер")}</em>{/if}
++                    <small>{c ? c.name : tr("Вільна агентка")}</small>
+                   </div>
+                 </div>
+               </td>
+@@ -100,26 +100,24 @@
+   {/if}
+ 
+   <details class="rules">
+-    <summary>Як рахуються бали</summary>
++    <summary>{tr("Як рахуються бали")}</summary>
+     <p>
+-      Перемога +{POINTS.win} · нокаут додатково +{POINTS.knockout} · виграний раунд +{POINTS.roundWon} ·
+-      програний раунд {POINTS.roundLost} · поразка {POINTS.loss}.
+-      Нокаут вважається рахунком 5:0.
++      {tr("Перемога +")}{POINTS.win} {tr("· нокаут додатково +")}{POINTS.knockout} {tr("· виграний раунд +")}{POINTS.roundWon} {tr("· програний раунд")} {POINTS.roundLost} {tr("· поразка")} {POINTS.loss}{tr(". Нокаут вважається рахунком 5:0.")}
+     </p>
+   </details>
+ </section>
+ 
+ <section class="box">
+-  <h3>🏆 Зал слави</h3>
++  <h3>{tr("🏆 Зал слави")}</h3>
+   {#if cards.length === 0}
+     <p class="empty">
+-      Поки порожньо. Кращі бійчині кожного сезону потраплятимуть сюди після його завершення.
++      {tr("Поки порожньо. Кращі бійчині кожного сезону потраплятимуть сюди після його завершення.")}
+     </p>
+   {:else}
+     <div class="cards">
+       {#each cards as h (h.season)}
+         <article class="hcard">
+-          <div class="ribbon">Сезон {h.season}</div>
++          <div class="ribbon">{tr("Сезон")} {h.season}</div>
+           <div class="top">
+             <Portrait portrait={h.portrait} name={h.name} width={90} height={110} />
+             <div class="info">
+@@ -133,25 +131,25 @@
+                 {#if archLabel(h.archetype)}<span class="atag">{archLabel(h.archetype)}</span>{/if}
+               </p>
+               {#if timesIn(h.fighterId) > 1}
+-                <span class="multi">Зал слави ×{timesIn(h.fighterId)}</span>
++                <span class="multi">{tr("Зал слави ×")}{timesIn(h.fighterId)}</span>
+               {/if}
+             </div>
+-            <div class="score"><b>{h.score}</b><small>балів</small></div>
++            <div class="score"><b>{h.score}</b><small>{tr("балів")}</small></div>
+           </div>
+ 
+           <div class="nums">
+-            <div><b>{h.stat.fights}</b><small>Бої</small></div>
++            <div><b>{h.stat.fights}</b><small>{tr("Бої")}</small></div>
+             <div><b>{h.stat.wins}/{h.stat.losses}</b><small>В/П</small></div>
+-            <div><b>{h.stat.knockouts}</b><small>Нокаути</small></div>
+-            <div><b>{h.stat.roundsWon}:{h.stat.roundsLost}</b><small>Раунди</small></div>
++            <div><b>{h.stat.knockouts}</b><small>{tr("Нокаути")}</small></div>
++            <div><b>{h.stat.roundsWon}:{h.stat.roundsLost}</b><small>{tr("Раунди")}</small></div>
+             <div><b>{h.ovr}</b><small>OVR</small></div>
+             <div><b>{h.age}</b><small>Вік</small></div>
+           </div>
+ 
+           <p class="foot">
+-            {#if h.championClub}Чемпіон ліги: <b>{h.championClub}</b>.{/if}
++            {#if h.championClub}{tr("Чемпіон ліги:")} <b>{h.championClub}</b>.{/if}
+             {#if h.runnersUp.length}
+-              Також у трійці: {h.runnersUp.map((r) => `${r.name} (${r.score})`).join(', ')}.
++              {tr("Також у трійці:")} {h.runnersUp.map((r) => `${r.name} (${r.score})`).join(', ')}.
+             {/if}
+           </p>
+         </article>
+diff --git a/src/ui/HerStory.svelte b/src/ui/HerStory.svelte
+index 91855f0..3b5a204 100644
+--- a/src/ui/HerStory.svelte
++++ b/src/ui/HerStory.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import type { Fighter } from '../core/types';
+   import { ARCHETYPES } from '../data/archtypes';
+ 
+@@ -7,18 +8,18 @@
+   let filter = $state<'all' | 'up' | 'down'>('all');
+   let entries = $derived([...(fighter.moraleLog ?? [])].reverse()
+     .filter((e) => filter === 'all' || (filter === 'up' ? e.d > 0 : e.d < 0)));
+-  const filters = [['all', 'Усе'], ['up', '▲ Піднялася'], ['down', '▼ Впала']] as const;
++  const filters = [['all', tr("Усе")], ['up', tr("▲ Піднялася")], ['down', tr("▼ Впала")]] as const;
+ </script>
+ 
+ <div class="overlay">
+-  <div class="modal" role="dialog" aria-modal="true" aria-label="Історія бійчині">
++  <div class="modal" role="dialog" aria-modal="true" aria-label={tr("Історія бійчині")}>
+     <header>
+-      <h3>Історія: {fighter.name}</h3>
+-      <button onclick={onclose} aria-label="Закрити">×</button>
++      <h3>{tr("Історія:")} {fighter.name}</h3>
++      <button onclick={onclose} aria-label={tr("Закрити")}>×</button>
+     </header>
+     <p class="intro">
+-      Виступає за: {fighter.country}. Рекорд {fighter.wins}–{fighter.losses}.
+-      {ARCHETYPES[fighter.archetype].tagline}. Зараз мораль <b>{fighter.morale}%</b>.
++      {tr("Виступає за:")} {fighter.country}{tr(". Рекорд")} {fighter.wins}–{fighter.losses}.
++      {ARCHETYPES[fighter.archetype].tagline}{tr(". Зараз мораль")} <b>{fighter.morale}%</b>.
+     </p>
+     <div class="filters">
+       {#each filters as [id, label]}
+@@ -33,7 +34,7 @@
+           <small>{e.w === undefined ? '' : `С${e.s} · Т${e.w}`} · {e.v}%</small>
+         </li>
+       {:else}
+-        <li class="empty">Поки що нічого не зачепило її за живе.</li>
++        <li class="empty">{tr("Поки що нічого не зачепило її за живе.")}</li>
+       {/each}
+     </ul>
+   </div>
+diff --git a/src/ui/History.svelte b/src/ui/History.svelte
+index ab1e9b5..5cdffca 100644
+--- a/src/ui/History.svelte
++++ b/src/ui/History.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import type { GameState } from '../core/types';
+   import { girlsOf } from '../core/history';
+ 
+@@ -14,28 +15,28 @@
+   let champion = $derived(game.hallOfFame.find((h) => h.season === season)?.championClub);
+ </script>
+ 
+-<h3>Історія сезонів</h3>
++<h3>{tr("Історія сезонів")}</h3>
+ 
+ {#if seasons.length === 0}
+-  <p>Ще немає жодного записаного бою.</p>
++  <p>{tr("Ще немає жодного записаного бою.")}</p>
+ {:else}
+   <div class="row">
+     {#each seasons as s (s)}
+-      <button class={{ active: s === season }} onclick={() => (picked = s)}>Сезон {s}</button>
++      <button class={{ active: s === season }} onclick={() => (picked = s)}>{tr("Сезон")} {s}</button>
+     {/each}
+   </div>
+ 
+-  <p>Перемоги: <b class="win">{wins}</b> · Поразки: <b class="loss">{fights.length - wins}</b>
+-    {#if champion}· Чемпіон: <b>{champion}</b>{/if}</p>
++  <p>{tr("Перемоги:")} <b class="win">{wins}</b> {tr("· Поразки:")} <b class="loss">{fights.length - wins}</b>
++    {#if champion}{tr("· Чемпіон:")} <b>{champion}</b>{/if}</p>
+ 
+   <div class="best">
+-    👑 Найкраща в команді: <button class="link" onclick={() => onprofile(girls[0].id)}>{girls[0].name}</button>
+-    — {girls[0].wins} перем., {girls[0].losses} пораз., нокаутів {girls[0].knockouts}, очки {girls[0].score}
++    {tr("👑 Найкраща в команді:")} <button class="link" onclick={() => onprofile(girls[0].id)}>{girls[0].name}</button>
++    — {girls[0].wins} {tr("перем.,")} {girls[0].losses} {tr("пораз., нокаутів")} {girls[0].knockouts}{tr(", очки")} {girls[0].score}
+   </div>
+ 
+-  <h4>Дівчата</h4>
++  <h4>{tr("Дівчата")}</h4>
+   <table>
+-    <thead><tr><th>Ім’я</th><th>Бої</th><th>Перемоги</th><th>Поразки</th><th>Нокаути</th><th>Очки</th></tr></thead>
++    <thead><tr><th>{tr("Ім’я")}</th><th>{tr("Бої")}</th><th>{tr("Перемоги")}</th><th>{tr("Поразки")}</th><th>{tr("Нокаути")}</th><th>{tr("Очки")}</th></tr></thead>
+     <tbody>
+       {#each girls as g (g.id)}
+         <tr>
+@@ -46,14 +47,14 @@
+     </tbody>
+   </table>
+ 
+-  <h4>Усі бої</h4>
++  <h4>{tr("Усі бої")}</h4>
+   <table>
+-    <thead><tr><th>Тиждень</th><th>Моя</th><th>Суперниця</th><th>Клуб</th><th>Результат</th><th>Як</th></tr></thead>
++    <thead><tr><th>Тиждень</th><th>{tr("Моя")}</th><th>{tr("Суперниця")}</th><th>Клуб</th><th>{tr("Результат")}</th><th>{tr("Як")}</th></tr></thead>
+     <tbody>
+       {#each [...fights].reverse() as f, i (i)}
+         <tr>
+           <td>{f.week}</td><td>{f.meName}</td><td>{f.oppName}</td><td>{f.oppClub}</td>
+-          <td class={f.won ? 'win' : 'loss'}>{f.won ? 'Перемога' : 'Поразка'}</td><td>{f.method}</td>
++          <td class={f.won ? 'win' : 'loss'}>{f.won ? tr("Перемога") : tr("Поразка")}</td><td>{f.method}</td>
+         </tr>
+       {/each}
+     </tbody>
+diff --git a/src/ui/Interview.svelte b/src/ui/Interview.svelte
+index b2ed099..568962a 100644
+--- a/src/ui/Interview.svelte
++++ b/src/ui/Interview.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import { ANSWERS, type Answer, type Reason } from '../core/press';
+ 
+   let { reason, onanswer, oncancel }: {
+@@ -7,8 +8,8 @@
+ </script>
+ 
+ <div class="overlay">
+-  <div class="modal" role="dialog" aria-modal="true" aria-label="Інтерв’ю">
+-    <h3>🎤 Інтерв’ю перед боєм</h3>
++  <div class="modal" role="dialog" aria-modal="true" aria-label={tr("Інтерв’ю")}>
++    <h3>{tr("🎤 Інтерв’ю перед боєм")}</h3>
+     <p class="reason">{reason.icon} {reason.title}</p>
+     <p>{reason.question}</p>
+     {#each ANSWERS as a (a.id)}
+@@ -16,7 +17,7 @@
+         <b>{a.title}</b><span>{a.quote}</span><small>{a.effect}</small>
+       </button>
+     {/each}
+-    <button class="cancel" onclick={oncancel}>Назад</button>
++    <button class="cancel" onclick={oncancel}>{tr("Назад")}</button>
+   </div>
+ </div>
+ 
+diff --git a/src/ui/League.svelte b/src/ui/League.svelte
+index 9c7b26a..eb6dbda 100644
+--- a/src/ui/League.svelte
++++ b/src/ui/League.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import type { Club, Fighter, LeagueState } from '../core/types';
+   import { ovrOf } from '../core/rating';
+   import { styleLabels } from '../data/styles';
+@@ -27,27 +28,26 @@
+   let upcoming = $derived(league.schedule[league.round] ?? []);
+ </script>
+ 
+-<h2>Таблиця ліги</h2>
++<h2>{tr("Таблиця ліги")}</h2>
+ <p class="sub">
+-  Сезон {league.season} · тур {league.round + 1} з {league.schedule.length}.
+-  Усі клуби грають між собою, перемога дає 3 очки.
++  {tr("Сезон")} {league.season} {tr("· тур")} {league.round + 1} {tr("з")} {league.schedule.length}{tr(". Усі клуби грають між собою, перемога дає 3 очки.")}
+ </p>
+ 
+ <section class="box"> 
+-  <h3>Чемпіонат</h3>
++  <h3>{tr("Чемпіонат")}</h3>
+   <div class="wrap">
+     <table>
+       <thead>
+         <tr>
+-          <th class="l">Поз.</th>
++          <th class="l">{tr("Поз.")}</th>
+           <th class="l">Клуб</th>
+-          <th title="Матчі">М</th>
+-          <th title="Перемоги">В</th>
+-          <th title="Поразки">П</th>
+-          <th title="Виграні раунди">РВ</th>
+-          <th title="Програні раунди">РП</th>
+-          <th title="Різниця раундів">Різн.</th>
+-          <th title="Очки">Очки</th>  
++          <th title={tr("Матчі")}>{tr("М")}</th>
++          <th title={tr("Перемоги")}>В</th>
++          <th title={tr("Поразки")}>П</th>
++          <th title={tr("Виграні раунди")}>{tr("РВ")}</th>
++          <th title={tr("Програні раунди")}>{tr("РП")}</th>
++          <th title={tr("Різниця раундів")}>{tr("Різн.")}</th>
++          <th title={tr("Очки")}>{tr("Очки")}</th>  
+         </tr>
+       </thead>
+       <tbody>
+@@ -58,8 +58,8 @@
+               <span class="club">
+                 <Flag code={clubs[r.clubId].code} size={22} />
+               <button class="clublink" onclick={() => (openClubId = r.clubId)}
+-              title="Показати склад">{clubs[r.clubId].name}</button>
+-                {#if r.clubId === playerClubId}<em>твій клуб</em>{/if}
++              title={tr("Показати склад")}>{clubs[r.clubId].name}</button>
++                {#if r.clubId === playerClubId}<em>{tr("твій клуб")}</em>{/if}
+               </span>
+             </td>
+             <td>{r.played}</td>
+@@ -75,14 +75,13 @@
+     </table>
+   </div>
+   <p class="legend">
+-    М: матчі · В: перемоги · П: поразки · РВ / РП: виграні й програні раунди ·
+-    Різн.: різниця раундів · Нокаут рахується як 5:0
++    {tr("М: матчі · В: перемоги · П: поразки · РВ / РП: виграні й програні раунди · Різн.: різниця раундів · Нокаут рахується як 5:0")}
+   </p>
+ </section>
+ 
+ <div class="cols">
+   <section class="box">
+-    <h3>Пари поточного туру</h3>
++    <h3>{tr("Пари поточного туру")}</h3>
+     {#each upcoming as m}
+       <div class="pair" class:me={m.home === playerClubId || m.away === playerClubId}>
+         <span><Flag code={clubs[m.home].code} size={20} /> {clubs[m.home].name}</span>
+@@ -93,13 +92,13 @@
+   </section>
+ 
+   <section class="box">
+-    <h3>Чемпіони минулих сезонів</h3>
++    <h3>{tr("Чемпіони минулих сезонів")}</h3>
+     {#if league.champions.length === 0}
+-      <p class="empty">Перший сезон ще триває.</p>
++      <p class="empty">{tr("Перший сезон ще триває.")}</p>
+     {:else}
+       {#each [...league.champions].reverse() as c}
+         <div class="champ">
+-          <span>Сезон {c.season}</span>
++          <span>{tr("Сезон")} {c.season}</span>
+           <span><Flag code={clubs[c.clubId].code} size={20} /> <b>{clubs[c.clubId].name}</b></span>
+         </div>
+       {/each}
+@@ -115,9 +114,9 @@
+         <Flag code={openClub.code} size={36} />
+         <div>
+           <h3>{openClub.name}</h3>
+-          <p>Бійчинь: {squad.length}{openClubId === playerClubId ? ' · твій клуб' : ''}</p>
++          <p>{tr("Бійчинь:")} {squad.length}{openClubId === playerClubId ? tr(" · твій клуб") : ''}</p>
+         </div>
+-        <button class="x" onclick={() => (openClubId = null)} aria-label="Закрити">×</button>
++        <button class="x" onclick={() => (openClubId = null)} aria-label={tr("Закрити")}>×</button>
+       </div>
+ 
+       <div class="squad">
+diff --git a/src/ui/LoyaltyRequest.svelte b/src/ui/LoyaltyRequest.svelte
+index cafcc8a..4e80424 100644
+--- a/src/ui/LoyaltyRequest.svelte
++++ b/src/ui/LoyaltyRequest.svelte
+@@ -1,16 +1,17 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import type { RequestAnswer } from '../core/loyalty';
+ 
+   let { name, onanswer }: { name: string; onanswer: (a: RequestAnswer) => void } = $props();
+ </script>
+ 
+ <div class="overlay">
+-  <div class="modal" role="dialog" aria-modal="true" aria-label="Прохання про трансфер">
+-    <h3>🚪 {name} хоче піти</h3>
+-    <p>«Я не бачу тут свого майбутнього. Виставіть мене на трансфер».</p>
+-    <button class="go" onclick={() => onanswer('list')}>Виставити на трансфер</button>
+-    <button onclick={() => onanswer('talk')}>Поговорити</button>
+-    <button onclick={() => onanswer('refuse')}>Відмовити</button>
++  <div class="modal" role="dialog" aria-modal="true" aria-label={tr("Прохання про трансфер")}>
++    <h3>🚪 {name} {tr("хоче піти")}</h3>
++    <p>{tr("«Я не бачу тут свого майбутнього. Виставіть мене на трансфер».")}</p>
++    <button class="go" onclick={() => onanswer('list')}>{tr("Виставити на трансфер")}</button>
++    <button onclick={() => onanswer('talk')}>{tr("Поговорити")}</button>
++    <button onclick={() => onanswer('refuse')}>{tr("Відмовити")}</button>
+   </div>
+ </div>
+ 
+diff --git a/src/ui/MainMenu.svelte b/src/ui/MainMenu.svelte
+index d2947aa..62aed86 100644
+--- a/src/ui/MainMenu.svelte
++++ b/src/ui/MainMenu.svelte
+@@ -1,4 +1,6 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
++  import { t, i18n, setLang } from '../i18n.svelte';
+   import { roster } from '../data/roster';
+   import Flag from './Flag.svelte';
+   import { OBJECTIVES, TIERS } from '../data/board';
+@@ -8,32 +10,34 @@
+   const hasSave = loadGame() !== null;
+ 
+   function newGame() {
+-    if (hasSave && !confirm('Почати нову гру? Поточне збереження буде замінено.')) return;
++    if (hasSave && !confirm(t('Почати нову гру? Поточне збереження буде замінено.'))) return;
+     step = 'select';
+   }
+   let step = $state<'title' | 'select'>('title');
+ </script>
+ 
+ <div class="menu">
++  <p><button onclick={() => setLang('uk')} disabled={i18n.lang === 'uk'}>{tr("Українська")}</button>
++    <button onclick={() => setLang('en')} disabled={i18n.lang === 'en'}>English</button></p>
+   {#if step === 'title'}
+     <h1>Fight Manager</h1>
+-    <p class="sub">Керуй жіночим бойовим клубом</p>
+-    {#if hasSave}<button class="big" onclick={oncontinue}>Продовжити</button>{/if}
+-    <button class="big" onclick={newGame}>Нова гра</button>
++    <p class="sub">{t('Керуй жіночим бойовим клубом')}</p>
++    {#if hasSave}<button class="big" onclick={oncontinue}>{t('Продовжити')}</button>{/if}
++    <button class="big" onclick={newGame}>{t('Нова гра')}</button>
+   {:else}
+-    <h2>Обери клуб</h2>
++    <h2>{t('Обери клуб')}</h2>
+     <div class="grid">
+       {#each roster as c}
+         <button class="card" onclick={() => onstart(c.code)}>
+           <Flag code={c.code} size={96} />
+           <span>{c.club}</span>
+-          <small>{TIERS[OBJECTIVES[c.code].tier].label}</small>
+-          <small>Топ-{OBJECTIVES[c.code].place} · шанс {OBJECTIVES[c.code].chance}%</small>
++          <small>{t(TIERS[OBJECTIVES[c.code].tier].label)}</small>
++          <small>{t('Топ-{0} · шанс {1}%', OBJECTIVES[c.code].place, OBJECTIVES[c.code].chance)}</small>
+           <small><i>«{OBJECTIVES[c.code].quote}»</i></small>
+         </button>
+       {/each}
+     </div>
+-    <button class="back" onclick={() => (step = 'title')}>← Назад</button>
++    <button class="back" onclick={() => (step = 'title')}>{t('← Назад')}</button>
+   {/if}
+ </div>
+ 
+diff --git a/src/ui/Mercy.svelte b/src/ui/Mercy.svelte
+index 067e729..b62b7e2 100644
+--- a/src/ui/Mercy.svelte
++++ b/src/ui/Mercy.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import type { Verdict } from '../core/underground';
+ 
+   let { winner, loser, onchoose }: {
+@@ -6,17 +7,17 @@
+   } = $props();
+ 
+   const options: { id: Verdict; title: string; text: string; color: string }[] = [
+-    { id: 'leave', title: '🚶 Просто піти', text: 'Нічого не відбувається.', color: '#2e7d32' },
+-    { id: 'injure', title: '🩹 Травмувати', text: 'Суперниця отримує легку травму за стилем твоєї бійчині.', color: '#b3541e' },
+-    { id: 'humiliate', title: '👑 Принизити', text: 'Їй мінус мораль і стрес, твоїй плюс мораль і менше стресу.', color: '#6a1b9a' },
+-    { id: 'destroy', title: '💀 Знищити', text: 'Травма, а ще шанс 1 з 40, що суперниця загине.', color: '#8b1a1a' },
++    { id: 'leave', title: tr("🚶 Просто піти"), text: tr("Нічого не відбувається."), color: '#2e7d32' },
++    { id: 'injure', title: tr("🩹 Травмувати"), text: tr("Суперниця отримує легку травму за стилем твоєї бійчині."), color: '#b3541e' },
++    { id: 'humiliate', title: tr("👑 Принизити"), text: tr("Їй мінус мораль і стрес, твоїй плюс мораль і менше стресу."), color: '#6a1b9a' },
++    { id: 'destroy', title: tr("💀 Знищити"), text: tr("Травма, а ще шанс 1 з 40, що суперниця загине."), color: '#8b1a1a' },
+   ];
+ </script>
+ 
+ <div class="backdrop" role="dialog" aria-modal="true">
+   <div class="card">
+-    <h2>{winner} перемогла</h2>
+-    <p>{loser} лежить на арені. Що далі?</p>
++    <h2>{winner} {tr("перемогла")}</h2>
++    <p>{loser} {tr("лежить на арені. Що далі?")}</p>
+     {#each options as o}
+       <button style="background: {o.color}" onclick={() => onchoose(o.id)}>
+         <b>{o.title}</b><small>{o.text}</small>
+diff --git a/src/ui/Motives.svelte b/src/ui/Motives.svelte
+index 12ac5ce..790c365 100644
+--- a/src/ui/Motives.svelte
++++ b/src/ui/Motives.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import type { Fighter } from '../core/types';
+   import { DRIVES, BEHAVIORS } from '../data/motives';
+   import { motivesOf } from '../core/motives';
+@@ -15,9 +16,9 @@
+ 
+ {#if m}
+   <section>
+-    <h3>Психологія та характер</h3>
+-    <p><b>Рушії:</b> {@render term(DRIVES[m[0]].label, DRIVES[m[0]].effect)}, {@render term(DRIVES[m[1]].label, DRIVES[m[1]].effect)}</p>
+-    <p><b>Стиль суперництва:</b> {@render term(BEHAVIORS[m[2]].label, BEHAVIORS[m[2]].effect)}</p>
++    <h3>{tr("Психологія та характер")}</h3>
++    <p><b>{tr("Рушії:")}</b> {@render term(DRIVES[m[0]].label, DRIVES[m[0]].effect)}, {@render term(DRIVES[m[1]].label, DRIVES[m[1]].effect)}</p>
++    <p><b>{tr("Стиль суперництва:")}</b> {@render term(BEHAVIORS[m[2]].label, BEHAVIORS[m[2]].effect)}</p>
+   </section>
+ {/if}
+ 
+diff --git a/src/ui/PitCups.svelte b/src/ui/PitCups.svelte
+index 930fd35..3abceb1 100644
+--- a/src/ui/PitCups.svelte
++++ b/src/ui/PitCups.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import Bracket, { type Match, type Side } from './Bracket.svelte';
+   import { ladderFighter } from '../core/underground';
+   import type { GameState, Fighter } from '../core/types';
+@@ -24,7 +25,7 @@
+     const e = cup!.entries[i];
+     const mine = 'me' in e;
+     const f = 'me' in e ? game.fighters[e.me] : ladderFighter(e.place, game);
+-    return { mine, people: [{ name: e.name, portrait: f.portrait, info: `OVR ${ovrOf(f)} · ${mine ? 'твоя' : `№${(e as { place: number }).place}`}` }] };
++    return { mine, people: [{ name: e.name, portrait: f.portrait, info: `OVR ${ovrOf(f)} · ${mine ? tr("твоя") : `№${(e as { place: number }).place}`}` }] };
+   };
+   let rounds = $derived((cup?.rounds ?? []).map((round) => round.map((m): Match => ({
+     a: side(m.a), b: side(m.b),
+@@ -33,32 +34,32 @@
+ </script>
+ 
+ {#if !active}
+-  <h4>Обери учасниць (максимум {info.mine})</h4>
+-  <p class="muted">{size} учасниць, приз ${info.prize}. Переможена гине з шансом 1 з 10. Раз на сезон.</p>
++  <h4>{tr("Обери учасниць (максимум")} {info.mine})</h4>
++  <p class="muted">{size} {tr("учасниць, приз $")}{info.prize}{tr(". Переможена гине з шансом 1 з 10. Раз на сезон.")}</p>
+   <div class="split">
+     <div class="list">
+       {#each squad as f (f.id)}
+         <button class={['pick', { on: ids.includes(f.id) }]} disabled={!!f.injury} onclick={() => toggle(f.id)}>
+           <b>{f.name}</b>
+-          <small>OVR {ovrOf(f)} · Втома {f.fatigue}{f.injury ? ' · 🩹 травма' : ''}</small>
++          <small>OVR {ovrOf(f)} {tr("· Втома")} {f.fatigue}{f.injury ? tr(" · 🩹 травма") : ''}</small>
+         </button>
+       {/each}
+     </div>
+     <div class="side">
+       {#if block}<p>{block}</p>
+-      {:else if ids.length < info.mine}<p class="muted">Обери бійчинь: {ids.length} з {info.mine}.</p>
+-      {:else}<button class="go" onclick={() => onstart(size, [...ids])}>Увійти в турнір</button>{/if}
++      {:else if ids.length < info.mine}<p class="muted">{tr("Обери бійчинь:")} {ids.length} {tr("з")} {info.mine}.</p>
++      {:else}<button class="go" onclick={() => onstart(size, [...ids])}>{tr("Увійти в турнір")}</button>{/if}
+     </div>
+   </div>
+ {/if}
+ 
+ {#if cup}
+   {#if !active}
+-    <p>🏆 Переможниця: <b>{cup.entries[cup.champion!].name}</b></p>
++    <p>{tr("🏆 Переможниця:")} <b>{cup.entries[cup.champion!].name}</b></p>
+   {/if}
+   <Bracket {rounds} onfight={active ? onround : undefined} onsim={active ? () => onround() : undefined} />
+ {:else if running(game)}
+-  <p>Зараз триває інший турнір.</p>
++  <p>{tr("Зараз триває інший турнір.")}</p>
+ {/if}
+ 
+ <style>
+diff --git a/src/ui/Relationships.svelte b/src/ui/Relationships.svelte
+index 8300731..bfbe9cd 100644
+--- a/src/ui/Relationships.svelte
++++ b/src/ui/Relationships.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import type { Club, Fighter, Relation, RelationKind } from '../core/types';
+   import { intensity, pairKey } from '../core/relations';
+   import { KIND_INFO, KIND_ORDER } from '../data/relationKinds';
+@@ -52,10 +53,10 @@
+ </script>
+ 
+ <h2>Відносини</h2>
+-<p class="sub">Бої, спільні тренування й характери змінюють стосунки між бійчинями.</p>
++<p class="sub">{tr("Бої, спільні тренування й характери змінюють стосунки між бійчинями.")}</p>
+ 
+ <section class="box">
+-  <h3>Карта роздягальні</h3>
++  <h3>{tr("Карта роздягальні")}</h3>
+   <div class="wrap">
+     <table class="matrix">
+       <thead>
+@@ -89,11 +90,11 @@
+ 
+ <div class="toolbar">
+   <div class="seg">
+-    <button class:on={scope === 'mine'} onclick={() => (scope = 'mine')}>Мій клуб</button>
+-    <button class:on={scope === 'all'} onclick={() => (scope = 'all')}>Уся ліга</button>
++    <button class:on={scope === 'mine'} onclick={() => (scope = 'mine')}>{tr("Мій клуб")}</button>
++    <button class:on={scope === 'all'} onclick={() => (scope = 'all')}>{tr("Уся ліга")}</button>
+   </div>
+   <div class="chips">
+-    <button class:on={filter === 'all'} onclick={() => (filter = 'all')}>Усі ({scoped.length})</button>
++    <button class:on={filter === 'all'} onclick={() => (filter = 'all')}>{tr("Усі (")}{scoped.length})</button>
+     {#each kinds as k}
+       <button class:on={filter === k} onclick={() => (filter = k)}
+         style="--c: {KIND_INFO[k].color}">{KIND_INFO[k].icon} {KIND_INFO[k].label} ({countOf(k)})</button>
+@@ -102,7 +103,7 @@
+ </div>
+ 
+ {#if rows.length === 0}
+-  <p class="empty">Тут поки порожньо. Стосунки з'являться після кількох боїв і тижнів у клубі.</p>
++  <p class="empty">{tr("Тут поки порожньо. Стосунки з'являться після кількох боїв і тижнів у клубі.")}</p>
+ {/if}
+ 
+ <div class="grid">
+@@ -112,23 +113,23 @@
+       <div class="people">
+         <div class="who">
+           <Portrait portrait={row.a.portrait} name={row.a.name} width={48} height={56} />
+-          <b>{row.a.name}</b><small>{clubOf[row.a.id] ?? 'Вільна агентка'}</small>
++          <b>{row.a.name}</b><small>{clubOf[row.a.id] ?? tr("Вільна агентка")}</small>
+         </div>
+         <span class="badge" style="color: {info.color}; border-color: {info.color}">
+           {info.icon} {info.label}
+         </span>
+         <div class="who">
+           <Portrait portrait={row.b.portrait} name={row.b.name} width={48} height={56} />
+-          <b>{row.b.name}</b><small>{clubOf[row.b.id] ?? 'Вільна агентка'}</small>
++          <b>{row.b.name}</b><small>{clubOf[row.b.id] ?? tr("Вільна агентка")}</small>
+         </div>
+       </div>
+ 
+       <div class="meters">
+-        <div><span>Дружба {row.r.bond > 0 ? '+' : ''}{row.r.bond}</span>
++        <div><span>{tr("Дружба")} {row.r.bond > 0 ? '+' : ''}{row.r.bond}</span>
+           <div class="bar"><div class="fill friend" style="width: {(row.r.bond + 100) / 2}%"></div></div></div>
+-        <div><span>Суперництво {row.r.rivalry}</span>
++        <div><span>{tr("Суперництво")} {row.r.rivalry}</span>
+           <div class="bar"><div class="fill rival" style="width: {row.r.rivalry}%"></div></div></div>
+-        <div><span>Романтика {row.r.romance}</span>
++        <div><span>{tr("Романтика")} {row.r.romance}</span>
+           <div class="bar"><div class="fill love" style="width: {row.r.romance}%"></div></div></div>
+       </div>
+ 
+@@ -138,11 +139,11 @@
+ </div>
+ 
+ <details class="legend">
+-  <summary>Що означають відносини</summary>
++  <summary>{tr("Що означають відносини")}</summary>
+   {#each KIND_ORDER.filter((k) => k !== 'acquaintances') as k}
+     <p>
+       <b style="color: {KIND_INFO[k].color}">{KIND_INFO[k].icon} {KIND_INFO[k].label}</b><br />
+-      Бій: {KIND_INFO[k].fight}<br />Клуб: {KIND_INFO[k].club}
++      {tr("Бій:")} {KIND_INFO[k].fight}<br />{tr("Клуб:")} {KIND_INFO[k].club}
+     </p>
+   {/each}
+ </details>
+diff --git a/src/ui/Roster.svelte b/src/ui/Roster.svelte
+index 4f67410..aff6417 100644
+--- a/src/ui/Roster.svelte
++++ b/src/ui/Roster.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import Appearance from './Appearance.svelte';
+   import Motives from './Motives.svelte';
+   import { seasonSalary } from '../core/transfers';
+@@ -62,8 +63,8 @@
+   }
+ 
+   const statLabels: Record<string, string> = {
+-    strength: 'Сила', speed: 'Швидкість', technique: 'Техніка',
+-    stamina: 'Витривалість', toughness: 'Міцність',
++    strength: tr("Сила"), speed: tr("Швидкість"), technique: tr("Техніка"),
++    stamina: tr("Витривалість"), toughness: tr("Міцність"),
+   };
+ 
+   const ovr = (f: Fighter) =>
+@@ -90,22 +91,22 @@
+ {/snippet}
+ 
+ <h2>Склад</h2>
+-<p class="sub">Керуй бійчинями, стеж за втомою й дивись характеристики.</p>
++<p class="sub">{tr("Керуй бійчинями, стеж за втомою й дивись характеристики.")}</p>
+ 
+ <section class="hier">
+   <div class="hhead">
+-    <b>ІЄРАРХІЯ РОЗДЯГАЛЬНІ</b>
+-    <span>— рейтинг авторитету, визначає, хто кине виклик альфі</span>
+-    {#if hierarchy.appointed}<button class="reset" onclick={onresetalpha}>Віддати титул найсильнішій</button>{/if}
++    <b>{tr("ІЄРАРХІЯ РОЗДЯГАЛЬНІ")}</b>
++    <span>{tr("— рейтинг авторитету, визначає, хто кине виклик альфі")}</span>
++    {#if hierarchy.appointed}<button class="reset" onclick={onresetalpha}>{tr("Віддати титул найсильнішій")}</button>{/if}
+   </div>
+   <div class="chips">
+     {#each hierarchy.rows as row, i (row.id)}
+       {@const isAlpha = row.id === hierarchy.alphaId}
+       {@const isChallenger = row.id === hierarchy.challengerId}
+       <button class={['chip', { alpha: isAlpha, challenger: isChallenger }]} onclick={() => (selectedId = row.id)}>
+-        <small>{isAlpha ? 'АЛЬФА' : isChallenger ? 'ПРЕТЕНДЕНТКА' : `#${i + 1}`}</small>
++        <small>{isAlpha ? tr("АЛЬФА") : isChallenger ? tr("ПРЕТЕНДЕНТКА") : `#${i + 1}`}</small>
+         <b>{isAlpha ? '👑 ' : isChallenger ? '⚔️ ' : ''}{row.name}</b>
+-        <small>авт. {row.authority}</small>
++        <small>{tr("авт.")} {row.authority}</small>
+       </button>
+     {/each}
+   </div>
+@@ -123,17 +124,17 @@
+             <b>{f.name}</b>
+             <Stars value={f.potential} size={13} />
+             <span class="atag">{ARCHETYPES[f.archetype].label}</span>
+-            {#if f.farewell}<span class="atag last">🏁 Останній сезон</span>{/if}
+-            <span class="atag">{mains.includes(f.id) ? '★ Основна' : lineup.includes(f.id) ? '⇄ Заміна' : wants(f.id) ? '⚔ Хоче в основу' : 'Запасна'}</span>
+-            {#if f.injury}<span class="badge">🩹 {f.injury.weeks} тиж.</span>{:else if f.id === fightingId}<span class="badge">У бою</span>{/if}
++            {#if f.farewell}<span class="atag last">{tr("🏁 Останній сезон")}</span>{/if}
++            <span class="atag">{mains.includes(f.id) ? tr("★ Основна") : lineup.includes(f.id) ? tr("⇄ Заміна") : wants(f.id) ? tr("⚔ Хоче в основу") : tr("Запасна")}</span>
++            {#if f.injury}<span class="badge">🩹 {f.injury.weeks} {tr("тиж.")}</span>{:else if f.id === fightingId}<span class="badge">{tr("У бою")}</span>{/if}
+           </div>
+-          <span class="age">Вік: {f.age}</span>
++          <span class="age">{tr("Вік:")} {f.age}</span>
+         </div>
+         <div class="mini">
+           <div><small>OVR</small><b>{ovr(f)}</b></div>
+ 
+-          <div><small>Перемоги</small><b>{f.wins}</b></div>
+-          <div><small>Стиль</small><b>{styleLabels[f.mainStyle]}</b></div>
++          <div><small>{tr("Перемоги")}</small><b>{f.wins}</b></div>
++          <div><small>{tr("Стиль")}</small><b>{styleLabels[f.mainStyle]}</b></div>
+           <div><small>Мораль</small><b>{f.morale}%</b></div>
+         </div>
+         <small>Втома</small>
+@@ -153,15 +154,15 @@
+           {selected.country}
+         </span>
+         <p>Вік {selected.age} · OVR <b class="accent">{ovr(selected)}</b>
+-          · Авторитет <b class="accent">{authorityOf(selected)}</b></p>
++          {tr("· Авторитет")} <b class="accent">{authorityOf(selected)}</b></p>
+         <Appearance fighter={selected} />
+         {#if selected.farewell}
+-          <p class="career last">🏁 Прощальний сезон: після нього вона завершить кар'єру.</p>
++          <p class="career last">{tr("🏁 Прощальний сезон: після нього вона завершить кар'єру.")}</p>
+         {:else if selected.age >= DECLINE_AGE}
+-          <p class="career">📉 Спад форми: щосезону слабшає, тренується лише техніка.</p>
++          <p class="career">{tr("📉 Спад форми: щосезону слабшає, тренується лише техніка.")}</p>
+         {/if}
+-        <p>Потенціал: <Stars value={selected.potential} size={18} />
+-          · стеля OVR <b class="accent">{ceilingFor(selected)}</b></p>
++        <p>{tr("Потенціал:")} <Stars value={selected.potential} size={18} />
++          {tr("· стеля OVR")} <b class="accent">{ceilingFor(selected)}</b></p>
+         <p class="styles">
+           <span class="tag main">{styleLabels[selected.mainStyle]}</span>
+         </p>
+@@ -169,28 +170,28 @@
+           {ARCHETYPES[selected.archetype].label}</span>
+           <small class="tagline">{ARCHETYPES[selected.archetype].tagline}</small></p>
+         {#if wants(selected.id)}
+-          <p class="career">⚔ Хоче в основу: {wants(selected.id)}.</p>
++          <p class="career">{tr("⚔ Хоче в основу:")} {wants(selected.id)}.</p>
+         {/if}
+         <button class="pick" onclick={() => onpick(selected.id)}
+           disabled={selected.id === fightingId || !!selected.injury || !lineup.includes(selected.id)}>
+-          {selected.id === fightingId ? 'Вже обрана для бою' : 'Обрати для бою'}
++          {selected.id === fightingId ? tr("Вже обрана для бою") : tr("Обрати для бою")}
+         </button>
+         <button class="pick" onclick={() => onmain(selected.id)} disabled={mains.includes(selected.id)}>
+-          {mains.includes(selected.id) ? '★ Основна у стилі' : 'Зробити основною'}
++          {mains.includes(selected.id) ? tr("★ Основна у стилі") : tr("Зробити основною")}
+         </button>
+         <button class="pick" onclick={() => onalpha(selected.id)} disabled={selected.id === hierarchy.alphaId}>
+-          {selected.id === hierarchy.alphaId ? '👑 Альфа роздягальні' : 'Зробити альфою'}
++          {selected.id === hierarchy.alphaId ? tr("👑 Альфа роздягальні") : tr("Зробити альфою")}
+         </button>
+-        <button class="pick" onclick={() => (storyOpen = true)}>📖 Її історія</button>
++        <button class="pick" onclick={() => (storyOpen = true)}>{tr("📖 Її історія")}</button>
+         {#if storyOpen}<HerStory fighter={selected} onclose={() => (storyOpen = false)} />{/if}
+         <div class="release">
+           {#if listed[selected.id] !== undefined}
+-            <span>На трансфері за <b>${listed[selected.id]}</b></span>
+-            <button class="cancel" onclick={() => onunlist(selected.id)}>Зняти з трансферу</button>
++            <span>{tr("На трансфері за")} <b>${listed[selected.id]}</b></span>
++            <button class="cancel" onclick={() => onunlist(selected.id)}>{tr("Зняти з трансферу")}</button>
+           {:else}
+             <button class="outline" disabled={fighters.length <= minSquad}
+               title={fighters.length <= minSquad ? `Мінімум ${minSquad} бійчини у складі` : ''}
+-              onclick={() => openSell(selected.id)}>Виставити на трансфер</button>
++              onclick={() => openSell(selected.id)}>{tr("Виставити на трансфер")}</button>
+           {/if}
+         </div>
+       </div>
+@@ -198,50 +199,50 @@
+ 
+     <div class="cols">
+       <div>
+-        <h3>Контракт</h3>
++        <h3>{tr("Контракт")}</h3>
+         <div class="box">
+-          <p><b>Зарплата:</b> ${seasonSalary(selected.salary)} / сезон</p>
++          <p><b>{tr("Зарплата:")}</b> ${seasonSalary(selected.salary)} {tr("/ сезон")}</p>
+           {#if selected.contract}
+-            <p><b>Контракт:</b> ще {selected.contract.until - season + 1} р. · відступні ${selected.contract.release}</p>
++            <p><b>{tr("Контракт:")}</b> {tr("ще")} {selected.contract.until - season + 1} {tr("р. · відступні $")}{selected.contract.release}</p>
+           {/if}
+-          <button class="pick" onclick={() => onrenew(selected.id)}>Продовжити контракт</button>
+-          <p><b>Рекорд:</b> {selected.wins} перемог / {selected.losses} поразок</p>
++          <button class="pick" onclick={() => onrenew(selected.id)}>{tr("Продовжити контракт")}</button>
++          <p><b>{tr("Рекорд:")}</b> {selected.wins} {tr("перемог /")} {selected.losses} {tr("поразок")}</p>
+           {#each selected.titles ?? [] as t}<p>🏆 {t}</p>{/each}
+         </div>
+       </div>
+ 
+       <div>
+-        <h3>Стан</h3>
+-        {#if selected.injury}<p class="flaw">🩹 {selected.injury.name}: ще {selected.injury.weeks} тиж.</p>{/if}
++        <h3>{tr("Стан")}</h3>
++        {#if selected.injury}<p class="flaw">🩹 {selected.injury.name}{tr(": ще")} {selected.injury.weeks} {tr("тиж.")}</p>{/if}
+         <div class="stat"><span>Мораль</span><b>{selected.morale}%</b></div>
+         {@render bar(selected.morale, 'good')}
+         <div class="stat"><span>Втома</span><b>{selected.fatigue}%</b></div>
+         {@render bar(selected.fatigue, 'warn')}
+-        <div class="stat"><span>Стрес</span><b>{stressOf(selected)}%</b></div>
++        <div class="stat"><span>{tr("Стрес")}</span><b>{stressOf(selected)}%</b></div>
+         {@render bar(stressOf(selected))}
+-        <div class="stat"><span>Володіння стилем</span><b>{masteryOf(selected)}%</b></div>
++        <div class="stat"><span>{tr("Володіння стилем")}</span><b>{masteryOf(selected)}%</b></div>
+         {@render bar(masteryOf(selected), 'good')}
+-        <div class="stat"><span>Фанати</span><b>{fansOf(selected)}</b></div>
++        <div class="stat"><span>{tr("Фанати")}</span><b>{fansOf(selected)}</b></div>
+         {@render bar(fansOf(selected), 'good')}
+       </div>
+     </div>
+ 
+     <div class="cols">
+       <div>
+-        <h3>Плюси архетипу</h3>
++        <h3>{tr("Плюси архетипу")}</h3>
+         {#each ARCHETYPES[selected.archetype].perks as p}<p class="perk">+ {p}</p>{/each}
+       </div>
+       <div>
+-        <h3>Мінуси архетипу</h3>
++        <h3>{tr("Мінуси архетипу")}</h3>
+         {#each ARCHETYPES[selected.archetype].flaws as p}<p class="flaw">− {p}</p>{/each}
+       </div>
+     </div>
+     <div class="cols">
+       <div>
+-          <div class="stat"><span>Зараз {ovr(selected)}</span><b>стеля {ceilingFor(selected)}</b></div>
++          <div class="stat"><span>{tr("Зараз")} {ovr(selected)}</span><b>{tr("стеля")} {ceilingFor(selected)}</b></div>
+         {@render bar((ovr(selected) / ceilingFor(selected)) * 100, 'good')}
+-        <h3>Основні характеристики</h3>
+-        <p class="muted">Зараз / максимум. Максимуми особисті для кожної дівчини.</p>
++        <h3>{tr("Основні характеристики")}</h3>
++        <p class="muted">{tr("Зараз / максимум. Максимуми особисті для кожної дівчини.")}</p>
+         {#each Object.entries(selected.stats) as [key, value]}
+           {@const max = maxStat(selected, key as keyof Fighter['stats'])}
+           <div class="stat"><span>{statLabels[key]}</span>{@render limit(value, max)}</div>
+@@ -253,8 +254,8 @@
+       </div>
+ 
+       <div>
+-        <h3>Схильність до стилю</h3>
+-        <p class="muted">Зараз / максимум</p>
++        <h3>{tr("Схильність до стилю")}</h3>
++        <p class="muted">{tr("Зараз / максимум")}</p>
+         <div class="aff">
+           <span>{styleLabels[selected.mainStyle]}</span>
+           {@render limit(affinity(selected), affinityMax(selected), true)}
+@@ -274,7 +275,7 @@
+         </span>
+       </div>
+     {:else}
+-      <p class="muted">Особливих стосунків поки немає.</p>
++      <p class="muted">{tr("Особливих стосунків поки немає.")}</p>
+     {/each}
+     </div>
+   </div>
+@@ -283,14 +284,14 @@
+ 
+ {#if sellId}
+   <div class="overlay">
+-    <div class="modal" role="dialog" aria-modal="true" aria-label="Виставити на трансфер">
+-      <h3>Виставити на трансфер</h3>
++    <div class="modal" role="dialog" aria-modal="true" aria-label={tr("Виставити на трансфер")}>
++      <h3>{tr("Виставити на трансфер")}</h3>
+       <p>{fighters.find((f) => f.id === sellId)?.name}</p>
+-      <p class="muted">Ринкова ціна ${marketPrice(sellId)}, максимум ${maxPrice(sellId)}</p>
+-      <input type="number" min="1" max={maxPrice(sellId)} step="100" bind:value={price} aria-label="Ціна" />
++      <p class="muted">{tr("Ринкова ціна $")}{marketPrice(sellId)}{tr(", максимум $")}{maxPrice(sellId)}</p>
++      <input type="number" min="1" max={maxPrice(sellId)} step="100" bind:value={price} aria-label={tr("Ціна")} />
+       <div class="release">
+-        <button class="danger" disabled={!valid} onclick={confirmSell}>Виставити</button>
+-        <button class="cancel" onclick={() => (sellId = null)}>Скасувати</button>
++        <button class="danger" disabled={!valid} onclick={confirmSell}>{tr("Виставити")}</button>
++        <button class="cancel" onclick={() => (sellId = null)}>{tr("Скасувати")}</button>
+       </div>
+     </div>
+   </div>
+diff --git a/src/ui/Sponsors.svelte b/src/ui/Sponsors.svelte
+index 3c6ccc6..15a0a18 100644
+--- a/src/ui/Sponsors.svelte
++++ b/src/ui/Sponsors.svelte
+@@ -1,14 +1,15 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import type { GameState } from '../core/types';
+   import { SPONSORS, SPONSOR_SEASONS, LEVELS, sponsorLevel } from '../core/sponsors';
+   let { game, onsign }: { game: GameState; onsign: (id: string) => void } = $props();
+   let open = $derived(sponsorLevel(game));
+-  const rows = [['sign', 'За підписання'], ['weekly', 'Щотижня'], ['top8', 'Топ-8 у лізі'],
+-    ['champion', 'Перемога в лізі (додатково)'], ['solo', 'Перемога в турнірі'], ['team', 'Командний турнір']] as const;
++  const rows = [['sign', tr("За підписання")], ['weekly', tr("Щотижня")], ['top8', tr("Топ-8 у лізі")],
++    ['champion', tr("Перемога в лізі (додатково)")], ['solo', tr("Перемога в турнірі")], ['team', tr("Командний турнір")]] as const;
+ </script>
+ 
+ <h3>Спонсори</h3>
+-<p class="hint">Контракт на {SPONSOR_SEASONS} сезони, розірвати достроково не можна.</p>
++<p class="hint">{tr("Контракт на")} {SPONSOR_SEASONS} {tr("сезони, розірвати достроково не можна.")}</p>
+ {#each LEVELS as l (l.level)}
+   <h4>{'★'.repeat(l.level)} {l.title} {l.level > open ? '🔒' : ''}</h4>
+   <p class="hint">{l.unlock}</p>
+@@ -18,11 +19,11 @@
+       <b>{s.name}</b><small>{s.tag}</small>
+       {#each rows as [key, label]}<p><span>{label}</span><b>${s[key]}</b></p>{/each}
+       {#if game.sponsor?.id === s.id}
+-        <small>Твій спонсор до кінця сезону {game.sponsor.until}</small>
++        <small>{tr("Твій спонсор до кінця сезону")} {game.sponsor.until}</small>
+       {:else if l.level > open}
+-        <button disabled>🔒 Закрито</button>
++        <button disabled>{tr("🔒 Закрито")}</button>
+       {:else}
+-        <button disabled={!!game.sponsor} onclick={() => onsign(s.id)}>Підписати</button>
++        <button disabled={!!game.sponsor} onclick={() => onsign(s.id)}>{tr("Підписати")}</button>
+       {/if}
+     </div>
+   {/each}
+diff --git a/src/ui/Staff.svelte b/src/ui/Staff.svelte
+index f7e5cf0..fc3527c 100644
+--- a/src/ui/Staff.svelte
++++ b/src/ui/Staff.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import type { GameState } from '../core/types';
+   import { coaches, ROLES, type Role } from '../data/staff';
+   import { coachOf } from '../core/staff';
+@@ -10,8 +11,8 @@
+   let weekly = $derived(roles.reduce((s, r) => s + (coachOf(game, r)?.salary ?? 0), 0));
+ </script>
+ 
+-<h3>Тренерський штаб</h3>
+-<p class="hint">Зарплати за тиждень: ${weekly}. Ефекти спрацьовують при переході на новий тиждень.</p>
++<h3>{tr("Тренерський штаб")}</h3>
++<p class="hint">{tr("Зарплати за тиждень: $")}{weekly}{tr(". Ефекти спрацьовують при переході на новий тиждень.")}</p>
+ 
+ {#each roles as role (role)}
+   {@const current = coachOf(game, role)}
+@@ -22,12 +23,12 @@
+       {#each coaches.filter((c) => c.role === role) as c (c.id)}
+         <div class={['card', { on: current?.id === c.id }]}>
+           <b>{c.name}</b>
+-          <span>{'★'.repeat(c.level)} · ${c.salary}/тиж.</span>
+-          {#if c.spec}<small>Спеціалізація: {styleLabels[c.spec]}</small>{/if}
++          <span>{'★'.repeat(c.level)} · ${c.salary}{tr("/тиж.")}</span>
++          {#if c.spec}<small>{tr("Спеціалізація:")} {styleLabels[c.spec]}</small>{/if}
+           {#if current?.id === c.id}
+-            <button onclick={() => onfire(role)}>Звільнити</button>
++            <button onclick={() => onfire(role)}>{tr("Звільнити")}</button>
+           {:else}
+-            <button class="go" onclick={() => onhire(c.id)}>Найняти</button>
++            <button class="go" onclick={() => onhire(c.id)}>{tr("Найняти")}</button>
+           {/if}
+         </div>
+       {/each}
+diff --git a/src/ui/Training.svelte b/src/ui/Training.svelte
+index a0b7996..3f7f217 100644
+--- a/src/ui/Training.svelte
++++ b/src/ui/Training.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import type { Fighter, StatKey, TrainingFocus, TrainingPlan, TrainingReport } from '../core/types';
+   import { DECLINE_AGE } from '../core/ages';
+   import { ARCHETYPES } from '../data/archtypes';
+@@ -16,22 +17,22 @@
+     onintensity: (id: string, value: number | null) => void;
+   } = $props();
+ 
+-  const levelNames = ['Мінімум', 'Дуже легке', 'Легке', 'Помірне', 'Стандарт',
+-    'Підвищене', 'Інтенсивне', 'Важке', 'Виснажливе', 'Максимум'];
++  const levelNames = [tr("Мінімум"), tr("Дуже легке"), tr("Легке"), tr("Помірне"), tr("Стандарт"),
++    tr("Підвищене"), tr("Інтенсивне"), tr("Важке"), tr("Виснажливе"), tr("Максимум")];
+ 
+   const statLabels: Record<StatKey, string> = {
+-    strength: 'Сила', speed: 'Швидкість', technique: 'Техніка',
+-    stamina: 'Витривалість', toughness: 'Міцність',
++    strength: tr("Сила"), speed: tr("Швидкість"), technique: tr("Техніка"),
++    stamina: tr("Витривалість"), toughness: tr("Міцність"),
+   };
+ 
+   const focusOptions: { id: TrainingFocus; label: string }[] = [
+-    { id: 'general', label: 'Загальне' },
+-    { id: 'strength', label: 'Сила' },
+-    { id: 'speed', label: 'Швидкість' },
+-    { id: 'technique', label: 'Техніка' },
+-    { id: 'stamina', label: 'Витривалість' },
+-    { id: 'toughness', label: 'Міцність' },
+-    { id: 'rest', label: 'Відпочинок' },
++    { id: 'general', label: tr("Загальне") },
++    { id: 'strength', label: tr("Сила") },
++    { id: 'speed', label: tr("Швидкість") },
++    { id: 'technique', label: tr("Техніка") },
++    { id: 'stamina', label: tr("Витривалість") },
++    { id: 'toughness', label: tr("Міцність") },
++    { id: 'rest', label: tr("Відпочинок") },
+   ];
+ 
+   const levels = Array.from({ length: 10 }, (_, i) => i + 1);
+@@ -46,44 +47,44 @@
+ 
+   function report(id: string): string {
+     const r = last[id];
+-    if (!r) return 'Немає даних';
++    if (!r) return tr("Немає даних");
+     const parts = (Object.entries(r.gains) as [StatKey, number][]).map(([k, v]) => `+${v} ${statLabels[k]}`);
+-    const fat = r.fatigue === 0 ? 'втома 0' : `втома ${r.fatigue > 0 ? '+' : ''}${r.fatigue}`;
+-    return `${parts.length ? parts.join(', ') : 'без росту'} · ${fat}`;
++    const fat = r.fatigue === 0 ? tr("втома 0") : `втома ${r.fatigue > 0 ? '+' : ''}${r.fatigue}`;
++    return `${parts.length ? parts.join(', ') : tr("без росту")} · ${fat}`;
+   }
+ </script>
+ 
+ <h2>Тренування</h2>
+-<p class="sub">Налаштуй навантаження для команди й для кожної бійчині окремо.</p>
++<p class="sub">{tr("Налаштуй навантаження для команди й для кожної бійчині окремо.")}</p>
+ 
+ <section class="team">
+   <div class="teamhead">
+     <div>
+-      <h3>Інтенсивність командних тренувань</h3>
++      <h3>{tr("Інтенсивність командних тренувань")}</h3>
+       <p class="desc">{describe(team)}</p>
+     </div>
+     <div class="badge"><b>{team}</b> {levelNames[team - 1]}</div>
+   </div>
+ 
+   <div class="slider">
+-    <span>Мінімум</span>
++    <span>{tr("Мінімум")}</span>
+     <input type="range" min="1" max="10" step="1" value={team}
+-      aria-label="Інтенсивність командних тренувань"
++      aria-label={tr("Інтенсивність командних тренувань")}
+       oninput={(e) => onteam(Number(e.currentTarget.value))} />
+-    <span>Максимум</span>
++    <span>{tr("Максимум")}</span>
+   </div>
+   <div class="segs">
+     {#each levels as n}<span class:on={n <= team}></span>{/each}
+   </div>
+ </section>
+ 
+-<h3 class="title">Індивідуальний фокус</h3>
++<h3 class="title">{tr("Індивідуальний фокус")}</h3>
+ <div class="tablewrap">
+   <table>
+     <thead>
+       <tr>
+-        <th>Бійчиня</th><th>Потенціал</th><th>Втома</th>
+-        <th>Фокус тренування</th><th>Інтенсивність</th><th>Минулий тиждень</th>
++        <th>{tr("Бійчиня")}</th><th>{tr("Потенціал")}</th><th>Втома</th>
++        <th>{tr("Фокус тренування")}</th><th>{tr("Інтенсивність")}</th><th>{tr("Минулий тиждень")}</th>
+       </tr>
+     </thead>
+     <tbody>
+@@ -91,11 +92,11 @@
+         <tr>
+           <td>
+             <b>{f.name}</b>
+-            <small>Вік {f.age} · {ARCHETYPES[f.archetype].label}{f.age >= DECLINE_AGE ? ' · лише техніка' : ''}</small>
++            <small>Вік {f.age} · {ARCHETYPES[f.archetype].label}{f.age >= DECLINE_AGE ? tr(" · лише техніка") : ''}</small>
+           </td>
+           <td class="c">
+             <Stars value={f.potential} size={13} />
+-            <small>стеля {ceilingFor(f)} ·
++            <small>{tr("стеля")} {ceilingFor(f)} ·
+               <span class="togo">+{Math.max(0, ceilingFor(f) - ovrOf(f))}</span></small>
+           </td>
+           <td class="c">
+@@ -103,16 +104,16 @@
+             <div class="bar"><div class="fill" class:hot={f.fatigue > 75} style="width: {f.fatigue}%"></div></div>
+           </td>
+           <td>
+-            <select aria-label="Фокус тренування" onchange={(e) => onfocus(f.id, e.currentTarget.value as TrainingFocus)}>
++            <select aria-label={tr("Фокус тренування")} onchange={(e) => onfocus(f.id, e.currentTarget.value as TrainingFocus)}>
+               {#each focusOptions as o}
+                 <option value={o.id} selected={planOf(f.id).focus === o.id}>{o.label}</option>
+               {/each}
+             </select>
+           </td>
+           <td>
+-            <select aria-label="Інтенсивність" disabled={planOf(f.id).focus === 'rest'}
++            <select aria-label={tr("Інтенсивність")} disabled={planOf(f.id).focus === 'rest'}
+               onchange={(e) => onintensity(f.id, e.currentTarget.value === 'team' ? null : Number(e.currentTarget.value))}>
+-              <option value="team" selected={planOf(f.id).intensity === null}>Як у команди ({team})</option>
++              <option value="team" selected={planOf(f.id).intensity === null}>{tr("Як у команди (")}{team})</option>
+               {#each levels as n}
+                 <option value={n} selected={planOf(f.id).intensity === n}>{n} · {levelNames[n - 1]}</option>
+               {/each}
+@@ -126,10 +127,7 @@
+ </div>
+ 
+ <div class="note">
+-  Тренування виконується автоматично при натисканні «Наступний тиждень». Характеристики не можуть
+-  перевищити стелю потенціалу. Втома понад 50% зменшує приріст, а бої додають ще 15-25% втоми,
+-  тому перед важливим боєм постав <b>Відпочинок</b>. Від рівня 7 втома накопичується швидше,
+-  ніж відновлюється.
++  {tr("Тренування виконується автоматично при натисканні «Наступний тиждень». Характеристики не можуть перевищити стелю потенціалу. Втома понад 50% зменшує приріст, а бої додають ще 15-25% втоми, тому перед важливим боєм постав")} <b>{tr("Відпочинок")}</b>{tr(". Від рівня 7 втома накопичується швидше, ніж відновлюється.")}
+ </div>
+ 
+ <style>
+diff --git a/src/ui/Transfers.svelte b/src/ui/Transfers.svelte
+index 9a605c1..646fc2e 100644
+--- a/src/ui/Transfers.svelte
++++ b/src/ui/Transfers.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import type { Fighter, GameState } from '../core/types';
+   import type { TransferRecord } from '../core/transferLog';
+   import { offersOf, historyOf } from '../core/transferLog';
+@@ -66,28 +67,27 @@
+ 
+   const clubName = (id: string | null, fallback: string) => (id ? game.clubs[id].name : fallback);
+   const mineRec = (r: TransferRecord) => r.fromClubId === game.playerClubId || r.toClubId === game.playerClubId;
+-  const kindLabel = { poach: 'Трансфер', signing: 'Підписання', release: 'Звільнення' } as const;
++  const kindLabel = { poach: tr("Трансфер"), signing: tr("Підписання"), release: tr("Звільнення") } as const;
+ </script>
+ 
+ <h2>Трансфери</h2>
+ <p class="sub">
+-  Бюджет: <b>${me.money}</b> · Склад: <b>{me.fighterIds.length}</b>.
+-  Переманюй бійчинь з інших клубів, а ШІ-клуби можуть пропонувати гроші за твоїх.
++  {tr("Бюджет:")} <b>${me.money}</b> {tr("· Склад:")} <b>{me.fighterIds.length}</b>{tr(". Переманюй бійчинь з інших клубів, а ШІ-клуби можуть пропонувати гроші за твоїх.")}
+ </p>
+ 
+ <div class="tabs">
+   <button class={{ active: section === 'offers' }} onclick={() => (section = 'offers')}>
+-    Пропозиції {#if offers.length}<span class="badge">{offers.length}</span>{/if}
++    {tr("Пропозиції")} {#if offers.length}<span class="badge">{offers.length}</span>{/if}
+   </button>
+   <button class={{ active: section === 'agents' }} onclick={() => (section = 'agents')}>
+-    Вільні агентки {#if agents.length}<span class="badge">{agents.length}</span>{/if}
++    {tr("Вільні агентки")} {#if agents.length}<span class="badge">{agents.length}</span>{/if}
+   </button>
+-  <button class={{ active: section === 'poach' }} onclick={() => (section = 'poach')}>Переманити</button>
++  <button class={{ active: section === 'poach' }} onclick={() => (section = 'poach')}>{tr("Переманити")}</button>
+   <button class={{ active: section === 'listed' }} onclick={() => (section = 'listed')}>
+-    Виставлені на трансфер {#if listed.length}<span class="badge">{listed.length}</span>{/if}
++    {tr("Виставлені на трансфер")} {#if listed.length}<span class="badge">{listed.length}</span>{/if}
+   </button>
+   <button class={{ active: section === 'history' }} onclick={() => (section = 'history')}>
+-    Історія (2 сезони)
++    {tr("Історія (2 сезони)")}
+   </button>
+ </div>
+ 
+@@ -95,27 +95,27 @@
+   <FreeAgents {agents} squadSize={me.fighterIds.length} money={me.money} {onhire} {onprofile} />
+ {:else if section === 'listed'}
+   {#if listed.length === 0}
+-    <p class="empty">Зараз на трансфері нікого немає.</p>
++    <p class="empty">{tr("Зараз на трансфері нікого немає.")}</p>
+   {:else}
+     <table>
+       <thead>
+-        <tr><th>Бійчиня</th><th>Клуб</th><th>Вік</th><th>OVR</th><th>Потенціал</th><th>Ціна</th><th></th></tr>
++        <tr><th>{tr("Бійчиня")}</th><th>Клуб</th><th>Вік</th><th>OVR</th><th>{tr("Потенціал")}</th><th>{tr("Ціна")}</th><th></th></tr>
+       </thead>
+       <tbody>
+         {#each listed as r (r.f.id)}
+           <tr>
+             <td><button class="link" onclick={() => onprofile(r.f.id)}>{r.f.name}</button></td>
+             <td>{r.club.name}</td>
+-            <td>{r.f.age}{#if r.f.farewell} <span title="Останній сезон перед завершенням кар'єри">🏁</span>{/if}</td>
++            <td>{r.f.age}{#if r.f.farewell} <span title={tr("Останній сезон перед завершенням кар'єри")}>🏁</span>{/if}</td>
+             <td>{ovrOf(r.f)}</td>
+             <td><Stars value={r.f.potential} size={14} /></td>
+             <td>${r.price}</td>
+             <td>
+               {#if r.mine}
+-                <button onclick={() => onunlist(r.f.id)}>Зняти з трансферу</button>
++                <button onclick={() => onunlist(r.f.id)}>{tr("Зняти з трансферу")}</button>
+               {:else}
+                 {@const block = poachBlockReason(game, r.f.id)}
+-                <button disabled={!!block} title={block ?? ''} onclick={() => onpoach(r.f.id)}>Купити</button>
++                <button disabled={!!block} title={block ?? ''} onclick={() => onpoach(r.f.id)}>{tr("Купити")}</button>
+               {/if}
+             </td>
+           </tr>
+@@ -125,7 +125,7 @@
+   {/if}
+ {:else if section === 'offers'}
+   {#if offers.length === 0}
+-    <p class="empty">Поки що пропозицій немає. Клуби придивляються до сильніших бійчинь, і пропозиції приходитимуть сюди щотижня.</p>
++    <p class="empty">{tr("Поки що пропозицій немає. Клуби придивляються до сильніших бійчинь, і пропозиції приходитимуть сюди щотижня.")}</p>
+   {:else}
+     {#each offers as o (o.id)}
+       {@const f = game.fighters[o.fighterId]}
+@@ -143,14 +143,14 @@
+           </span>
+         </button>
+         <div class="deal">
+-          <span><Flag code={buyer.code} size={18} /> <b>{buyer.name}</b> пропонує</span>
++          <span><Flag code={buyer.code} size={18} /> <b>{buyer.name}</b> {tr("пропонує")}</span>
+           <b class="fee">${o.fee}</b>
+-          <small>ринкова ціна ${market} · діє ще {left} {left === 1 ? 'тиждень' : 'тижні'}</small>
++          <small>{tr("ринкова ціна $")}{market} {tr("· діє ще")} {left} {left === 1 ? tr("тиждень") : tr("тижні")}</small>
+         </div>
+         <div class="btns">
+           <button class="yes" disabled={tooSmall} onclick={() => onaccept(o.id)}
+-            title={tooSmall ? `У складі має лишитись щонайменше ${minSquad}` : ''}>Прийняти</button>
+-          <button class="no" onclick={() => onreject(o.id)}>Відхилити</button>
++            title={tooSmall ? `У складі має лишитись щонайменше ${minSquad}` : ''}>{tr("Прийняти")}</button>
++          <button class="no" onclick={() => onreject(o.id)}>{tr("Відхилити")}</button>
+         </div>
+       </div>
+     {/each}
+@@ -160,18 +160,18 @@
+   <div class="filters">
+     <label>Клуб
+       <select bind:value={clubFilter}>
+-        <option value="all">Усі клуби</option>
++        <option value="all">{tr("Усі клуби")}</option>
+         {#each Object.values(game.clubs).filter((c) => c.id !== game.playerClubId) as c}
+           <option value={c.id}>{c.name}</option>
+         {/each}
+       </select>
+     </label>
+-    <label>Сортувати
++    <label>{tr("Сортувати")}
+       <select bind:value={sortBy}>
+-        <option value="ovr">за OVR</option>
+-        <option value="potential">за потенціалом</option>
+-        <option value="age">за віком (молодші)</option>
+-        <option value="price">за ціною</option>
++        <option value="ovr">{tr("за OVR")}</option>
++        <option value="potential">{tr("за потенціалом")}</option>
++        <option value="age">{tr("за віком (молодші)")}</option>
++        <option value="price">{tr("за ціною")}</option>
+       </select>
+     </label>
+   </div>
+@@ -179,7 +179,7 @@
+   <div class="wrap">
+     <table>
+       <thead>
+-        <tr><th class="l">Бійчиня</th><th class="l">Клуб</th><th>Вік</th><th>Стиль</th><th>OVR</th><th>Потенціал</th><th>Ціна</th><th></th></tr>
++        <tr><th class="l">{tr("Бійчиня")}</th><th class="l">Клуб</th><th>Вік</th><th>{tr("Стиль")}</th><th>OVR</th><th>{tr("Потенціал")}</th><th>{tr("Ціна")}</th><th></th></tr>
+       </thead>
+       <tbody>
+         {#each rows as r (r.f.id)}
+@@ -188,54 +188,54 @@
+             <td class="l">
+               <button class={['star', { on: game.watched?.includes(r.f.id) }]}
+                 aria-pressed={!!game.watched?.includes(r.f.id)}
+-                title={game.watched?.includes(r.f.id) ? 'Не стежити' : 'Стежити'}
++                title={game.watched?.includes(r.f.id) ? tr("Не стежити") : tr("Стежити")}
+                 onclick={() => toggleWatch(game, r.f.id)}>{game.watched?.includes(r.f.id) ? '★' : '☆'}</button>
+               <button class="link person" onclick={() => onprofile(r.f.id)}>
+                 <Portrait portrait={r.f.portrait} name={r.f.name} width={34} height={40} />{r.f.name}
+               </button>
+             </td>
+             <td class="l"><span class="clubcell"><Flag code={c.code} size={18} /> {c.name}</span></td>
+-            <td>{r.f.age}{#if r.f.farewell} <span title="Останній сезон перед завершенням кар'єри">🏁</span>{/if}</td>
++            <td>{r.f.age}{#if r.f.farewell} <span title={tr("Останній сезон перед завершенням кар'єри")}>🏁</span>{/if}</td>
+             <td>{styleLabels[r.f.mainStyle]}</td>
+             <td><b>{ovrOf(r.f)}</b></td>
+             <td><Stars value={r.f.potential} size={13} /></td>
+             <td>${r.price}</td>
+             <td>
+               <button class="buy" disabled={r.block !== null} title={r.block ?? ''}
+-                onclick={() => onpoach(r.f.id)}>Переманити</button>
++                onclick={() => onpoach(r.f.id)}>{tr("Переманити")}</button>
+             </td>
+           </tr>
+         {/each}
+       </tbody>
+     </table>
+   </div>
+-  <p class="legend">Клуб просить більше за свою найкращу (+50%) і другу за силою (+25%) бійчиню. Гроші йдуть клубу-продавцю.</p>
++  <p class="legend">{tr("Клуб просить більше за свою найкращу (+50%) і другу за силою (+25%) бійчиню. Гроші йдуть клубу-продавцю.")}</p>
+ 
+ {:else}
+   <div class="chips">
+-    <button class={{ active: kindFilter === 'all' }} onclick={() => { kindFilter = 'all'; limit = 40; }}>Усі</button>
+-    <button class={{ active: kindFilter === 'poach' }} onclick={() => { kindFilter = 'poach'; limit = 40; }}>Між клубами</button>
+-    <button class={{ active: kindFilter === 'free' }} onclick={() => { kindFilter = 'free'; limit = 40; }}>Вільні агентки</button>
++    <button class={{ active: kindFilter === 'all' }} onclick={() => { kindFilter = 'all'; limit = 40; }}>{tr("Усі")}</button>
++    <button class={{ active: kindFilter === 'poach' }} onclick={() => { kindFilter = 'poach'; limit = 40; }}>{tr("Між клубами")}</button>
++    <button class={{ active: kindFilter === 'free' }} onclick={() => { kindFilter = 'free'; limit = 40; }}>{tr("Вільні агентки")}</button>
+   </div>
+ 
+   {#if history.length === 0}
+-    <p class="empty">Трансферів ще не було.</p>
++    <p class="empty">{tr("Трансферів ще не було.")}</p>
+   {:else}
+     <div class="list">
+       {#each history.slice(0, limit) as r (r.id)}
+         <div class={{ rec: true, mine: mineRec(r) }}>
+-          <span class="when">С{r.season} · Т{r.week}</span>
++          <span class="when">{tr("С")}{r.season} {tr("· Т")}{r.week}</span>
+           <span class={`kind ${r.kind}`}>{kindLabel[r.kind]}</span>
+           <button class="link" onclick={() => onprofile(r.fighterId)}>{r.fighterName}</button>
+           <span class="route">
+-            {clubName(r.fromClubId, 'Вільна агентка')} → {clubName(r.toClubId, 'Звільнена')}
++            {clubName(r.fromClubId, tr("Вільна агентка"))} → {clubName(r.toClubId, tr("Звільнена"))}
+           </span>
+           <span class="amount">${r.fee}</span>
+         </div>
+       {/each}
+     </div>
+     {#if history.length > limit}
+-      <button class="more" onclick={() => (limit += 40)}>Показати ще ({history.length - limit})</button>
++      <button class="more" onclick={() => (limit += 40)}>{tr("Показати ще (")}{history.length - limit})</button>
+     {/if}
+   {/if}
+ {/if}
+diff --git a/src/ui/Underground.svelte b/src/ui/Underground.svelte
+index ec0e7f5..da2a655 100644
+--- a/src/ui/Underground.svelte
++++ b/src/ui/Underground.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   import type { GameState, Fighter } from '../core/types';
+   import { undergroundRoster } from '../data/underground';
+   import { undergroundOf, ladderFighter, challengeBlock, reachOf, prizeOf } from '../core/underground';
+@@ -16,12 +17,12 @@
+   } = $props();
+ 
+   const tabs = [
+-    { id: 'duel', label: '🔪 Кривава яма (1 на 1)', color: '#ff5050' },
+-    { id: 'eight', label: '⛓️ Випробування (8)', color: '#ffeb3b' },
+-    { id: 'sixteen', label: '⚙️ М’ясорубка (16)', color: '#ff3d00' },
+-    { id: 'recruit', label: '📥 Вербування', color: '#00e676' },
+-    { id: 'circuit', label: '💀 Коло', color: '#b388ff' },
+-    { id: 'history', label: '📜 Історія', color: '#29b6f6' },
++    { id: 'duel', label: tr("🔪 Кривава яма (1 на 1)"), color: '#ff5050' },
++    { id: 'eight', label: tr("⛓️ Випробування (8)"), color: '#ffeb3b' },
++    { id: 'sixteen', label: tr("⚙️ М’ясорубка (16)"), color: '#ff3d00' },
++    { id: 'recruit', label: tr("📥 Вербування"), color: '#00e676' },
++    { id: 'circuit', label: tr("💀 Коло"), color: '#b388ff' },
++    { id: 'history', label: tr("📜 Історія"), color: '#29b6f6' },
+   ] as const;
+   let section = $state<(typeof tabs)[number]['id']>('duel');
+   let picked = $state('');
+@@ -34,13 +35,13 @@
+   let full = $derived(squad.length >= MAX_SQUAD);
+   let money = $derived(game.clubs[game.playerClubId].money);
+   let free = $derived(u.lastWeek !== game.week);
+-  const tier = (p: number) => (p <= 8 ? ['ЕЛІТА', '#ff1744'] : p <= 25 ? ['ВАЖКИЙ', '#ff9100'] : ['НОВАЧКИ', '#9e9ea8']);
++  const tier = (p: number) => (p <= 8 ? [tr("ЕЛІТА"), '#ff1744'] : p <= 25 ? [tr("ВАЖКИЙ"), '#ff9100'] : [tr("НОВАЧКИ"), '#9e9ea8']);
+ </script>
+ 
+-<h2>ПІДПІЛЛЯ</h2>
+-<div class="status">Доступно цього тижня: {free ? 'так' : 'ні'}</div>
+-<p class="motto">Ні суддів. Ні правил. Ні лікарів. Увесь ризик на тобі.</p>
+-<p class="small">Звичайний бій: після поразки шанс загинути 1 з 40. Турніри: 1 з 10.</p>
++<h2>{tr("ПІДПІЛЛЯ")}</h2>
++<div class="status">{tr("Доступно цього тижня:")} {free ? tr("так") : tr("ні")}</div>
++<p class="motto">{tr("Ні суддів. Ні правил. Ні лікарів. Увесь ризик на тобі.")}</p>
++<p class="small">{tr("Звичайний бій: після поразки шанс загинути 1 з 40. Турніри: 1 з 10.")}</p>
+ 
+ <nav>
+   {#each tabs as t (t.id)}
+@@ -49,21 +50,21 @@
+ </nav>
+ 
+ {#if section === 'duel'}
+-  <h4 style="color: #ff5050">Миттєве насильство</h4>
+-  <p class="muted">Обери бійчиню, а потім суперницю. Що вище місце суперниці, то більший приз.</p>
++  <h4 style="color: #ff5050">{tr("Миттєве насильство")}</h4>
++  <p class="muted">{tr("Обери бійчиню, а потім суперницю. Що вище місце суперниці, то більший приз.")}</p>
+   <div class="split">
+     <div class="list">
+       {#each squad as f (f.id)}
+         <button class={['pick', { on: me?.id === f.id }]} disabled={!!f.injury} onclick={() => (picked = f.id)}>
+-          <b>{f.name}</b><small>OVR {ovrOf(f)} · Втома {f.fatigue}{f.injury ? ' · 🩹 травма' : ''}</small>
++          <b>{f.name}</b><small>OVR {ovrOf(f)} {tr("· Втома")} {f.fatigue}{f.injury ? tr(" · 🩹 травма") : ''}</small>
+         </button>
+       {/each}
+     </div>
+     <div>
+       {#if !me}
+-        <p class="center">Обери бійчиню зі свого складу.</p>
++        <p class="center">{tr("Обери бійчиню зі свого складу.")}</p>
+       {:else}
+-        <p class="muted">{me.name} може кинути виклик до місця №{reachOf(game, me.id)}.</p>
++        <p class="muted">{me.name} {tr("може кинути виклик до місця №")}{reachOf(game, me.id)}.</p>
+         {#each targets as r (r.place)}
+           {@const block = challengeBlock(game, me.id, r.place)}
+           <div class="row">
+@@ -71,7 +72,7 @@
+             <img src={`/portraits/${r.f.portrait}`} alt={r.f.name} />
+             <span class="who"><b>{r.f.name}</b><small>OVR {ovrOf(r.f)} · {styleLabels[r.f.mainStyle]}{r.f.injury ? ' · 🩹' : ''}</small></span>
+             <span class="money">${prizeOf(game, r.place)}</span>
+-            <button class="go" disabled={!!block} title={block ?? ''} onclick={() => onfight(me!.id, r.place)}>Викликати</button>
++            <button class="go" disabled={!!block} title={block ?? ''} onclick={() => onfight(me!.id, r.place)}>{tr("Викликати")}</button>
+           </div>
+         {/each}
+       {/if}
+@@ -82,32 +83,32 @@
+     <PitCups {game} {squad} size={section === 'eight' ? 8 : 16} {onstart} {onround} />
+   {/key}
+ {:else if section === 'recruit'}
+-  <h4 style="color: #00e676">Вербування з підпілля</h4>
+-  <p>Переможені тобою в Кривавій ямі можуть приєднатися до клубу.<br />Склад: {squad.length}/{MAX_SQUAD} · Гроші: ${money}</p>
++  <h4 style="color: #00e676">{tr("Вербування з підпілля")}</h4>
++  <p>{tr("Переможені тобою в Кривавій ямі можуть приєднатися до клубу.")}<br />{tr("Склад:")} {squad.length}/{MAX_SQUAD} {tr("· Гроші: $")}{money}</p>
+   {#if recruits.length === 0}
+-    <div class="empty"><p>Поки нікого вербувати.</p><p>Перемагай у Кривавій ямі, щоб список поповнився.</p></div>
++    <div class="empty"><p>{tr("Поки нікого вербувати.")}</p><p>{tr("Перемагай у Кривавій ямі, щоб список поповнився.")}</p></div>
+   {:else}
+     {#each recruits as r (r.place)}
+       {@const fee = signFee(r.f.salary)}
+       <div class="row">
+         <img src={`/portraits/${r.f.portrait}`} alt={r.f.name} />
+-        <span class="who"><b>{r.f.name}</b><small>OVR {ovrOf(r.f)} · {styleLabels[r.f.mainStyle]} · {r.f.age} р.</small></span>
+-        <button class="go" disabled={full || money < fee} title={full ? 'Склад заповнений' : money < fee ? 'Не вистачає грошей' : ''}
+-          onclick={() => onsign(r.place)}>Контракт · ${fee}</button>
++        <span class="who"><b>{r.f.name}</b><small>OVR {ovrOf(r.f)} · {styleLabels[r.f.mainStyle]} · {r.f.age} {tr("р.")}</small></span>
++        <button class="go" disabled={full || money < fee} title={full ? tr("Склад заповнений") : money < fee ? tr("Не вистачає грошей") : ''}
++          onclick={() => onsign(r.place)}>{tr("Контракт · $")}{fee}</button>
+       </div>
+     {/each}
+   {/if}
+ {:else if section === 'circuit'}
+   {#if alive[0]}
+     <div class="champ">
+-      <small>ТРИМАЄ ЯМУ</small>
++      <small>{tr("ТРИМАЄ ЯМУ")}</small>
+       <h3>{alive[0].f.name}</h3>
+-      <span>OVR {ovrOf(alive[0].f)} · {styleLabels[alive[0].f.mainStyle]} · {alive[0].f.age} р.</span>
++      <span>OVR {ovrOf(alive[0].f)} · {styleLabels[alive[0].f.mainStyle]} · {alive[0].f.age} {tr("р.")}</span>
+     </div>
+   {/if}
+   <div class="wrap">
+     <table>
+-      <thead><tr><th>#</th><th>Бійчиня</th><th>Вік</th><th>Рівень</th><th>OVR</th><th>Стиль</th><th>Стан</th></tr></thead>
++      <thead><tr><th>#</th><th>{tr("Бійчиня")}</th><th>Вік</th><th>{tr("Рівень")}</th><th>OVR</th><th>{tr("Стиль")}</th><th>{tr("Стан")}</th></tr></thead>
+       <tbody>
+         {#each ladder as r (r.place)}
+           {@const dead = u.marks?.[r.place]?.dead}
+@@ -118,17 +119,17 @@
+             <td style="color: {tier(r.place)[1]}"><b>{tier(r.place)[0]}</b></td>
+             <td>{ovrOf(r.f)}</td>
+             <td>{styleLabels[r.f.mainStyle]}</td>
+-            <td>{dead ? '✝ Загинула' : u.signed.includes(r.place) ? 'У клубі' : r.f.injury ? `🩹 ${r.f.injury.weeks} тиж.` : 'Готова'}</td>
++            <td>{dead ? tr("✝ Загинула") : u.signed.includes(r.place) ? tr("У клубі") : r.f.injury ? `🩹 ${r.f.injury.weeks} тиж.` : tr("Готова")}</td>
+           </tr>
+         {/each}
+       </tbody>
+     </table>
+   </div>
+ {:else if !u.log?.length}
+-  <p class="muted">Історія підпілля поки порожня.</p>
++  <p class="muted">{tr("Історія підпілля поки порожня.")}</p>
+ {:else}
+   {#each [...u.log].reverse() as h}
+-    <p class="log" style="border-color: {h.won ? '#00e676' : '#ff5050'}">Сезон {h.season}, тиждень {h.week}: {h.text}</p>
++    <p class="log" style="border-color: {h.won ? '#00e676' : '#ff5050'}">{tr("Сезон")} {h.season}{tr(", тиждень")} {h.week}: {h.text}</p>
+   {/each}
+ {/if}
+ 
+diff --git a/src/ui/WeekReport.svelte b/src/ui/WeekReport.svelte
+index 45bdbfc..6287b80 100644
+--- a/src/ui/WeekReport.svelte
++++ b/src/ui/WeekReport.svelte
+@@ -8,6 +8,7 @@
+ </script>
+ 
+ <script lang="ts">
++  import { t as tr } from '../i18n.svelte';
+   let { week, rows, news = [], social = [], highlights = [], onclose }: {
+     week: number;
+     rows: ReportRow[];
+@@ -18,8 +19,8 @@
+   } = $props();
+ 
+   const labels: Record<StatKey, string> = {
+-    strength: 'сила', speed: 'швидкість', technique: 'техніка',
+-    stamina: 'витривалість', toughness: 'міцність',
++    strength: tr("сила"), speed: tr("швидкість"), technique: tr("техніка"),
++    stamina: tr("витривалість"), toughness: tr("міцність"),
+   };
+ 
+   let total = $derived(rows.reduce((s, r) => s + r.gains.reduce((a, g) => a + g.delta, 0), 0));
+@@ -32,21 +33,21 @@
+   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -->
+   <div class="card" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+     <div class="head">
+-      <h2>Тиждень {week}: звіт</h2>
+-      <button class="x" onclick={onclose} aria-label="Закрити">×</button>
++      <h2>Тиждень {week}{tr(": звіт")}</h2>
++      <button class="x" onclick={onclose} aria-label={tr("Закрити")}>×</button>
+     </div>
+ 
+     <div class="body">
+-      <p class="sub">Тиждень {week} завершено</p>
++      <p class="sub">Тиждень {week} {tr("завершено")}</p>
+             {#if highlights.length}
+-        <h3>🏆 Підсумки сезону</h3>
++        <h3>{tr("🏆 Підсумки сезону")}</h3>
+         <ul>
+           {#each highlights as h}<li class="news">{h}</li>{/each}
+         </ul>
+       {/if}
+-      <h3>💪 Результати тренувань</h3>
++      <h3>{tr("💪 Результати тренувань")}</h3>
+       {#if rows.length === 0}
+-        <p class="empty">Цього тижня ніхто не покращився.</p>
++        <p class="empty">{tr("Цього тижня ніхто не покращився.")}</p>
+       {:else}
+         <ul>
+           {#each rows as r}
+@@ -61,16 +62,16 @@
+             </li>
+           {/each}
+         </ul>
+-        <p class="total">Усього покращень: <b>{total}</b></p>
++        <p class="total">{tr("Усього покращень:")} <b>{total}</b></p>
+       {/if}
+         {#if news.length}
+-        <h3 class="market">📰 Ринок трансферів</h3>
++        <h3 class="market">{tr("📰 Ринок трансферів")}</h3>
+         <ul>
+           {#each news as n}<li class="news">{n}</li>{/each}
+         </ul>
+       {/if}
+         {#if social.length}
+-        <h3 class="market">💞 Відносини</h3>
++        <h3 class="market">{tr("💞 Відносини")}</h3>
+         <ul>
+           {#each social as n}<li class="news">{n}</li>{/each}
+         </ul>
+@@ -78,7 +79,7 @@
+     </div>
+ 
+     <div class="foot">
+-      <button class="close" onclick={onclose}>ЗАКРИТИ</button>
++      <button class="close" onclick={onclose}>{tr("ЗАКРИТИ")}</button>
+     </div>
+   </div>
+ </div>

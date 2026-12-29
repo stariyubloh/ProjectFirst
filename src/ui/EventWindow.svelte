@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   let { text, good, onclose }: { text: string; good: boolean; onclose: () => void } = $props();
 
   // перший символ тексту: значок події
@@ -7,11 +8,11 @@
 </script>
 
 <div class="overlay">
-  <div class={['modal', { good }]} role="dialog" aria-modal="true" aria-label="Подія">
+  <div class={['modal', { good }]} role="dialog" aria-modal="true" aria-label={tr("Подія")}>
     <div class="icon">{icon}</div>
-    <h3>{good ? 'Гарна новина' : 'Неприємність'}</h3>
+    <h3>{good ? tr("Гарна новина") : tr("Неприємність")}</h3>
     <p>{body}</p>
-    <button onclick={onclose}>Зрозуміло</button>
+    <button onclick={onclose}>{tr("Зрозуміло")}</button>
   </div>
 </div>
 

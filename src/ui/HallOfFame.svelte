@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import type { Club, Fighter, HallEntry, SeasonStat } from '../core/types';
   import { seasonTable, MIN_FIGHTS, POINTS } from '../core/hall';
   import { ARCHETYPES } from '../data/archtypes';
@@ -40,35 +41,34 @@
   const timesIn = (id: string) => hall.filter((h) => h.fighterId === id).length;
 </script>
 
-<h2>Зал слави</h2>
-<p class="sub">Статистика бійчинь за сезон і найкращі дівчата за всі сезони.</p>
+<h2>{tr("Зал слави")}</h2>
+<p class="sub">{tr("Статистика бійчинь за сезон і найкращі дівчата за всі сезони.")}</p>
 
 <section class="box">
   <div class="bhead">
     <div>
-      <h3>Сезон {season}: бійчині, що вийшли на ринг</h3>
+      <h3>{tr("Сезон")} {season}{tr(": бійчині, що вийшли на ринг")}</h3>
       <p class="muted">
-        Зіграно турів: {round} з {rounds}. Наприкінці сезону найкраща за балами
-        (мінімум {MIN_FIGHTS} бої) потрапить у Зал слави.
+        {tr("Зіграно турів:")} {round} {tr("з")} {rounds}{tr(". Наприкінці сезону найкраща за балами (мінімум")} {MIN_FIGHTS} {tr("бої) потрапить у Зал слави.")}
       </p>
     </div>
     <div class="seg">
-      <button class:on={scope === 'all'} onclick={() => (scope = 'all')}>Уся ліга</button>
-      <button class:on={scope === 'mine'} onclick={() => (scope = 'mine')}>Мій клуб</button>
+      <button class:on={scope === 'all'} onclick={() => (scope = 'all')}>{tr("Уся ліга")}</button>
+      <button class:on={scope === 'mine'} onclick={() => (scope = 'mine')}>{tr("Мій клуб")}</button>
     </div>
   </div>
 
   {#if rows.length === 0}
-    <p class="empty">У цьому сезоні ще не було жодного бою.</p>
+    <p class="empty">{tr("У цьому сезоні ще не було жодного бою.")}</p>
   {:else}
     <div class="wrap">
       <table>
         <thead>
           <tr>
-            <th>#</th><th class="l">Бійчиня</th>
-            <th title="Бої">Бої</th><th title="Перемоги">В</th><th title="Поразки">П</th>
-            <th title="Перемоги нокаутом">Нок.</th><th title="Виграні : програні раунди">Раунди</th>
-            <th title="Бали сезону">Бали</th>
+            <th>#</th><th class="l">{tr("Бійчиня")}</th>
+            <th title={tr("Бої")}>{tr("Бої")}</th><th title={tr("Перемоги")}>В</th><th title={tr("Поразки")}>П</th>
+            <th title={tr("Перемоги нокаутом")}>{tr("Нок.")}</th><th title={tr("Виграні : програні раунди")}>{tr("Раунди")}</th>
+            <th title={tr("Бали сезону")}>{tr("Бали")}</th>
           </tr>
         </thead>
         <tbody>
@@ -83,9 +83,9 @@
                   <Portrait portrait={f.portrait} name={f.name} width={34} height={40} />
                   <div>
                     <button class="link" onclick={() => onprofile(r.id)}>{f.name}</button>
-                    {#if hallIds.has(r.id)}<span title="Вже в Залі слави">🏆</span>{/if}
-                    {#if r.id === leaderId}<em>лідер</em>{/if}
-                    <small>{c ? c.name : 'Вільна агентка'}</small>
+                    {#if hallIds.has(r.id)}<span title={tr("Вже в Залі слави")}>🏆</span>{/if}
+                    {#if r.id === leaderId}<em>{tr("лідер")}</em>{/if}
+                    <small>{c ? c.name : tr("Вільна агентка")}</small>
                   </div>
                 </div>
               </td>
@@ -100,26 +100,24 @@
   {/if}
 
   <details class="rules">
-    <summary>Як рахуються бали</summary>
+    <summary>{tr("Як рахуються бали")}</summary>
     <p>
-      Перемога +{POINTS.win} · нокаут додатково +{POINTS.knockout} · виграний раунд +{POINTS.roundWon} ·
-      програний раунд {POINTS.roundLost} · поразка {POINTS.loss}.
-      Нокаут вважається рахунком 5:0.
+      {tr("Перемога +")}{POINTS.win} {tr("· нокаут додатково +")}{POINTS.knockout} {tr("· виграний раунд +")}{POINTS.roundWon} {tr("· програний раунд")} {POINTS.roundLost} {tr("· поразка")} {POINTS.loss}{tr(". Нокаут вважається рахунком 5:0.")}
     </p>
   </details>
 </section>
 
 <section class="box">
-  <h3>🏆 Зал слави</h3>
+  <h3>{tr("🏆 Зал слави")}</h3>
   {#if cards.length === 0}
     <p class="empty">
-      Поки порожньо. Кращі бійчині кожного сезону потраплятимуть сюди після його завершення.
+      {tr("Поки порожньо. Кращі бійчині кожного сезону потраплятимуть сюди після його завершення.")}
     </p>
   {:else}
     <div class="cards">
       {#each cards as h (h.season)}
         <article class="hcard">
-          <div class="ribbon">Сезон {h.season}</div>
+          <div class="ribbon">{tr("Сезон")} {h.season}</div>
           <div class="top">
             <Portrait portrait={h.portrait} name={h.name} width={90} height={110} />
             <div class="info">
@@ -133,25 +131,25 @@
                 {#if archLabel(h.archetype)}<span class="atag">{archLabel(h.archetype)}</span>{/if}
               </p>
               {#if timesIn(h.fighterId) > 1}
-                <span class="multi">Зал слави ×{timesIn(h.fighterId)}</span>
+                <span class="multi">{tr("Зал слави ×")}{timesIn(h.fighterId)}</span>
               {/if}
             </div>
-            <div class="score"><b>{h.score}</b><small>балів</small></div>
+            <div class="score"><b>{h.score}</b><small>{tr("балів")}</small></div>
           </div>
 
           <div class="nums">
-            <div><b>{h.stat.fights}</b><small>Бої</small></div>
+            <div><b>{h.stat.fights}</b><small>{tr("Бої")}</small></div>
             <div><b>{h.stat.wins}/{h.stat.losses}</b><small>В/П</small></div>
-            <div><b>{h.stat.knockouts}</b><small>Нокаути</small></div>
-            <div><b>{h.stat.roundsWon}:{h.stat.roundsLost}</b><small>Раунди</small></div>
+            <div><b>{h.stat.knockouts}</b><small>{tr("Нокаути")}</small></div>
+            <div><b>{h.stat.roundsWon}:{h.stat.roundsLost}</b><small>{tr("Раунди")}</small></div>
             <div><b>{h.ovr}</b><small>OVR</small></div>
             <div><b>{h.age}</b><small>Вік</small></div>
           </div>
 
           <p class="foot">
-            {#if h.championClub}Чемпіон ліги: <b>{h.championClub}</b>.{/if}
+            {#if h.championClub}{tr("Чемпіон ліги:")} <b>{h.championClub}</b>.{/if}
             {#if h.runnersUp.length}
-              Також у трійці: {h.runnersUp.map((r) => `${r.name} (${r.score})`).join(', ')}.
+              {tr("Також у трійці:")} {h.runnersUp.map((r) => `${r.name} (${r.score})`).join(', ')}.
             {/if}
           </p>
         </article>

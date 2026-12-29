@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import Appearance from './Appearance.svelte';
   import Motives from './Motives.svelte';
   import { seasonSalary } from '../core/transfers';
@@ -13,8 +14,8 @@
   let { fighter, onclose }: { fighter: Fighter; onclose: () => void } = $props();
 
   const labels: Record<string, string> = {
-    strength: 'Сила', speed: 'Швидкість', technique: 'Техніка',
-    stamina: 'Витривалість', toughness: 'Міцність',
+    strength: tr("Сила"), speed: tr("Швидкість"), technique: tr("Техніка"),
+    stamina: tr("Витривалість"), toughness: tr("Міцність"),
   };
 
   let ovr = $derived(
@@ -48,13 +49,13 @@
 
       <div class="info">
         <h2>{fighter.name}</h2>
-        <p>Вік: <b>{fighter.age}</b> · OVR: <b class="accent">{ovr}</b></p>
-        <p>Потенціал: <Stars value={fighter.potential} size={16} /> · стеля <b>{ceilingFor(fighter)}</b></p>
-        <p>Країна: <b>{fighter.country}</b></p>
-        <p>Стиль: <b>{styleLabels[fighter.mainStyle]}</b></p>
-        <p>Архетип: <b>{ARCHETYPES[fighter.archetype].label}</b></p>
+        <p>{tr("Вік:")} <b>{fighter.age}</b> · OVR: <b class="accent">{ovr}</b></p>
+        <p>{tr("Потенціал:")} <Stars value={fighter.potential} size={16} /> {tr("· стеля")} <b>{ceilingFor(fighter)}</b></p>
+        <p>{tr("Країна:")} <b>{fighter.country}</b></p>
+        <p>{tr("Стиль:")} <b>{styleLabels[fighter.mainStyle]}</b></p>
+        <p>{tr("Архетип:")} <b>{ARCHETYPES[fighter.archetype].label}</b></p>
         <Appearance {fighter} />
-        <p>Рекорд: <b>{fighter.wins}/{fighter.losses}</b> · Зарплата за сезон: <b>${seasonSalary(fighter.salary)}</b></p>
+        <p>{tr("Рекорд:")} <b>{fighter.wins}/{fighter.losses}</b> {tr("· Зарплата за сезон:")} <b>${seasonSalary(fighter.salary)}</b></p>
       </div>
     </div>
 
@@ -62,7 +63,7 @@
       <p>🏆 {t}</p>
     {/each}
 
-    <h4>Характеристики</h4>
+    <h4>{tr("Характеристики")}</h4>
     {#each Object.entries(fighter.stats) as [key, value]}
       <div class="stat">
         <span class="label">{labels[key]}</span>
@@ -73,20 +74,20 @@
 
     <Motives {fighter} />
 
-    <h4>Стан</h4>
-    {#if fighter.injury}<p>🩹 {fighter.injury.name}: ще {fighter.injury.weeks} тиж.</p>{/if}
+    <h4>{tr("Стан")}</h4>
+    {#if fighter.injury}<p>🩹 {fighter.injury.name}{tr(": ще")} {fighter.injury.weeks} {tr("тиж.")}</p>{/if}
     <div class="stat">
-      <span class="label">Фанати</span>
+      <span class="label">{tr("Фанати")}</span>
       <div class="bar"><div class="fill good" style="width: {fansOf(fighter)}%"></div></div>
       <span class="num">{fansOf(fighter)}</span>
     </div>
     <div class="stat">
-      <span class="label">Стрес</span>
+      <span class="label">{tr("Стрес")}</span>
       <div class="bar"><div class="fill bad" style="width: {stressOf(fighter)}%"></div></div>
       <span class="num">{stressOf(fighter)}</span>
     </div>
     <div class="stat">
-      <span class="label">Стиль</span>
+      <span class="label">{tr("Стиль")}</span>
       <div class="bar"><div class="fill good" style="width: {masteryOf(fighter)}%"></div></div>
       <span class="num">{masteryOf(fighter)}</span>
     </div>
@@ -102,7 +103,7 @@
     </div>
 
     <div class="actions">
-      <button onclick={onclose}>Закрити</button>
+      <button onclick={onclose}>{tr("Закрити")}</button>
     </div>
   </div>
 </div>

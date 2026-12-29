@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import type { Club, Fighter, Relation, RelationKind } from '../core/types';
   import { intensity, pairKey } from '../core/relations';
   import { KIND_INFO, KIND_ORDER } from '../data/relationKinds';
@@ -52,10 +53,10 @@
 </script>
 
 <h2>Відносини</h2>
-<p class="sub">Бої, спільні тренування й характери змінюють стосунки між бійчинями.</p>
+<p class="sub">{tr("Бої, спільні тренування й характери змінюють стосунки між бійчинями.")}</p>
 
 <section class="box">
-  <h3>Карта роздягальні</h3>
+  <h3>{tr("Карта роздягальні")}</h3>
   <div class="wrap">
     <table class="matrix">
       <thead>
@@ -89,11 +90,11 @@
 
 <div class="toolbar">
   <div class="seg">
-    <button class:on={scope === 'mine'} onclick={() => (scope = 'mine')}>Мій клуб</button>
-    <button class:on={scope === 'all'} onclick={() => (scope = 'all')}>Уся ліга</button>
+    <button class:on={scope === 'mine'} onclick={() => (scope = 'mine')}>{tr("Мій клуб")}</button>
+    <button class:on={scope === 'all'} onclick={() => (scope = 'all')}>{tr("Уся ліга")}</button>
   </div>
   <div class="chips">
-    <button class:on={filter === 'all'} onclick={() => (filter = 'all')}>Усі ({scoped.length})</button>
+    <button class:on={filter === 'all'} onclick={() => (filter = 'all')}>{tr("Усі (")}{scoped.length})</button>
     {#each kinds as k}
       <button class:on={filter === k} onclick={() => (filter = k)}
         style="--c: {KIND_INFO[k].color}">{KIND_INFO[k].icon} {KIND_INFO[k].label} ({countOf(k)})</button>
@@ -102,7 +103,7 @@
 </div>
 
 {#if rows.length === 0}
-  <p class="empty">Тут поки порожньо. Стосунки з'являться після кількох боїв і тижнів у клубі.</p>
+  <p class="empty">{tr("Тут поки порожньо. Стосунки з'являться після кількох боїв і тижнів у клубі.")}</p>
 {/if}
 
 <div class="grid">
@@ -112,23 +113,23 @@
       <div class="people">
         <div class="who">
           <Portrait portrait={row.a.portrait} name={row.a.name} width={48} height={56} />
-          <b>{row.a.name}</b><small>{clubOf[row.a.id] ?? 'Вільна агентка'}</small>
+          <b>{row.a.name}</b><small>{clubOf[row.a.id] ?? tr("Вільна агентка")}</small>
         </div>
         <span class="badge" style="color: {info.color}; border-color: {info.color}">
           {info.icon} {info.label}
         </span>
         <div class="who">
           <Portrait portrait={row.b.portrait} name={row.b.name} width={48} height={56} />
-          <b>{row.b.name}</b><small>{clubOf[row.b.id] ?? 'Вільна агентка'}</small>
+          <b>{row.b.name}</b><small>{clubOf[row.b.id] ?? tr("Вільна агентка")}</small>
         </div>
       </div>
 
       <div class="meters">
-        <div><span>Дружба {row.r.bond > 0 ? '+' : ''}{row.r.bond}</span>
+        <div><span>{tr("Дружба")} {row.r.bond > 0 ? '+' : ''}{row.r.bond}</span>
           <div class="bar"><div class="fill friend" style="width: {(row.r.bond + 100) / 2}%"></div></div></div>
-        <div><span>Суперництво {row.r.rivalry}</span>
+        <div><span>{tr("Суперництво")} {row.r.rivalry}</span>
           <div class="bar"><div class="fill rival" style="width: {row.r.rivalry}%"></div></div></div>
-        <div><span>Романтика {row.r.romance}</span>
+        <div><span>{tr("Романтика")} {row.r.romance}</span>
           <div class="bar"><div class="fill love" style="width: {row.r.romance}%"></div></div></div>
       </div>
 
@@ -138,11 +139,11 @@
 </div>
 
 <details class="legend">
-  <summary>Що означають відносини</summary>
+  <summary>{tr("Що означають відносини")}</summary>
   {#each KIND_ORDER.filter((k) => k !== 'acquaintances') as k}
     <p>
       <b style="color: {KIND_INFO[k].color}">{KIND_INFO[k].icon} {KIND_INFO[k].label}</b><br />
-      Бій: {KIND_INFO[k].fight}<br />Клуб: {KIND_INFO[k].club}
+      {tr("Бій:")} {KIND_INFO[k].fight}<br />{tr("Клуб:")} {KIND_INFO[k].club}
     </p>
   {/each}
 </details>

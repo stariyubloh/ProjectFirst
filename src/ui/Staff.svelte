@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import type { GameState } from '../core/types';
   import { coaches, ROLES, type Role } from '../data/staff';
   import { coachOf } from '../core/staff';
@@ -10,8 +11,8 @@
   let weekly = $derived(roles.reduce((s, r) => s + (coachOf(game, r)?.salary ?? 0), 0));
 </script>
 
-<h3>Тренерський штаб</h3>
-<p class="hint">Зарплати за тиждень: ${weekly}. Ефекти спрацьовують при переході на новий тиждень.</p>
+<h3>{tr("Тренерський штаб")}</h3>
+<p class="hint">{tr("Зарплати за тиждень: $")}{weekly}{tr(". Ефекти спрацьовують при переході на новий тиждень.")}</p>
 
 {#each roles as role (role)}
   {@const current = coachOf(game, role)}
@@ -22,12 +23,12 @@
       {#each coaches.filter((c) => c.role === role) as c (c.id)}
         <div class={['card', { on: current?.id === c.id }]}>
           <b>{c.name}</b>
-          <span>{'★'.repeat(c.level)} · ${c.salary}/тиж.</span>
-          {#if c.spec}<small>Спеціалізація: {styleLabels[c.spec]}</small>{/if}
+          <span>{'★'.repeat(c.level)} · ${c.salary}{tr("/тиж.")}</span>
+          {#if c.spec}<small>{tr("Спеціалізація:")} {styleLabels[c.spec]}</small>{/if}
           {#if current?.id === c.id}
-            <button onclick={() => onfire(role)}>Звільнити</button>
+            <button onclick={() => onfire(role)}>{tr("Звільнити")}</button>
           {:else}
-            <button class="go" onclick={() => onhire(c.id)}>Найняти</button>
+            <button class="go" onclick={() => onhire(c.id)}>{tr("Найняти")}</button>
           {/if}
         </div>
       {/each}

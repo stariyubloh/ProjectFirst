@@ -1,16 +1,17 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import type { RequestAnswer } from '../core/loyalty';
 
   let { name, onanswer }: { name: string; onanswer: (a: RequestAnswer) => void } = $props();
 </script>
 
 <div class="overlay">
-  <div class="modal" role="dialog" aria-modal="true" aria-label="Прохання про трансфер">
-    <h3>🚪 {name} хоче піти</h3>
-    <p>«Я не бачу тут свого майбутнього. Виставіть мене на трансфер».</p>
-    <button class="go" onclick={() => onanswer('list')}>Виставити на трансфер</button>
-    <button onclick={() => onanswer('talk')}>Поговорити</button>
-    <button onclick={() => onanswer('refuse')}>Відмовити</button>
+  <div class="modal" role="dialog" aria-modal="true" aria-label={tr("Прохання про трансфер")}>
+    <h3>🚪 {name} {tr("хоче піти")}</h3>
+    <p>{tr("«Я не бачу тут свого майбутнього. Виставіть мене на трансфер».")}</p>
+    <button class="go" onclick={() => onanswer('list')}>{tr("Виставити на трансфер")}</button>
+    <button onclick={() => onanswer('talk')}>{tr("Поговорити")}</button>
+    <button onclick={() => onanswer('refuse')}>{tr("Відмовити")}</button>
   </div>
 </div>
 

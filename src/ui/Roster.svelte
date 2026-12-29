@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import Appearance from './Appearance.svelte';
   import Motives from './Motives.svelte';
   import { seasonSalary } from '../core/transfers';
@@ -62,8 +63,8 @@
   }
 
   const statLabels: Record<string, string> = {
-    strength: 'Сила', speed: 'Швидкість', technique: 'Техніка',
-    stamina: 'Витривалість', toughness: 'Міцність',
+    strength: tr("Сила"), speed: tr("Швидкість"), technique: tr("Техніка"),
+    stamina: tr("Витривалість"), toughness: tr("Міцність"),
   };
 
   const ovr = (f: Fighter) =>
@@ -90,22 +91,22 @@
 {/snippet}
 
 <h2>Склад</h2>
-<p class="sub">Керуй бійчинями, стеж за втомою й дивись характеристики.</p>
+<p class="sub">{tr("Керуй бійчинями, стеж за втомою й дивись характеристики.")}</p>
 
 <section class="hier">
   <div class="hhead">
-    <b>ІЄРАРХІЯ РОЗДЯГАЛЬНІ</b>
-    <span>— рейтинг авторитету, визначає, хто кине виклик альфі</span>
-    {#if hierarchy.appointed}<button class="reset" onclick={onresetalpha}>Віддати титул найсильнішій</button>{/if}
+    <b>{tr("ІЄРАРХІЯ РОЗДЯГАЛЬНІ")}</b>
+    <span>{tr("— рейтинг авторитету, визначає, хто кине виклик альфі")}</span>
+    {#if hierarchy.appointed}<button class="reset" onclick={onresetalpha}>{tr("Віддати титул найсильнішій")}</button>{/if}
   </div>
   <div class="chips">
     {#each hierarchy.rows as row, i (row.id)}
       {@const isAlpha = row.id === hierarchy.alphaId}
       {@const isChallenger = row.id === hierarchy.challengerId}
       <button class={['chip', { alpha: isAlpha, challenger: isChallenger }]} onclick={() => (selectedId = row.id)}>
-        <small>{isAlpha ? 'АЛЬФА' : isChallenger ? 'ПРЕТЕНДЕНТКА' : `#${i + 1}`}</small>
+        <small>{isAlpha ? tr("АЛЬФА") : isChallenger ? tr("ПРЕТЕНДЕНТКА") : `#${i + 1}`}</small>
         <b>{isAlpha ? '👑 ' : isChallenger ? '⚔️ ' : ''}{row.name}</b>
-        <small>авт. {row.authority}</small>
+        <small>{tr("авт.")} {row.authority}</small>
       </button>
     {/each}
   </div>
@@ -123,17 +124,17 @@
             <b>{f.name}</b>
             <Stars value={f.potential} size={13} />
             <span class="atag">{ARCHETYPES[f.archetype].label}</span>
-            {#if f.farewell}<span class="atag last">🏁 Останній сезон</span>{/if}
-            <span class="atag">{mains.includes(f.id) ? '★ Основна' : lineup.includes(f.id) ? '⇄ Заміна' : wants(f.id) ? '⚔ Хоче в основу' : 'Запасна'}</span>
-            {#if f.injury}<span class="badge">🩹 {f.injury.weeks} тиж.</span>{:else if f.id === fightingId}<span class="badge">У бою</span>{/if}
+            {#if f.farewell}<span class="atag last">{tr("🏁 Останній сезон")}</span>{/if}
+            <span class="atag">{mains.includes(f.id) ? tr("★ Основна") : lineup.includes(f.id) ? tr("⇄ Заміна") : wants(f.id) ? tr("⚔ Хоче в основу") : tr("Запасна")}</span>
+            {#if f.injury}<span class="badge">🩹 {f.injury.weeks} {tr("тиж.")}</span>{:else if f.id === fightingId}<span class="badge">{tr("У бою")}</span>{/if}
           </div>
-          <span class="age">Вік: {f.age}</span>
+          <span class="age">{tr("Вік:")} {f.age}</span>
         </div>
         <div class="mini">
           <div><small>OVR</small><b>{ovr(f)}</b></div>
 
-          <div><small>Перемоги</small><b>{f.wins}</b></div>
-          <div><small>Стиль</small><b>{styleLabels[f.mainStyle]}</b></div>
+          <div><small>{tr("Перемоги")}</small><b>{f.wins}</b></div>
+          <div><small>{tr("Стиль")}</small><b>{styleLabels[f.mainStyle]}</b></div>
           <div><small>Мораль</small><b>{f.morale}%</b></div>
         </div>
         <small>Втома</small>
@@ -153,15 +154,15 @@
           {selected.country}
         </span>
         <p>Вік {selected.age} · OVR <b class="accent">{ovr(selected)}</b>
-          · Авторитет <b class="accent">{authorityOf(selected)}</b></p>
+          {tr("· Авторитет")} <b class="accent">{authorityOf(selected)}</b></p>
         <Appearance fighter={selected} />
         {#if selected.farewell}
-          <p class="career last">🏁 Прощальний сезон: після нього вона завершить кар'єру.</p>
+          <p class="career last">{tr("🏁 Прощальний сезон: після нього вона завершить кар'єру.")}</p>
         {:else if selected.age >= DECLINE_AGE}
-          <p class="career">📉 Спад форми: щосезону слабшає, тренується лише техніка.</p>
+          <p class="career">{tr("📉 Спад форми: щосезону слабшає, тренується лише техніка.")}</p>
         {/if}
-        <p>Потенціал: <Stars value={selected.potential} size={18} />
-          · стеля OVR <b class="accent">{ceilingFor(selected)}</b></p>
+        <p>{tr("Потенціал:")} <Stars value={selected.potential} size={18} />
+          {tr("· стеля OVR")} <b class="accent">{ceilingFor(selected)}</b></p>
         <p class="styles">
           <span class="tag main">{styleLabels[selected.mainStyle]}</span>
         </p>
@@ -169,28 +170,28 @@
           {ARCHETYPES[selected.archetype].label}</span>
           <small class="tagline">{ARCHETYPES[selected.archetype].tagline}</small></p>
         {#if wants(selected.id)}
-          <p class="career">⚔ Хоче в основу: {wants(selected.id)}.</p>
+          <p class="career">{tr("⚔ Хоче в основу:")} {wants(selected.id)}.</p>
         {/if}
         <button class="pick" onclick={() => onpick(selected.id)}
           disabled={selected.id === fightingId || !!selected.injury || !lineup.includes(selected.id)}>
-          {selected.id === fightingId ? 'Вже обрана для бою' : 'Обрати для бою'}
+          {selected.id === fightingId ? tr("Вже обрана для бою") : tr("Обрати для бою")}
         </button>
         <button class="pick" onclick={() => onmain(selected.id)} disabled={mains.includes(selected.id)}>
-          {mains.includes(selected.id) ? '★ Основна у стилі' : 'Зробити основною'}
+          {mains.includes(selected.id) ? tr("★ Основна у стилі") : tr("Зробити основною")}
         </button>
         <button class="pick" onclick={() => onalpha(selected.id)} disabled={selected.id === hierarchy.alphaId}>
-          {selected.id === hierarchy.alphaId ? '👑 Альфа роздягальні' : 'Зробити альфою'}
+          {selected.id === hierarchy.alphaId ? tr("👑 Альфа роздягальні") : tr("Зробити альфою")}
         </button>
-        <button class="pick" onclick={() => (storyOpen = true)}>📖 Її історія</button>
+        <button class="pick" onclick={() => (storyOpen = true)}>{tr("📖 Її історія")}</button>
         {#if storyOpen}<HerStory fighter={selected} onclose={() => (storyOpen = false)} />{/if}
         <div class="release">
           {#if listed[selected.id] !== undefined}
-            <span>На трансфері за <b>${listed[selected.id]}</b></span>
-            <button class="cancel" onclick={() => onunlist(selected.id)}>Зняти з трансферу</button>
+            <span>{tr("На трансфері за")} <b>${listed[selected.id]}</b></span>
+            <button class="cancel" onclick={() => onunlist(selected.id)}>{tr("Зняти з трансферу")}</button>
           {:else}
             <button class="outline" disabled={fighters.length <= minSquad}
               title={fighters.length <= minSquad ? `Мінімум ${minSquad} бійчини у складі` : ''}
-              onclick={() => openSell(selected.id)}>Виставити на трансфер</button>
+              onclick={() => openSell(selected.id)}>{tr("Виставити на трансфер")}</button>
           {/if}
         </div>
       </div>
@@ -198,50 +199,50 @@
 
     <div class="cols">
       <div>
-        <h3>Контракт</h3>
+        <h3>{tr("Контракт")}</h3>
         <div class="box">
-          <p><b>Зарплата:</b> ${seasonSalary(selected.salary)} / сезон</p>
+          <p><b>{tr("Зарплата:")}</b> ${seasonSalary(selected.salary)} {tr("/ сезон")}</p>
           {#if selected.contract}
-            <p><b>Контракт:</b> ще {selected.contract.until - season + 1} р. · відступні ${selected.contract.release}</p>
+            <p><b>{tr("Контракт:")}</b> {tr("ще")} {selected.contract.until - season + 1} {tr("р. · відступні $")}{selected.contract.release}</p>
           {/if}
-          <button class="pick" onclick={() => onrenew(selected.id)}>Продовжити контракт</button>
-          <p><b>Рекорд:</b> {selected.wins} перемог / {selected.losses} поразок</p>
+          <button class="pick" onclick={() => onrenew(selected.id)}>{tr("Продовжити контракт")}</button>
+          <p><b>{tr("Рекорд:")}</b> {selected.wins} {tr("перемог /")} {selected.losses} {tr("поразок")}</p>
           {#each selected.titles ?? [] as t}<p>🏆 {t}</p>{/each}
         </div>
       </div>
 
       <div>
-        <h3>Стан</h3>
-        {#if selected.injury}<p class="flaw">🩹 {selected.injury.name}: ще {selected.injury.weeks} тиж.</p>{/if}
+        <h3>{tr("Стан")}</h3>
+        {#if selected.injury}<p class="flaw">🩹 {selected.injury.name}{tr(": ще")} {selected.injury.weeks} {tr("тиж.")}</p>{/if}
         <div class="stat"><span>Мораль</span><b>{selected.morale}%</b></div>
         {@render bar(selected.morale, 'good')}
         <div class="stat"><span>Втома</span><b>{selected.fatigue}%</b></div>
         {@render bar(selected.fatigue, 'warn')}
-        <div class="stat"><span>Стрес</span><b>{stressOf(selected)}%</b></div>
+        <div class="stat"><span>{tr("Стрес")}</span><b>{stressOf(selected)}%</b></div>
         {@render bar(stressOf(selected))}
-        <div class="stat"><span>Володіння стилем</span><b>{masteryOf(selected)}%</b></div>
+        <div class="stat"><span>{tr("Володіння стилем")}</span><b>{masteryOf(selected)}%</b></div>
         {@render bar(masteryOf(selected), 'good')}
-        <div class="stat"><span>Фанати</span><b>{fansOf(selected)}</b></div>
+        <div class="stat"><span>{tr("Фанати")}</span><b>{fansOf(selected)}</b></div>
         {@render bar(fansOf(selected), 'good')}
       </div>
     </div>
 
     <div class="cols">
       <div>
-        <h3>Плюси архетипу</h3>
+        <h3>{tr("Плюси архетипу")}</h3>
         {#each ARCHETYPES[selected.archetype].perks as p}<p class="perk">+ {p}</p>{/each}
       </div>
       <div>
-        <h3>Мінуси архетипу</h3>
+        <h3>{tr("Мінуси архетипу")}</h3>
         {#each ARCHETYPES[selected.archetype].flaws as p}<p class="flaw">− {p}</p>{/each}
       </div>
     </div>
     <div class="cols">
       <div>
-          <div class="stat"><span>Зараз {ovr(selected)}</span><b>стеля {ceilingFor(selected)}</b></div>
+          <div class="stat"><span>{tr("Зараз")} {ovr(selected)}</span><b>{tr("стеля")} {ceilingFor(selected)}</b></div>
         {@render bar((ovr(selected) / ceilingFor(selected)) * 100, 'good')}
-        <h3>Основні характеристики</h3>
-        <p class="muted">Зараз / максимум. Максимуми особисті для кожної дівчини.</p>
+        <h3>{tr("Основні характеристики")}</h3>
+        <p class="muted">{tr("Зараз / максимум. Максимуми особисті для кожної дівчини.")}</p>
         {#each Object.entries(selected.stats) as [key, value]}
           {@const max = maxStat(selected, key as keyof Fighter['stats'])}
           <div class="stat"><span>{statLabels[key]}</span>{@render limit(value, max)}</div>
@@ -253,8 +254,8 @@
       </div>
 
       <div>
-        <h3>Схильність до стилю</h3>
-        <p class="muted">Зараз / максимум</p>
+        <h3>{tr("Схильність до стилю")}</h3>
+        <p class="muted">{tr("Зараз / максимум")}</p>
         <div class="aff">
           <span>{styleLabels[selected.mainStyle]}</span>
           {@render limit(affinity(selected), affinityMax(selected), true)}
@@ -274,7 +275,7 @@
         </span>
       </div>
     {:else}
-      <p class="muted">Особливих стосунків поки немає.</p>
+      <p class="muted">{tr("Особливих стосунків поки немає.")}</p>
     {/each}
     </div>
   </div>
@@ -283,14 +284,14 @@
 
 {#if sellId}
   <div class="overlay">
-    <div class="modal" role="dialog" aria-modal="true" aria-label="Виставити на трансфер">
-      <h3>Виставити на трансфер</h3>
+    <div class="modal" role="dialog" aria-modal="true" aria-label={tr("Виставити на трансфер")}>
+      <h3>{tr("Виставити на трансфер")}</h3>
       <p>{fighters.find((f) => f.id === sellId)?.name}</p>
-      <p class="muted">Ринкова ціна ${marketPrice(sellId)}, максимум ${maxPrice(sellId)}</p>
-      <input type="number" min="1" max={maxPrice(sellId)} step="100" bind:value={price} aria-label="Ціна" />
+      <p class="muted">{tr("Ринкова ціна $")}{marketPrice(sellId)}{tr(", максимум $")}{maxPrice(sellId)}</p>
+      <input type="number" min="1" max={maxPrice(sellId)} step="100" bind:value={price} aria-label={tr("Ціна")} />
       <div class="release">
-        <button class="danger" disabled={!valid} onclick={confirmSell}>Виставити</button>
-        <button class="cancel" onclick={() => (sellId = null)}>Скасувати</button>
+        <button class="danger" disabled={!valid} onclick={confirmSell}>{tr("Виставити")}</button>
+        <button class="cancel" onclick={() => (sellId = null)}>{tr("Скасувати")}</button>
       </div>
     </div>
   </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import type { Fighter } from '../core/types';
   import { ARCHETYPES } from '../data/archtypes';
 
@@ -7,18 +8,18 @@
   let filter = $state<'all' | 'up' | 'down'>('all');
   let entries = $derived([...(fighter.moraleLog ?? [])].reverse()
     .filter((e) => filter === 'all' || (filter === 'up' ? e.d > 0 : e.d < 0)));
-  const filters = [['all', 'Усе'], ['up', '▲ Піднялася'], ['down', '▼ Впала']] as const;
+  const filters = [['all', tr("Усе")], ['up', tr("▲ Піднялася")], ['down', tr("▼ Впала")]] as const;
 </script>
 
 <div class="overlay">
-  <div class="modal" role="dialog" aria-modal="true" aria-label="Історія бійчині">
+  <div class="modal" role="dialog" aria-modal="true" aria-label={tr("Історія бійчині")}>
     <header>
-      <h3>Історія: {fighter.name}</h3>
-      <button onclick={onclose} aria-label="Закрити">×</button>
+      <h3>{tr("Історія:")} {fighter.name}</h3>
+      <button onclick={onclose} aria-label={tr("Закрити")}>×</button>
     </header>
     <p class="intro">
-      Виступає за: {fighter.country}. Рекорд {fighter.wins}–{fighter.losses}.
-      {ARCHETYPES[fighter.archetype].tagline}. Зараз мораль <b>{fighter.morale}%</b>.
+      {tr("Виступає за:")} {fighter.country}{tr(". Рекорд")} {fighter.wins}–{fighter.losses}.
+      {ARCHETYPES[fighter.archetype].tagline}{tr(". Зараз мораль")} <b>{fighter.morale}%</b>.
     </p>
     <div class="filters">
       {#each filters as [id, label]}
@@ -33,7 +34,7 @@
           <small>{e.w === undefined ? '' : `С${e.s} · Т${e.w}`} · {e.v}%</small>
         </li>
       {:else}
-        <li class="empty">Поки що нічого не зачепило її за живе.</li>
+        <li class="empty">{tr("Поки що нічого не зачепило її за живе.")}</li>
       {/each}
     </ul>
   </div>

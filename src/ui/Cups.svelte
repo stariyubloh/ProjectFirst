@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import Bracket, { type Match, type Side } from './Bracket.svelte';
   import type { GameState, Fighter } from '../core/types';
   import { cupsOf, roundName, CUP_NAMES, SIZE, CUP_MORALE, type CupKind } from '../core/cups';
@@ -39,40 +40,40 @@
 </script>
 
 <h3>Турніри</h3>
-<p class="hint">Чемпіонат світу проходить після кожного сезону, командний 3×3 — після кожного другого. Втома не накопичується.</p>
+<p class="hint">{tr("Чемпіонат світу проходить після кожного сезону, командний 3×3 — після кожного другого. Втома не накопичується.")}</p>
 
 {#if !running}
   {#each cups.pending as p (p.kind)}
     <div class="card">
-      <b>{CUP_NAMES[p.kind]} · сезон {p.season}</b>
-      <span class="hint">Нагорода: кубок і +{CUP_MORALE} моралі всій команді.</span>
+      <b>{CUP_NAMES[p.kind]} {tr("· сезон")} {p.season}</b>
+      <span class="hint">{tr("Нагорода: кубок і +")}{CUP_MORALE} {tr("моралі всій команді.")}</span>
       {#each { length: SIZE[p.kind] } as _, i}
         <select value={picks[i]} onchange={(e) => (picks[i] = e.currentTarget.value)}>
-          <option value="">Бійчиня {i + 1}</option>
+          <option value="">{tr("Бійчиня")} {i + 1}</option>
           {#each squad as f (f.id)}<option value={f.id}>{f.name} · OVR {ovrOf(f)}</option>{/each}
         </select>
       {/each}
-      <button class="go" disabled={!ready(p.kind)} onclick={() => onstart(p.kind, chosen(p.kind))}>Почати турнір</button>
+      <button class="go" disabled={!ready(p.kind)} onclick={() => onstart(p.kind, chosen(p.kind))}>{tr("Почати турнір")}</button>
     </div>
   {:else}
-    <p>Зараз доступних турнірів немає. Дограй сезон ліги.</p>
+    <p>{tr("Зараз доступних турнірів немає. Дограй сезон ліги.")}</p>
   {/each}
 {/if}
 
 {#if b}
-  <h4>{CUP_NAMES[b.kind]} · сезон {b.season}</h4>
+  <h4>{CUP_NAMES[b.kind]} {tr("· сезон")} {b.season}</h4>
   {#if !running}
-    <p>🏆 Переможець: <b>{label(b.champion!)}</b></p>
+    <p>{tr("🏆 Переможець:")} <b>{label(b.champion!)}</b></p>
   {/if}
   <Bracket {rounds} onfight={running ? onround : undefined} onsim={running ? () => onround() : undefined} />
 {/if}
 
-<p>🏆 Твої кубки: <b>{cups.past.filter((w) => w.club === game.clubs[game.playerClubId].name).length}</b></p>
+<p>{tr("🏆 Твої кубки:")} <b>{cups.past.filter((w) => w.club === game.clubs[game.playerClubId].name).length}</b></p>
 
 {#if cups.past.length}
-  <h4>Переможці минулих турнірів</h4>
+  <h4>{tr("Переможці минулих турнірів")}</h4>
   {#each [...cups.past].reverse() as w}
-    <p>Сезон {w.season} · {CUP_NAMES[w.kind]}: <b>{w.club}</b> ({w.names})</p>
+    <p>{tr("Сезон")} {w.season} · {CUP_NAMES[w.kind]}: <b>{w.club}</b> ({w.names})</p>
   {/each}
 {/if}
 

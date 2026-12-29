@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
   import { activities } from '../core/activities';
 
   let { used, money, onrun }: { used: boolean; money: number; onrun: (id: string) => void } = $props();
 </script>
 
-<p class="hint">{used ? 'Цього тижня активність уже проведена.' : 'Можна провести одну активність на тиждень.'}</p>
+<p class="hint">{used ? tr("Цього тижня активність уже проведена.") : tr("Можна провести одну активність на тиждень.")}</p>
 <div class="grid">
   {#each activities as a (a.id)}
     <div class="card" style="border-top-color: {a.color}">
@@ -12,7 +13,7 @@
       <b style="color: {a.color}">{a.name}</b>
       <p class="plus">+ {a.bonus}</p>
       <p class="minus">− {a.debuff}</p>
-      <button style="background: {a.color}" disabled={used || money < a.cost} onclick={() => onrun(a.id)}>Провести · ${a.cost}</button>
+      <button style="background: {a.color}" disabled={used || money < a.cost} onclick={() => onrun(a.id)}>{tr("Провести · $")}{a.cost}</button>
     </div>
   {/each}
 </div>

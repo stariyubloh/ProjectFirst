@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t as tr } from '../i18n.svelte';
+  import { t, i18n, setLang } from '../i18n.svelte';
   import { roster } from '../data/roster';
   import Flag from './Flag.svelte';
   import { OBJECTIVES, TIERS } from '../data/board';
@@ -8,32 +10,34 @@
   const hasSave = loadGame() !== null;
 
   function newGame() {
-    if (hasSave && !confirm('Почати нову гру? Поточне збереження буде замінено.')) return;
+    if (hasSave && !confirm(t('Почати нову гру? Поточне збереження буде замінено.'))) return;
     step = 'select';
   }
   let step = $state<'title' | 'select'>('title');
 </script>
 
 <div class="menu">
+  <p><button onclick={() => setLang('uk')} disabled={i18n.lang === 'uk'}>{tr("Українська")}</button>
+    <button onclick={() => setLang('en')} disabled={i18n.lang === 'en'}>English</button></p>
   {#if step === 'title'}
     <h1>Fight Manager</h1>
-    <p class="sub">Керуй жіночим бойовим клубом</p>
-    {#if hasSave}<button class="big" onclick={oncontinue}>Продовжити</button>{/if}
-    <button class="big" onclick={newGame}>Нова гра</button>
+    <p class="sub">{t('Керуй жіночим бойовим клубом')}</p>
+    {#if hasSave}<button class="big" onclick={oncontinue}>{t('Продовжити')}</button>{/if}
+    <button class="big" onclick={newGame}>{t('Нова гра')}</button>
   {:else}
-    <h2>Обери клуб</h2>
+    <h2>{t('Обери клуб')}</h2>
     <div class="grid">
       {#each roster as c}
         <button class="card" onclick={() => onstart(c.code)}>
           <Flag code={c.code} size={96} />
           <span>{c.club}</span>
-          <small>{TIERS[OBJECTIVES[c.code].tier].label}</small>
-          <small>Топ-{OBJECTIVES[c.code].place} · шанс {OBJECTIVES[c.code].chance}%</small>
+          <small>{t(TIERS[OBJECTIVES[c.code].tier].label)}</small>
+          <small>{t('Топ-{0} · шанс {1}%', OBJECTIVES[c.code].place, OBJECTIVES[c.code].chance)}</small>
           <small><i>«{OBJECTIVES[c.code].quote}»</i></small>
         </button>
       {/each}
     </div>
-    <button class="back" onclick={() => (step = 'title')}>← Назад</button>
+    <button class="back" onclick={() => (step = 'title')}>{t('← Назад')}</button>
   {/if}
 </div>
 
