@@ -1,0 +1,342 @@
+diff --git a/src/data/appearance.ts b/src/data/appearance.ts
+new file mode 100644
+index 0000000..8f56064
+--- /dev/null
++++ b/src/data/appearance.ts
+@@ -0,0 +1,276 @@
++// Зовнішній опис дівчат. Ключ це файл портрета, тому опис «переїжджає» разом із фото.
++// Заповнюй лише те, що потрібно: порожні поля гра не показує.
++export type Appearance = {
++  height: string;  // зріст
++  weight: string;  // вага
++  build: string;   // статура
++  hair: string;    // волосся
++  note: string;    // особлива риса (показується курсивом)
++};
++
++export const APPEARANCE: Record<string, Appearance> = {
++  // Anya (Україна)
++  'p1.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Veronica (Україна)
++  'p2.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Nastya (Україна)
++  'p3.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Oleksandra (Україна)
++  'p4.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Katya (Україна)
++  'p5.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Sofia (Україна)
++  'p6.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Aurora (Італія)
++  'p7.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Francesca (Італія)
++  'p8.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Alice (Італія)
++  'p9.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Rosa (Італія)
++  'p10.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Serena (Італія)
++  'p11.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Maria (Італія)
++  'p12.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Lucía (Іспанія)
++  'p13.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Martina (Іспанія)
++  'p14.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Valeria (Іспанія)
++  'p15.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Vera (Іспанія)
++  'p16.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Camila (Іспанія)
++  'p17.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Zoe (Іспанія)
++  'p18.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Camille (Франція)
++  'p19.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Manon (Франція)
++  'p20.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Margaux (Франція)
++  'p21.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Juliette (Франція)
++  'p22.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Capucine (Франція)
++  'p23.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Inès (Франція)
++  'p24.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Agnieszka (Польща)
++  'p25.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Weronika (Польща)
++  'p26.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Zofia (Польща)
++  'p27.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Karolina (Польща)
++  'p28.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Dominika (Польща)
++  'p29.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Kamila (Польща)
++  'p30.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Greta (Німеччина)
++  'p31.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Svenja (Німеччина)
++  'p32.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Franziska (Німеччина)
++  'p33.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Lena (Німеччина)
++  'p34.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Britta (Німеччина)
++  'p35.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Nadine (Німеччина)
++  'p36.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Astrid (Швеція)
++  'p37.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Saga (Швеція)
++  'p38.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Freja (Швеція)
++  'p39.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Elsa (Швеція)
++  'p40.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Sigrid (Швеція)
++  'p41.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Linnea (Швеція)
++  'p42.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Charlotte (Британія)
++  'p43.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Poppy (Британія)
++  'p44.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Imogen (Британія)
++  'p45.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Harriet (Британія)
++  'p46.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Eleanor (Британія)
++  'p47.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Phoebe (Британія)
++  'p48.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Jessica (США)
++  'p49.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Ashley (США)
++  'p50.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Megan (США)
++  'p51.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Taylor (США)
++  'p52.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Brooke (США)
++  'p53.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Savannah (США)
++  'p54.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Yuki (Японія)
++  'p55.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Sakura (Японія)
++  'p56.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Haruka (Японія)
++  'p57.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Mio (Японія)
++  'p58.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Noriko (Японія)
++  'p59.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Akari (Японія)
++  'p60.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Camila (Бразилія)
++  'p61.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Beatriz (Бразилія)
++  'p62.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Larissa (Бразилія)
++  'p63.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Fernanda (Бразилія)
++  'p64.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Gabriela (Бразилія)
++  'p65.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Thaís (Бразилія)
++  'p66.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Andreea (Румунія)
++  'p67.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Ioana (Румунія)
++  'p68.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Elena (Румунія)
++  'p69.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Maria (Румунія)
++  'p70.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Cristina (Румунія)
++  'p71.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Diana (Румунія)
++  'p72.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Valeria (Мексика)
++  'p73.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Ximena (Мексика)
++  'p74.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Guadalupe (Мексика)
++  'p75.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Daniela (Мексика)
++  'p76.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Renata (Мексика)
++  'p77.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Itzel (Мексика)
++  'p78.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Mei (Китай)
++  'p79.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Lan (Китай)
++  'p80.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Xiu (Китай)
++  'p81.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Jing (Китай)
++  'p82.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Hua (Китай)
++  'p83.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Yan (Китай)
++  'p84.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Elif (Туреччина)
++  'p85.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Zeynep (Туреччина)
++  'p86.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Ayşe (Туреччина)
++  'p87.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Merve (Туреччина)
++  'p88.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Selin (Туреччина)
++  'p89.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Büşra (Туреччина)
++  'p90.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Inês (Португалія)
++  'p91.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Matilde (Португалія)
++  'p92.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Joana (Португалія)
++  'p93.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Rita (Португалія)
++  'p94.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Sofia (Португалія)
++  'p95.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Marta (Португалія)
++  'p96.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Sloane (підпілля)
++  'p97.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Freya (підпілля)
++  'p98.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Rocco (підпілля)
++  'p99.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Anika (підпілля)
++  'p100.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Marta (підпілля)
++  'p101.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Olga (підпілля)
++  'p102.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Brenna (підпілля)
++  'p103.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Morgan (підпілля)
++  'p104.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Tamsin (підпілля)
++  'p105.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Nadia (підпілля)
++  'p106.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Iris (підпілля)
++  'p107.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Ines (підпілля)
++  'p108.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Ingrid (підпілля), Hana (підпілля), Zelda (підпілля)
++  'p109.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Valeria (підпілля), Rhea (підпілля)
++  'p110.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Gia (підпілля)
++  'p111.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Ksenia (підпілля), Lexi (підпілля)
++  'p112.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Selene (підпілля), Talon (підпілля)
++  'p113.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Lucia (підпілля), Ivy (підпілля)
++  'p114.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Svetlana (підпілля), Hera (підпілля)
++  'p115.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Magda (підпілля), Diana (підпілля)
++  'p116.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Raven (підпілля), Bianca (підпілля)
++  'p117.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Lilith (підпілля), Fiona (підпілля)
++  'p118.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Zoya (підпілля), Nika (підпілля)
++  'p119.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Kaelen (підпілля), Juno (підпілля)
++  'p120.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Yuki (підпілля), Pola (підпілля)
++  'p121.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Noor (підпілля)
++  'p122.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Amara (підпілля)
++  'p123.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Keira (підпілля)
++  'p124.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Dina (підпілля)
++  'p125.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Rosa (підпілля)
++  'p126.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Tia (підпілля)
++  'p127.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Serena (підпілля)
++  'p128.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Athena (підпілля)
++  'p129.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Elena (підпілля)
++  'p130.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Mila (підпілля)
++  'p131.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++  // Carmen (підпілля)
++  'p132.jpg': { height: '', weight: '', build: '', hair: '', note: '' },
++};
+diff --git a/src/ui/Appearance.svelte b/src/ui/Appearance.svelte
+new file mode 100644
+index 0000000..18f8937
+--- /dev/null
++++ b/src/ui/Appearance.svelte
+@@ -0,0 +1,18 @@
++<script lang="ts">
++  import type { Fighter } from '../core/types';
++  import { APPEARANCE } from '../data/appearance';
++
++  let { fighter }: { fighter: Fighter } = $props();
++  let a = $derived(APPEARANCE[fighter.portrait]);
++  let facts = $derived(a ? [a.height, a.weight, a.build, a.hair].filter(Boolean) : []);
++</script>
++
++{#if facts.length || a?.note}
++  <p class="look">
++    {facts.join(' · ')}{#if facts.length && a?.note}{' · '}{/if}{#if a?.note}<i>{a.note}</i>{/if}
++  </p>
++{/if}
++
++<style>
++  .look { margin: 4px 0; font-size: 14px; line-height: 1.4; opacity: 0.75; }
++</style>
+diff --git a/src/ui/FighterProfile.svelte b/src/ui/FighterProfile.svelte
+index c649ce9..302b335 100644
+--- a/src/ui/FighterProfile.svelte
++++ b/src/ui/FighterProfile.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import Appearance from './Appearance.svelte';
+   import Motives from './Motives.svelte';
+   import { seasonSalary } from '../core/transfers';
+   import { fansOf } from '../core/press';
+@@ -52,6 +53,7 @@
+         <p>Країна: <b>{fighter.country}</b></p>
+         <p>Стиль: <b>{styleLabels[fighter.mainStyle]}</b></p>
+         <p>Архетип: <b>{ARCHETYPES[fighter.archetype].label}</b></p>
++        <Appearance {fighter} />
+         <p>Рекорд: <b>{fighter.wins}/{fighter.losses}</b> · Зарплата за сезон: <b>${seasonSalary(fighter.salary)}</b></p>
+       </div>
+     </div>
+diff --git a/src/ui/Roster.svelte b/src/ui/Roster.svelte
+index 63f71c6..bab3303 100644
+--- a/src/ui/Roster.svelte
++++ b/src/ui/Roster.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++  import Appearance from './Appearance.svelte';
+   import Motives from './Motives.svelte';
+   import { seasonSalary } from '../core/transfers';
+   import type { Fighter } from '../core/types';
+@@ -150,6 +151,7 @@
+         </span>
+         <p>Вік {selected.age} · OVR <b class="accent">{ovr(selected)}</b>
+           · Авторитет <b class="accent">{authorityOf(selected)}</b></p>
++        <Appearance fighter={selected} />
+         {#if selected.farewell}
+           <p class="career last">🏁 Прощальний сезон: після нього вона завершить кар'єру.</p>
+         {:else if selected.age >= DECLINE_AGE}

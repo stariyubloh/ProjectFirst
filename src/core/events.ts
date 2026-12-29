@@ -1,3 +1,4 @@
+import { moveMorale } from './morale';
 import type { GameState, Fighter } from './types';
 import { canGrow } from './rating';
 import { changeAuthority } from './authority';
@@ -18,7 +19,7 @@ const events: Event[] = [
   // позитивні
   (s) => { money(s, 6000); return '🤝 Місцевий спонсор виділив клубу $6000.'; },
   (_s, _q, f) => {
-    f.morale = clamp(f.morale + 15); changeAuthority(f, 8);
+    moveMorale(f, 15, 'Про неї зняли телесюжет'); changeAuthority(f, 8);
     return `📺 Про ${f.name} зняли сюжет: мораль +15, авторитет +8.`;
   },
   (_s, _q, f) => {
@@ -28,7 +29,7 @@ const events: Event[] = [
     return `✨ У ${f.name} прорив на тренуваннях: техніка й швидкість +1.`;
   },
   (_s, q) => {
-    q.forEach((f) => (f.morale = clamp(f.morale + 8)));
+    q.forEach((f) => moveMorale(f, 8, 'Фанати влаштували команді свято'));
     return '🎉 Фанати влаштували команді свято: мораль +8 усім.';
   },
   (s, q, a) => {
@@ -48,7 +49,7 @@ const events: Event[] = [
   },
   (s) => { money(s, -4000); return '🚿 У клубі прорвало трубу: ремонт коштував $4000.'; },
   (_s, _q, f) => {
-    f.morale = clamp(f.morale - 20); changeAuthority(f, -6);
+    moveMorale(f, -20, 'Скандальна стаття в пресі'); changeAuthority(f, -6);
     return `📰 Скандальна стаття про ${f.name}: мораль −20, авторитет −6.`;
   },
   (s, q, a) => {

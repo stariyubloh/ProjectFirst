@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Appearance from './Appearance.svelte';
   import Motives from './Motives.svelte';
   import { seasonSalary } from '../core/transfers';
   import { fansOf } from '../core/press';
@@ -52,6 +53,7 @@
         <p>Країна: <b>{fighter.country}</b></p>
         <p>Стиль: <b>{styleLabels[fighter.mainStyle]}</b></p>
         <p>Архетип: <b>{ARCHETYPES[fighter.archetype].label}</b></p>
+        <Appearance {fighter} />
         <p>Рекорд: <b>{fighter.wins}/{fighter.losses}</b> · Зарплата за сезон: <b>${seasonSalary(fighter.salary)}</b></p>
       </div>
     </div>

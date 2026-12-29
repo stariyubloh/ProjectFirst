@@ -1,0 +1,694 @@
+diff --git a/src/core/activities.ts b/src/core/activities.ts
+index 4c220c0..da40a0a 100644
+--- a/src/core/activities.ts
++++ b/src/core/activities.ts
+@@ -1,3 +1,4 @@
++import { moveMorale } from './morale';
+ import type { GameState, Fighter, StatKey } from './types';
+ import { canGrow } from './rating';
+ import { changeAuthority } from './authority';
+@@ -15,7 +16,8 @@ export type Activity = {
+ const clamp = (n: number) => Math.max(0, Math.min(100, n));
+ const shuffle = <T>(a: T[]) => [...a].sort(() => Math.random() - 0.5);
+ const pairsOf = (s: Fighter[]) => s.flatMap((a, i) => s.slice(i + 1).map((b) => [a, b] as const));
+-const all = (c: Ctx, key: 'morale' | 'fatigue', d: number) => c.squad.forEach((f) => (f[key] = clamp(f[key] + d)));
++const tire = (c: Ctx, d: number) => c.squad.forEach((f) => (f.fatigue = clamp(f.fatigue + d)));
++const mood = (c: Ctx, d: number, why: string) => c.squad.forEach((f) => moveMorale(f, d, why));
+ 
+ // +1 до характеристики кільком випадковим, але не вище стелі потенціалу
+ function train(c: Ctx, keys: StatKey[], count: number) {
+@@ -36,28 +38,28 @@ export const activities: Activity[] = [
+   { id: 'spa', icon: '🛁', name: 'СПА-день', color: '#ff80ab', cost: 4000,
+     bonus: 'Втома −25, мораль +5 усім', debuff: 'Одна розслабиться: сила −1',
+     run: (c) => {
+-      all(c, 'fatigue', -25); all(c, 'morale', 5);
++      tire(c, -25); mood(c, 5, 'СПА-день');
+       const f = shuffle(c.squad)[0]; f.stats.strength = Math.max(1, f.stats.strength - 1);
+       c.out.push(`${f.name} занадто розслабилась.`);
+     } },
+   { id: 'sparring', icon: '🥊', name: 'Жорсткий спаринг', color: '#ff4d1a', cost: 2500,
+     bonus: 'Сила й техніка +1 двом дівчатам', debuff: 'Втома +20, мораль −5, можлива сварка',
+-    run: (c) => { train(c, ['strength', 'technique'], 2); all(c, 'fatigue', 20); all(c, 'morale', -5); quarrel(c, 0.6); } },
++    run: (c) => { train(c, ['strength', 'technique'], 2); tire(c, 20); mood(c, -5, 'Жорсткий спаринг'); quarrel(c, 0.6); } },
+   { id: 'hike', icon: '🏕️', name: 'Похід у гори', color: '#f59e0b', cost: 3000,
+     bonus: 'Витривалість +1 трьом, мораль +10', debuff: 'Втома +15',
+-    run: (c) => { train(c, ['stamina'], 3); all(c, 'morale', 10); all(c, 'fatigue', 15); } },
++    run: (c) => { train(c, ['stamina'], 3); mood(c, 10, 'Похід у гори'); tire(c, 15); } },
+   { id: 'ice', icon: '🧊', name: 'Крижане загартування', color: '#38bdf8', cost: 2000,
+     bonus: 'Міцність +1 трьом', debuff: 'Мораль −10',
+-    run: (c) => { train(c, ['toughness'], 3); all(c, 'morale', -10); } },
++    run: (c) => { train(c, ['toughness'], 3); mood(c, -10, 'Крижане загартування'); } },
+   { id: 'dance', icon: '💃', name: 'Танці', color: '#ec4899', cost: 2000,
+     bonus: 'Швидкість +1 трьом, мораль +5', debuff: 'Втома +12',
+-    run: (c) => { train(c, ['speed'], 3); all(c, 'morale', 5); all(c, 'fatigue', 12); } },
++    run: (c) => { train(c, ['speed'], 3); mood(c, 5, 'Танці'); tire(c, 12); } },
+   { id: 'master', icon: '🥋', name: 'Майстер-клас чемпіонки', color: '#a855f7', cost: 6000,
+     bonus: 'Техніка +1 чотирьом', debuff: 'Альфа ображена: мораль −12',
+     run: (c) => {
+       train(c, ['technique'], 4);
+       const alpha = c.state.fighters[hierarchyOf(c.state, c.state.playerClubId).alphaId];
+-      alpha.morale = clamp(alpha.morale - 12);
++      moveMorale(alpha, -12, 'Майстер-клас запрошеної чемпіонки: вчити мала вона');
+       c.out.push(`${alpha.name} вважає, що вчити мала вона.`);
+     } },
+   { id: 'talk', icon: '💬', name: 'Відверта розмова', color: '#10b981', cost: 1000,
+diff --git a/src/core/cups.ts b/src/core/cups.ts
+index c948428..bfdf938 100644
+--- a/src/core/cups.ts
++++ b/src/core/cups.ts
+@@ -1,3 +1,4 @@
++import { moveMorale } from './morale';
+ import { kindBetween } from './relations';
+ import type { GameState, Fighter } from './types';
+ import { simulateFight, type FightResult } from './fight';
+@@ -104,7 +105,7 @@ function finishCup(state: GameState, c: CupState, b: Bracket, winner: number) {
+   const entry = b.entries[winner];
+   for (const id of state.clubs[entry.clubId].fighterIds) {
+     const f = state.fighters[id];
+-    f.morale = Math.min(100, f.morale + CUP_MORALE);
++    moveMorale(f, CUP_MORALE, 'Клуб виграв турнір');
+   }
+   if (entry.clubId === state.playerClubId) sponsorCup(state, b.kind);
+   entry.ids.forEach((id) => changeAuthority(state.fighters[id], 10));
+diff --git a/src/core/events.ts b/src/core/events.ts
+index cdc3782..fb84078 100644
+--- a/src/core/events.ts
++++ b/src/core/events.ts
+@@ -1,3 +1,4 @@
++import { moveMorale } from './morale';
+ import type { GameState, Fighter } from './types';
+ import { canGrow } from './rating';
+ import { changeAuthority } from './authority';
+@@ -18,7 +19,7 @@ const events: Event[] = [
+   // позитивні
+   (s) => { money(s, 6000); return '🤝 Місцевий спонсор виділив клубу $6000.'; },
+   (_s, _q, f) => {
+-    f.morale = clamp(f.morale + 15); changeAuthority(f, 8);
++    moveMorale(f, 15, 'Про неї зняли телесюжет'); changeAuthority(f, 8);
+     return `📺 Про ${f.name} зняли сюжет: мораль +15, авторитет +8.`;
+   },
+   (_s, _q, f) => {
+@@ -28,7 +29,7 @@ const events: Event[] = [
+     return `✨ У ${f.name} прорив на тренуваннях: техніка й швидкість +1.`;
+   },
+   (_s, q) => {
+-    q.forEach((f) => (f.morale = clamp(f.morale + 8)));
++    q.forEach((f) => moveMorale(f, 8, 'Фанати влаштували команді свято'));
+     return '🎉 Фанати влаштували команді свято: мораль +8 усім.';
+   },
+   (s, q, a) => {
+@@ -48,7 +49,7 @@ const events: Event[] = [
+   },
+   (s) => { money(s, -4000); return '🚿 У клубі прорвало трубу: ремонт коштував $4000.'; },
+   (_s, _q, f) => {
+-    f.morale = clamp(f.morale - 20); changeAuthority(f, -6);
++    moveMorale(f, -20, 'Скандальна стаття в пресі'); changeAuthority(f, -6);
+     return `📰 Скандальна стаття про ${f.name}: мораль −20, авторитет −6.`;
+   },
+   (s, q, a) => {
+diff --git a/src/core/fight.ts b/src/core/fight.ts
+index 83d81de..6c0eefd 100644
+--- a/src/core/fight.ts
++++ b/src/core/fight.ts
+@@ -1,3 +1,4 @@
++import { moveMorale } from './morale';
+ import { kindBetween } from './relations';
+ import { motiveBonus, furious, motivesAfterFight } from './motives';
+ import { injureAfterFight } from './injuries';
+@@ -105,8 +106,8 @@ export function applyResult(state: GameState, res: FightResult) {
+   const rl = mine.has(l.id) ? rehabFactor(state) : 1;
+   w.fatigue = Math.min(100, w.fatigue + Math.round(15 * fw.fatigue * rw));
+   l.fatigue = Math.min(100, l.fatigue + Math.round(25 * fl.fatigue * rl));
+-  w.morale = Math.min(100, w.morale + Math.round(8 * fw.moraleWin));
+-  l.morale = Math.max(0, l.morale - Math.round(10 * fl.moraleLoss));
++  moveMorale(w, Math.round(8 * fw.moraleWin), `Перемога над ${l.name} (${res.method})`);
++  moveMorale(l, -Math.round(10 * fl.moraleLoss), `Поразка від ${w.name} (${res.method})`);
+   recordFight(state, res);
+   recordSeasonStats(state, res);
+   recordMyFight(state, res);
+diff --git a/src/core/hierarchy.ts b/src/core/hierarchy.ts
+index dafd6f2..0b64d54 100644
+--- a/src/core/hierarchy.ts
++++ b/src/core/hierarchy.ts
+@@ -1,3 +1,4 @@
++import { moveMorale } from './morale';
+ import { hasDrive, furious, motivesAfterFight } from './motives';
+ import { injureAfterFight } from './injuries';
+ import type { GameState, Fighter } from './types';
+@@ -50,8 +51,8 @@ export function appointAlpha(state: GameState, fighterId: string): string {
+   const f = state.fighters[fighterId];
+   club.alphaId = fighterId;
+   if (old.id !== f.id) {
+-    old.morale = clamp(old.morale - 10);
+-    f.morale = clamp(f.morale + 5);
++    moveMorale(old, -10, `Титул альфи віддали без бою: ${f.name}`);
++    moveMorale(f, 5, 'Призначена альфою роздягальні');
+   }
+   return `${f.name} тепер альфа роздягальні.${old.id !== f.id ? ` ${old.name} цим незадоволена.` : ''}`;
+ }
+@@ -89,8 +90,8 @@ export function resolveChallenge(
+   state.clubs[clubId].alphaId = winner.id;
+   changeAuthority(winner, 12);
+   changeAuthority(loser, -12);
+-  winner.morale = clamp(winner.morale + 8);
+-  loser.morale = clamp(loser.morale - 12);
++  moveMorale(winner, 8, `Виграла бій за титул альфи в ${loser.name}`);
++  moveMorale(loser, -12, `Програла бій за титул альфи: ${winner.name}`);
+   for (const f of [winner, loser]) f.fatigue = clamp(f.fatigue + 10);
+   recordFight(state, res);
+   if (clubId === state.playerClubId) delete state.challenge;
+@@ -118,7 +119,7 @@ export function weeklyHierarchy(state: GameState): string[] {
+     const alpha = state.fighters[h.alphaId];
+     if (authorityOf(alpha) < LOW_AUTHORITY) {
+       for (const id of club.fighterIds) {
+-        if (id !== alpha.id) state.fighters[id].morale = clamp(state.fighters[id].morale - 2);
++        if (id !== alpha.id) moveMorale(state.fighters[id], -2, `Не поважає альфу роздягальні: ${alpha.name}`);
+       }
+       if (mine) news.push(`Роздягальня не поважає ${alpha.name}: мораль команди падає.`);
+     }
+diff --git a/src/core/history.ts b/src/core/history.ts
+index 23372f7..4bc10a8 100644
+--- a/src/core/history.ts
++++ b/src/core/history.ts
+@@ -17,7 +17,8 @@ export function recordMyFight(state: GameState, res: FightResult) {
+   if (!won && !mine.includes(res.loserId)) return;
+   const meId = won ? res.winnerId : res.loserId;
+   const oppId = won ? res.loserId : res.winnerId;
+-  (state.myFights ??= []).push({
++  if (!state.myFights) state.myFights = [];   // інакше перший бій губиться (проксі Svelte)
++  state.myFights.push({
+     season: state.league.season, week: state.week,
+     meId, meName: state.fighters[meId].name,
+     oppId,
+diff --git a/src/core/lineup.ts b/src/core/lineup.ts
+index 71a3c89..d0cae5f 100644
+--- a/src/core/lineup.ts
++++ b/src/core/lineup.ts
+@@ -1,3 +1,4 @@
++import { moveMorale } from './morale';
+ // Основні та запасні: на кожен стиль у клубі одна основна, решта з тим самим стилем — запасні.
+ import type { GameState, Fighter } from './types';
+ import type { Style } from '../data/styles';
+@@ -48,8 +49,6 @@ export function lockMains(state: GameState, clubId: string) {
+   }
+ }
+ 
+-const clamp = (n: number) => Math.max(0, Math.min(100, n));
+-
+ export function setMain(state: GameState, fighterId: string): string {
+   const f = state.fighters[fighterId];
+   const clubId = state.playerClubId;
+@@ -62,7 +61,7 @@ export function setMain(state: GameState, fighterId: string): string {
+ 
+   // знята з основи ображається; сильніша за нову основну ображається вдвічі
+   const insulted = ovrOf(old) > ovrOf(f);
+-  old.morale = clamp(old.morale - (insulted ? 12 : 5));
+-  f.morale = clamp(f.morale + 5);
++  moveMorale(old, -(insulted ? 12 : 5), `Тренер віддав її місце в основі: ${f.name}`);
++  moveMorale(f, 5, `Отримала місце в основі замість ${old.name}`);
+   return `${f.name} тепер основна у своєму стилі. ${old.name} ${insulted ? 'вважає це несправедливим' : 'незадоволена'}.`;
+ }
+diff --git a/src/core/lineupFights.ts b/src/core/lineupFights.ts
+index 0fed44e..383730b 100644
+--- a/src/core/lineupFights.ts
++++ b/src/core/lineupFights.ts
+@@ -1,3 +1,4 @@
++import { moveMorale } from './morale';
+ // Бої за основу: запасна може вимагати бій в основної свого стилю. Переможниця стає основною.
+ import type { GameState, Fighter } from './types';
+ import type { Style } from '../data/styles';
+@@ -104,8 +105,8 @@ export function resolveLineupFight(
+   motivesAfterFight(state, winner, loser);
+   changeAuthority(winner, 5);
+   changeAuthority(loser, -5);
+-  winner.morale = clamp(winner.morale + 8);
+-  loser.morale = clamp(loser.morale - 10);
++  moveMorale(winner, 8, `Виграла бій за основу в ${loser.name}`);
++  moveMorale(loser, -10, `Програла бій за основу: ${winner.name}`);
+   for (const f of [winner, loser]) f.fatigue = clamp(f.fatigue + 10);
+   recordFight(state, res);
+   (state.clubs[clubId].starters ??= {})[challenger.mainStyle] = winner.id;
+@@ -126,9 +127,9 @@ export function refuseLineupFight(state: GameState): string {
+   const calm = f.archetype === 'iceQueen' || f.archetype === 'veteran';
+   const [morale, loyalty] = proud ? [15, 12] : calm ? [6, 4] : [10, 8];
+   const unfair = ovrOf(f) > ovrOf(main) ? 1 : 0.6;   // слабшій відмова не така образлива
+-  f.morale = clamp(f.morale - morale * unfair);
++  moveMorale(f, -morale * unfair, 'Тренер відмовив у бою за основу');
+   f.loyalty = clamp(loyaltyOf(f) - loyalty * unfair);
+-  main.morale = clamp(main.morale + 3);
++  moveMorale(main, 3, `Тренер захистив її місце від ${f.name}`);
+   setCooldown(state, state.clubs[state.playerClubId].id, f.mainStyle, REFUSE_COOLDOWN);
+   return `Ти відмовив ${f.name} у бою за основу. ${proud ? 'Вона розлючена.' : 'Вона незадоволена.'}`;
+ }
+@@ -154,7 +155,7 @@ export function weeklyLineupFights(state: GameState): string[] {
+       for (const c of list) {
+         if (c.gap < 2 || c.f.archetype === 'iceQueen') continue;
+         const hot = c.f.archetype === 'alpha' || c.f.archetype === 'rebel' || hasDrive(c.f, 'dominance');
+-        c.f.morale = clamp(c.f.morale - (hot ? 3 : 2));
++        moveMorale(c.f, hot ? -3 : -2, `Сидить у запасі позаду слабшої: ${c.main.name}`);
+       }
+     }
+ 
+diff --git a/src/core/loyalty.ts b/src/core/loyalty.ts
+index 1860d99..61bfe3a 100644
+--- a/src/core/loyalty.ts
++++ b/src/core/loyalty.ts
+@@ -1,3 +1,4 @@
++import { moveMorale } from './morale';
+ import type { GameState, Fighter } from './types';
+ import { hasDrive } from './motives';
+ import { listFighter, askingPrice } from './transferMarket';
+@@ -62,6 +63,6 @@ export function answerRequest(state: GameState, answer: RequestAnswer): { ok: bo
+     return { ok: false, text: `Розмова з ${f.name} нічого не дала.` };
+   }
+   change(f, -10);
+-  f.morale = clamp(f.morale - 15);
++  moveMorale(f, -15, 'Клуб відмовився відпустити її');
+   return { ok: false, text: `${f.name} ображена відмовою.` };
+ }
+diff --git a/src/core/morale.ts b/src/core/morale.ts
+new file mode 100644
+index 0000000..e5595c3
+--- /dev/null
++++ b/src/core/morale.ts
+@@ -0,0 +1,37 @@
++// Єдине місце, де змінюється мораль: кожна зміна з причиною потрапляє в історію дівчини.
++import type { Fighter, GameState } from './types';
++
++export type MoraleEntry = {
++  d: number;        // на скільки змінилася
++  v: number;        // якою стала
++  why: string;
++  s?: number;       // сезон і тиждень проставляє stampMorale
++  w?: number;
++};
++
++const KEEP_MINE = 300;    // записів у дівчат твого клубу
++const KEEP_OTHER = 30;    // в інших, щоб збереження не розросталося
++
++export function moveMorale(f: Fighter, delta: number, why: string) {
++  const next = Math.max(0, Math.min(100, Math.round(f.morale + delta)));
++  const d = next - f.morale;
++  f.morale = next;
++  if (!d) return;
++  // не `(f.moraleLog ??= []).push`: у $state такий вираз повертає масив без проксі, і перший запис губиться
++  if (!f.moraleLog) f.moraleLog = [];
++  f.moraleLog.push({ d, v: next, why });
++}
++
++export function stampMorale(state: GameState) {
++  const mine = new Set(state.clubs[state.playerClubId].fighterIds);
++  for (const f of Object.values(state.fighters)) {
++    const log = f.moraleLog;
++    if (!log?.length || log[log.length - 1].w !== undefined) continue;
++    for (let i = log.length - 1; i >= 0 && log[i].w === undefined; i--) {
++      log[i].s = state.league.season;
++      log[i].w = state.week;
++    }
++    const keep = mine.has(f.id) ? KEEP_MINE : KEEP_OTHER;
++    if (log.length > keep) log.splice(0, log.length - keep);
++  }
++}
+diff --git a/src/core/motives.ts b/src/core/motives.ts
+index 7a40dd3..4bfa731 100644
+--- a/src/core/motives.ts
++++ b/src/core/motives.ts
+@@ -1,3 +1,4 @@
++import { moveMorale } from './morale';
+ import type { GameState, Fighter, RelationKind } from './types';
+ import { MOTIVES, type Drive, type Behavior } from '../data/motives';
+ import { isStarter } from './starters';
+@@ -40,14 +41,14 @@ export function motivesAfterFight(state: GameState, w: Fighter, l: Fighter) {
+   const kind = kindBetween(state, w.id, l.id);
+   const b = behaviorOf(w, kind);
+   if (b === 'domination') {
+-    l.morale = clamp(l.morale - 10);
++    moveMorale(l, -10, `${w.name} зламала її психологічно`);
+     l.stress = clamp((l.stress ?? 20) + 12);
+   } else if (b === 'humiliate') {
+-    l.morale = clamp(l.morale - 12);
++    moveMorale(l, -12, `${w.name} принизила її після бою`);
+     changeAuthority(l, -3);
+     w.fans = clamp((w.fans ?? 10) + 4);
+   } else if (b === 'surpass') changeAuthority(w, 3);
+-  if (hasDrive(l, 'revenge') && isRival(kind)) l.morale = clamp(l.morale - 20);
++  if (hasDrive(l, 'revenge') && isRival(kind)) moveMorale(l, -20, `Не змогла помститися: ${w.name}`);
+   for (const [f, o] of [[w, l], [l, w]]) {
+     if (hasDrive(f, 'mastery') && ovrOf(o) >= ovrOf(f)) {
+       nudge(state, f.id, o.id, { bond: 8, rivalry: -8, romance: 0 });
+@@ -73,7 +74,9 @@ export function weeklyMotives(state: GameState) {
+     const squad = club.fighterIds.map((id) => state.fighters[id]);
+     const top = Math.max(...squad.map((f) => f.salary));
+     for (const f of squad) {
+-      if (hasDrive(f, 'money')) f.morale = clamp(f.morale + (f.salary >= top ? 2 : -2));
++      if (hasDrive(f, 'money')) {
++        moveMorale(f, f.salary >= top ? 2 : -2, f.salary >= top ? 'Найвища зарплата в клубі' : 'Інші в клубі заробляють більше');
++      }
+     }
+   }
+ }
+diff --git a/src/core/press.ts b/src/core/press.ts
+index bae1e31..5940429 100644
+--- a/src/core/press.ts
++++ b/src/core/press.ts
+@@ -1,3 +1,4 @@
++import { moveMorale } from './morale';
+ import type { GameState, Fighter } from './types';
+ import { nudge, kindBetween, pairKey } from './relations';
+ import { tableOf } from './league';
+@@ -71,7 +72,7 @@ export function interview(state: GameState, me: Fighter, opp: Fighter, answer: A
+     me.stress = clamp(stressOf(me) - 10);
+     me.fans = clamp(fansOf(me) + 2);
+   } else if (answer === 'bold') {
+-    me.morale = clamp(me.morale + 10);
++    moveMorale(me, 10, `Зухвала заява перед боєм з ${opp.name}`);
+     me.fans = clamp(fansOf(me) + 8);
+   } else {
+     me.fans = clamp(fansOf(me) + 5);
+@@ -86,7 +87,7 @@ export function interview(state: GameState, me: Fighter, opp: Fighter, answer: A
+ // Зухвала обіцянка і поразка: б'є удвічі
+ export function afterInterview(me: Fighter, answer: Answer, res: FightResult) {
+   if (answer !== 'bold' || res.winnerId === me.id) return;
+-  me.morale = clamp(me.morale - 10);
++  moveMorale(me, -10, 'Пообіцяла перемогу й програла: публіка сміється');
+   me.fans = clamp(fansOf(me) - 8);
+ }
+ 
+@@ -101,9 +102,9 @@ export function weeklyPress(state: GameState) {
+   for (const club of Object.values(state.clubs)) {
+     const fav = favoriteOf(state, club.id);
+     if (!fav) continue;
+-    fav.morale = clamp(fav.morale + 3);
++    moveMorale(fav, 3, 'Улюблениця публіки');
+     changeAuthority(fav, 1);
+     const alpha = state.fighters[hierarchyOf(state, club.id).alphaId];
+-    if (alpha.id !== fav.id) alpha.morale = clamp(alpha.morale - 2);
++    if (alpha.id !== fav.id) moveMorale(alpha, -2, `Ревнує до популярності: ${fav.name}`);
+   }
+ }
+diff --git a/src/core/relations.ts b/src/core/relations.ts
+index ce10f1e..7b07f98 100644
+--- a/src/core/relations.ts
++++ b/src/core/relations.ts
+@@ -1,3 +1,4 @@
++import { moveMorale } from './morale';
+ import type { Fighter, GameState, Relation, RelationKind } from './types';
+ import type { FightResult } from './fight';
+ import type { Archetype } from '../data/archtypes';
+@@ -181,11 +182,11 @@ export function recordFight(state: GameState, res: FightResult) {
+   // ставки в моралі
+   const stakes = kind === 'enemies' ? 5 : kind === 'rivals' || kind === 'friendlyRivals' ? 3 : 0;
+   if (stakes) {
+-    w.morale = clamp(w.morale + stakes, 0, 100);
+-    l.morale = clamp(l.morale - stakes, 0, 100);
++    moveMorale(w, stakes, `Взяла гору над ${l.name} у принциповому бою`);
++    moveMorale(l, -stakes, `Поступилася ${w.name} у принциповому бою`);
+   }
+   if (kind === 'friends' || kind === 'bestFriends' || kind === 'lovers') {
+-    w.morale = clamp(w.morale - 3, 0, 100);
++    moveMorale(w, -3, `Довелося битися з близькою людиною: ${l.name}`);
+   }
+ 
+   // розгром часто круто міняє стосунки; кохані лишаються парою
+@@ -254,15 +255,18 @@ export function weeklyRelations(state: GameState) {
+     for (const id of club.fighterIds) {
+       const f = state.fighters[id];
+       if (!f) continue;
+-      let d = 0;
++      const close: string[] = [];
++      const foes: string[] = [];
+       for (const other of club.fighterIds) {
+         if (other === id) continue;
+         const k = kindBetween(state, id, other);
+-        if (k === 'friends' || k === 'bestFriends' || k === 'lovers') d += 1;
+-        else if (k === 'enemies' || k === 'dislike') d -= 1;
++        if (k === 'friends' || k === 'bestFriends' || k === 'lovers') close.push(state.fighters[other].name);
++        else if (k === 'enemies' || k === 'dislike') foes.push(state.fighters[other].name);
+       }
+-      d = clamp(d, -3, 3);
+-      if (d) f.morale = clamp(f.morale + d, 0, 100);
++      const d = clamp(close.length - foes.length, -3, 3);
++      if (d) moveMorale(f, d, d > 0
++        ? `Поруч у команді близькі: ${close.join(', ')}`
++        : `Напружена атмосфера через: ${foes.join(', ')}`);
+     }
+   }
+ }
+diff --git a/src/core/staff.ts b/src/core/staff.ts
+index c9af4ab..0849d37 100644
+--- a/src/core/staff.ts
++++ b/src/core/staff.ts
+@@ -1,3 +1,4 @@
++import { moveMorale } from './morale';
+ import { hasDrive } from './motives';
+ import type { GameState, Fighter, StatKey } from './types';
+ import { coaches, ROLES, STRIKING, GRAPPLING, type Role } from '../data/staff';
+@@ -49,13 +50,13 @@ export function weeklyStaff(state: GameState): string[] {
+     for (const f of squad) {
+       // волелюбна не слухається суворих тренерів
+       if ((role === 'head' || role === 'fitness') && c.level === 3 && hasDrive(f, 'freedom')) {
+-        f.morale = clamp(f.morale - 3);
++        moveMorale(f, -3, `Не терпить суворого тренера: ${c.name}`);
+         continue;
+       }
+       if (role === 'head') {
+         const keys = Object.keys(f.stats) as StatKey[];
+         grow(f, keys[Math.floor(Math.random() * keys.length)], 0.1 * c.level);
+-        f.morale = clamp(f.morale + [-3, 2, 5][c.level - 1]);
++        moveMorale(f, [-3, 2, 5][c.level - 1], `Робота головного тренера: ${c.name}`);
+       } else if (role === 'striking' || role === 'grappling') {
+         const group = role === 'striking' ? STRIKING : GRAPPLING;
+         if (!group.includes(f.mainStyle)) continue;
+@@ -66,7 +67,7 @@ export function weeklyStaff(state: GameState): string[] {
+         f.fatigue = clamp(f.fatigue - 6 * c.level);
+         grow(f, 'toughness', 0.07 * c.level);
+       } else {
+-        f.morale = clamp(f.morale + 2 * c.level);
++        moveMorale(f, 2 * c.level, `Заняття з психологом: ${c.name}`);
+         f.stress = clamp(stressOf(f) - 5 * c.level);
+       }
+     }
+diff --git a/src/core/training.ts b/src/core/training.ts
+index 4acd927..12a989d 100644
+--- a/src/core/training.ts
++++ b/src/core/training.ts
+@@ -1,3 +1,4 @@
++import { moveMorale } from './morale';
+ import { trainingBoost } from './motives';
+ import type { GameState, Fighter, StatKey, TrainingFocus, TrainingPlan, TrainingReport } from './types';
+ import { canGrow } from './rating';
+@@ -45,7 +46,7 @@ export function trainWeekly(state: GameState) {
+ 
+     if (plan.focus === 'rest' || f.injury) {
+       f.fatigue = clamp(f.fatigue - 22);
+-      f.morale = Math.min(100, f.morale + 2);
++      moveMorale(f, 2, f.injury ? 'Спокійно відновлюється після травми' : 'Тиждень відпочинку');
+     } else {
+         // ветеранки шліфують лише техніку, і повільніше
+         const base = f.age <= 22 ? 0.5 : f.age <= 26 ? 0.3 : f.age < DECLINE_AGE ? 0.15 : 0.05;
+diff --git a/src/core/transfers.ts b/src/core/transfers.ts
+index b530c65..09daf9f 100644
+--- a/src/core/transfers.ts
++++ b/src/core/transfers.ts
+@@ -1,3 +1,4 @@
++import { moveMorale } from './morale';
+ import { isStarter } from './starters';
+ import type { GameState, Fighter, Club } from './types';
+ import { ovrOf } from './rating';
+@@ -123,7 +124,7 @@ export function payDueSalaries(state: GameState): string[] {
+   if (short <= 0) return [`Виплачено зарплати: $${total}.`];
+   for (const id of club.fighterIds) {
+     const f = state.fighters[id];
+-    f.morale = Math.max(0, f.morale - UNPAID_MORALE_LOSS_MINE);
++    moveMorale(f, -UNPAID_MORALE_LOSS_MINE, 'Клуб не виплатив зарплату повністю');
+   }
+   return [`Не вистачило $${short} на зарплати: мораль команди −${UNPAID_MORALE_LOSS_MINE}.`];
+ }
+@@ -139,7 +140,7 @@ export function payBotSalaries(state: GameState) {
+     if (short <= 0) continue;
+     for (const id of club.fighterIds) {
+       const f = state.fighters[id];
+-      f.morale = Math.max(0, f.morale - UNPAID_MORALE_LOSS);
++      moveMorale(f, -UNPAID_MORALE_LOSS, 'Клуб не виплатив зарплату повністю');
+     }
+   }
+ }
+diff --git a/src/core/types.ts b/src/core/types.ts
+index 564350a..7795fda 100644
+--- a/src/core/types.ts
++++ b/src/core/types.ts
+@@ -36,6 +36,7 @@ export type Fighter = {
+   fans?: number;      // 0..100
+   titles?: string[];
+   stress?: number;    // 0..100
++  moraleLog?: import('./morale').MoraleEntry[];   // історія змін моралі
+   mastery?: number;   // володіння стилем 0..100
+ };
+ 
+diff --git a/src/core/underground.ts b/src/core/underground.ts
+index 11ffa5c..8e926c3 100644
+--- a/src/core/underground.ts
++++ b/src/core/underground.ts
+@@ -1,3 +1,4 @@
++import { moveMorale } from './morale';
+ import { injureAfterFight, lightInjury } from './injuries';
+ import { stressOf } from './staff';
+ import type { GameState, Fighter } from './types';
+@@ -115,7 +116,7 @@ export function fightUnderground(state: GameState, fighterId: string, place: num
+     u.pending = { place, fighterId: me.id };
+   } else me.losses++;
+   me.fatigue = Math.min(100, me.fatigue + (won ? 20 : 30));
+-  me.morale = Math.max(0, Math.min(100, me.morale + (won ? 8 : -10)));
++  moveMorale(me, won ? 8 : -10, won ? `Перемога в підпіллі над ${opp.name}` : `Поразка в підпіллі від ${opp.name}`);
+   changeAuthority(me, won ? 3 : -3);
+   return { me, opp, res, won };
+ }
+@@ -145,7 +146,7 @@ function die(state: GameState, f: Fighter, oppName: string): string {
+     const kind = kindBetween(state, f.id, id);
+     const loss = kind === 'lovers' ? 30 : kind === 'friends' || kind === 'bestFriends' ? 15 : 5;
+     const mate = state.fighters[id];
+-    mate.morale = clamp(mate.morale - loss);
++    moveMorale(mate, -loss, `Загибель подруги по команді: ${f.name}`);
+   }
+   club.fighterIds = club.fighterIds.filter((id) => id !== f.id);
+   if (club.alphaId === f.id) delete club.alphaId;
+@@ -181,7 +182,7 @@ export function applyVerdict(state: GameState, verdict: Verdict): string {
+       stress: clamp(stressOf(opp) + SHAME_STRESS),
+       week: state.week,
+     };
+-    me.morale = clamp(me.morale + 10);
++    moveMorale(me, 10, `Принизила переможену ${opp.name}`);
+     me.stress = clamp(stressOf(me) - 15);
+     return `${me.name} принижує ${opp.name}: суперниця втрачає мораль і отримує стрес, а ${me.name} піднесена.`;
+   }
+diff --git a/src/ui/Game.svelte b/src/ui/Game.svelte
+index 7d4c94c..1f53640 100644
+--- a/src/ui/Game.svelte
++++ b/src/ui/Game.svelte
+@@ -2,6 +2,7 @@
+   import LoyaltyRequest from './LoyaltyRequest.svelte';
+   import { weeklyLoyalty, answerRequest } from '../core/loyalty';
+   import { weeklyMotives } from '../core/motives';
++  import { stampMorale } from '../core/morale';
+   import { createNewGame } from '../core/world';
+   import { hierarchyOf, appointAlpha, resetAlpha, weeklyHierarchy, pendingChallenge, simulateChallenge, resolveChallenge } from '../core/hierarchy';
+   import { saveGame, type SaveData } from '../core/save';
+@@ -114,6 +115,7 @@
+ 
+   // автозбереження після кожної зміни
+   $effect(() => {
++    stampMorale(game);
+     saveGame({ game, fixture, history, selectedId });
+   });
+ 
+@@ -354,6 +356,7 @@
+     playOtherMatches(game, game.playerClubId);
+     accrueSalaries(game);
+ 
++    stampMorale(game);   // поки сезон і тиждень ще старі
+     const hallBefore = game.hallOfFame.length;
+     if (game.league.round === game.league.schedule.length - 1) sponsorWeekly(game);   // останній тиждень сезону
+     const payouts = finishRound(game);   // один виклик
+@@ -384,6 +387,7 @@
+     payBotSalaries(game);
+     if (game.league.round % PAY_EVERY === 0) news.push(...payDueSalaries(game));   // після 30-го туру round = 0
+ 
++    stampMorale(game);
+     game.week++;
+     trainWeekly(game);
+     weeklyPress(game);
+diff --git a/src/ui/HerStory.svelte b/src/ui/HerStory.svelte
+new file mode 100644
+index 0000000..91855f0
+--- /dev/null
++++ b/src/ui/HerStory.svelte
+@@ -0,0 +1,60 @@
++<script lang="ts">
++  import type { Fighter } from '../core/types';
++  import { ARCHETYPES } from '../data/archtypes';
++
++  let { fighter, onclose }: { fighter: Fighter; onclose: () => void } = $props();
++
++  let filter = $state<'all' | 'up' | 'down'>('all');
++  let entries = $derived([...(fighter.moraleLog ?? [])].reverse()
++    .filter((e) => filter === 'all' || (filter === 'up' ? e.d > 0 : e.d < 0)));
++  const filters = [['all', 'Усе'], ['up', '▲ Піднялася'], ['down', '▼ Впала']] as const;
++</script>
++
++<div class="overlay">
++  <div class="modal" role="dialog" aria-modal="true" aria-label="Історія бійчині">
++    <header>
++      <h3>Історія: {fighter.name}</h3>
++      <button onclick={onclose} aria-label="Закрити">×</button>
++    </header>
++    <p class="intro">
++      Виступає за: {fighter.country}. Рекорд {fighter.wins}–{fighter.losses}.
++      {ARCHETYPES[fighter.archetype].tagline}. Зараз мораль <b>{fighter.morale}%</b>.
++    </p>
++    <div class="filters">
++      {#each filters as [id, label]}
++        <button class={{ active: filter === id }} onclick={() => (filter = id)}>{label}</button>
++      {/each}
++    </div>
++    <ul>
++      {#each entries as e}
++        <li>
++          <b class={e.d > 0 ? 'up' : 'down'}>{e.d > 0 ? '+' : ''}{e.d}</b>
++          <span>{e.why}</span>
++          <small>{e.w === undefined ? '' : `С${e.s} · Т${e.w}`} · {e.v}%</small>
++        </li>
++      {:else}
++        <li class="empty">Поки що нічого не зачепило її за живе.</li>
++      {/each}
++    </ul>
++  </div>
++</div>
++
++<style>
++  .overlay { position: fixed; inset: 0; background: #000b; display: grid; place-items: center; z-index: 96; padding: 16px; }
++  .modal { display: flex; flex-direction: column; gap: 10px; width: min(560px, 100%); max-height: 85svh;
++    box-sizing: border-box; padding: 22px; background: #14141b; border-top: 4px solid #e8335d; border-radius: 12px;
++    text-align: left; color: #e8e8ee; }
++  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
++  h3, p { margin: 0; }
++  .intro { opacity: 0.8; }
++  button { background: #2c2c38; color: inherit; font: inherit; border: none; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
++  .filters { display: flex; gap: 6px; flex-wrap: wrap; }
++  .filters button.active { background: #e8335d; color: #fff; }
++  ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
++  li { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: baseline;
++    padding: 7px 0; border-bottom: 1px solid #262632; }
++  li.empty { display: block; opacity: 0.6; font-style: italic; }
++  small { opacity: 0.55; white-space: nowrap; }
++  .up { color: #3fb950; }
++  .down { color: #e5534b; }
++</style>
+diff --git a/src/ui/Roster.svelte b/src/ui/Roster.svelte
+index 3cfc6cf..b0eab18 100644
+--- a/src/ui/Roster.svelte
++++ b/src/ui/Roster.svelte
+@@ -16,6 +16,7 @@
+   import type { RelationLine } from '../core/relations';
+ 
+   import { fansOf } from '../core/press';
++  import HerStory from './HerStory.svelte';
+   import { stressOf, masteryOf } from '../core/staff';
+ 
+   let { season, onrenew, fighters, fightingId, mains, lineup, wants, onmain, onpick, onlist, onunlist, listed, marketPrice, maxPrice, minSquad, hierarchy, onalpha, onresetalpha, relationsFor }: {
+@@ -43,6 +44,7 @@
+   let selectedId = $state<string | null>(null);
+   let selected = $derived(fighters.find((f) => f.id === selectedId) ?? fighters[0]);
+ 
++  let storyOpen = $state(false);
+   let sellId = $state<string | null>(null);
+   let price = $state<number | null>(null);
+   let valid = $derived(
+@@ -177,6 +179,8 @@
+         <button class="pick" onclick={() => onalpha(selected.id)} disabled={selected.id === hierarchy.alphaId}>
+           {selected.id === hierarchy.alphaId ? '👑 Альфа роздягальні' : 'Зробити альфою'}
+         </button>
++        <button class="pick" onclick={() => (storyOpen = true)}>📖 Її історія</button>
++        {#if storyOpen}<HerStory fighter={selected} onclose={() => (storyOpen = false)} />{/if}
+         <div class="release">
+           {#if listed[selected.id] !== undefined}
+             <span>На трансфері за <b>${listed[selected.id]}</b></span>

@@ -79,7 +79,7 @@ export function currentMatchOf(state: GameState, clubId: string): LeagueMatch | 
   return round.find((m) => m.home === clubId || m.away === clubId) ?? null;
 }
 
-// Рахунок за раундами береться з тексту результату: «рішення суддів 2:1», нокаут = 3:0
+// Рахунок за раундами береться з тексту результату: «рішення суддів 5:3», нокаут = 5:0
 function roundsOf(res: FightResult): [number, number] {
   const m = /(\d+):(\d+)/.exec(res.method);
   return m ? [Number(m[1]), Number(m[2])] : [5, 0];

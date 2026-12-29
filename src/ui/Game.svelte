@@ -2,6 +2,9 @@
   import LoyaltyRequest from './LoyaltyRequest.svelte';
   import { weeklyLoyalty, answerRequest } from '../core/loyalty';
   import { weeklyMotives } from '../core/motives';
+  import { stampMorale } from '../core/morale';
+  import { weeklyConflict, pendingConflict, conflictScene, resolveConflict, findPlea, pleaScene, resolvePlea, afterPlea } from '../core/scenes';
+  import ChoiceScene from './ChoiceScene.svelte';
   import { createNewGame } from '../core/world';
   import { hierarchyOf, appointAlpha, resetAlpha, weeklyHierarchy, pendingChallenge, simulateChallenge, resolveChallenge } from '../core/hierarchy';
   import { saveGame, type SaveData } from '../core/save';
@@ -39,7 +42,8 @@
   import { refusal, applyContract, updateContracts, type Terms } from '../core/contracts';
   import { priceFor } from '../core/transferMarket';
   import { signFee } from '../core/transfers';
-  import { lineupIds, mainIds, cupPool, setMain } from '../core/lineup';
+  import { lineupIds, mainIds, cupPool, setMain, lockMains } from '../core/lineup';
+  import { weeklyLineupFights, pendingLineupFight, simulateLineupFight, resolveLineupFight, refuseLineupFight, wantsMain } from '../core/lineupFights';
   import Interview from './Interview.svelte';
   import { interview, interviewReason, afterInterview, weeklyPress, favoriteOf, fansOf, type Answer } from '../core/press';
   import { hireCoach, fireCoach, weeklyStaff } from '../core/staff';
@@ -63,6 +67,8 @@
   // svelte-ignore state_referenced_locally
   let game = $state(save?.game ?? createNewGame(playerCode));
   let club = $derived(game.clubs[game.playerClubId]);
+  // svelte-ignore state_referenced_locally
+  lockMains(game, game.playerClubId);
   // svelte-ignore state_referenced_locally
   let selectedId = $state(save?.selectedId ?? game.clubs[game.playerClubId].fighterIds[0]);
 
@@ -111,6 +117,7 @@
 
   // автозбереження після кожної зміни
   $effect(() => {
+    stampMorale(game);
     saveGame({ game, fixture, history, selectedId });
   });
 
@@ -126,6 +133,7 @@
     a: Fighter; b: Fighter; codes: [string, string];
     res: FightResult; frames: Frame[];
     title?: boolean;   // бій за титул альфи, а не матч ліги
+    lineup?: boolean;  // бій за основу
     pit?: string;      // заголовок бою, результат якого вже зараховано
     cup?: boolean;     // турнірний бій
     answer?: Answer;   // відповідь на інтерв'ю перед матчем ліги
@@ -139,6 +147,19 @@
     const b = game.fighters[challenge.alphaId];
     const res = simulateChallenge(game, a.id, b.id);
     match = { a, b, res, codes: [club.code, club.code], frames: buildTimeline(a, b, res), title: true };
+  }
+
+  let lineupFight = $derived(pendingLineupFight(game));
+
+  function fightLineup() {
+    if (!lineupFight) return;
+    const a = game.fighters[lineupFight.challengerId];
+    const b = game.fighters[lineupFight.mainId];
+    const res = simulateLineupFight(game, a.id, b.id);
+    match = { a, b, res, codes: [club.code, club.code], frames: buildTimeline(a, b, res), lineup: true };
+  }
+  function refuseLineup() {
+    notice = { text: refuseLineupFight(game), ok: false };
   }
 
   // якщо сторінку закрили під час підпільного бою, його підсумок застосовується тут
@@ -155,13 +176,38 @@
 
   function fight() {
     if (fixture.played) return;
+    if (pleading) return;
+    if (!fixture.plea) {
+      const plea = findPlea(game, selectedId);
+      if (plea) { fixture.plea = plea; return; }
+    }
     if (hype) asking = true;
     else startMatch();
   }
 
+  // після прохання перед боєм виходить саме та, кого ти обрав
+  function fightersAllowed(): string[] {
+    const p = fixture.plea;
+    if (p?.choice && !fixture.played) {
+      const id = p.choice === 'reserve' ? p.reserveId : p.mainId;
+      if (club.fighterIds.includes(id) && !game.fighters[id].injury) return [id];
+    }
+    return lineupIds(game, game.playerClubId);
+  }
+  let pleading = $derived(fixture.plea && !fixture.plea.choice && !fixture.played
+    && [fixture.plea.reserveId, fixture.plea.mainId].every((id) => club.fighterIds.includes(id) && !game.fighters[id].injury)
+    ? fixture.plea : null);
+
+  function choosePlea(choice: string) {
+    const p = fixture.plea!;
+    notice = { text: resolvePlea(game, p, choice as 'reserve' | 'main'), ok: true };
+    fixture.plea = p;
+    selectedId = choice === 'reserve' ? p.reserveId : p.mainId;
+  }
+
   // на матч виходить лише основна (або заміна травмованої)
   $effect(() => {
-    const ok = lineupIds(game, game.playerClubId);
+    const ok = fightersAllowed();
     if (!ok.includes(selectedId)) selectedId = ok[0];
   });
 
@@ -307,7 +353,13 @@
       match = null;
       return;
     }
+    if (match.lineup) {
+      notice = { text: resolveLineupFight(game, game.playerClubId, a.id, b.id, res), ok: true };
+      match = null;
+      return;
+    }
     applyResult(game, res);
+    if (fixture.plea?.choice) afterPlea(game, fixture.plea, res);
     if (match.answer) afterInterview(a, match.answer, res);
     const winnerClub = res.winnerId === a.id ? game.playerClubId : fixture.oppClubId;
     const loserClub = winnerClub === game.playerClubId ? fixture.oppClubId : game.playerClubId;
@@ -332,6 +384,7 @@
     playOtherMatches(game, game.playerClubId);
     accrueSalaries(game);
 
+    stampMorale(game);   // поки сезон і тиждень ще старі
     const hallBefore = game.hallOfFame.length;
     if (game.league.round === game.league.schedule.length - 1) sponsorWeekly(game);   // останній тиждень сезону
     const payouts = finishRound(game);   // один виклик
@@ -344,7 +397,7 @@
 
     weeklyRelations(game);
     event = weeklyEvent(game);
-    const news = [...weeklyHierarchy(game), ...weeklyTransferMarket(game), ...aiTransfers(game), ];
+    const news = [...weeklyHierarchy(game), ...weeklyLineupFights(game), ...weeklyTransferMarket(game), ...aiTransfers(game), ];
       if (payouts) {
       const mine = payouts.find((p) => p.clubId === game.playerClubId)!;
       const champion = game.clubs[payouts[0].clubId].name;
@@ -362,6 +415,7 @@
     payBotSalaries(game);
     if (game.league.round % PAY_EVERY === 0) news.push(...payDueSalaries(game));   // після 30-го туру round = 0
 
+    stampMorale(game);
     game.week++;
     trainWeekly(game);
     weeklyPress(game);
@@ -370,6 +424,7 @@
     const staffNews = weeklyStaff(game);
     if (staffNews.length) notice = { text: staffNews.join(' '), ok: false };
     if (!club.fighterIds.includes(selectedId)) selectedId = club.fighterIds[0];
+    weeklyConflict(game);
     fixture = newFixture();
 
     const rows: ReportRow[] = [];
@@ -452,6 +507,16 @@
     </div>
   {/if}
 
+  {#if lineupFight}
+    <div class="relbanner" style="border-color: #e5534b">
+      <b>🥊 Бій за основу: {game.fighters[lineupFight.challengerId].name} проти {game.fighters[lineupFight.mainId].name}</b>
+      <span>{styleLabels[game.fighters[lineupFight.mainId].mainStyle]}. Причина: {lineupFight.reason}. Переможниця стає основною.</span>
+      <span>Якщо перейти до наступного тижня, бій пройде без тебе.</span>
+      <button class="hire" onclick={fightLineup}>Провести бій</button>
+      <button class="hire" onclick={refuseLineup}>Відмовити</button>
+    </div>
+  {/if}
+
   {#if cupsOf(game).pending.length && tab !== 'cups'}
     <div class="relbanner" style="border-color: #d29922">
       <b>🏆 Відкрито турнір</b>
@@ -491,13 +556,13 @@
     <Dashboard
       {club} week={game.week} fighters={squad}
       opponentClub={game.clubs[fixture.oppClubId]} opponent={game.fighters[fixture.oppId]}
-      {fixture} {history} bind:selectedId lineup={lineupIds(game, club.id)}
+      {fixture} {history} bind:selectedId lineup={fightersAllowed()}
       onfight={fight} onnextweek={nextWeek} onprofile={(id) => (profileId = id)}
     />
   {:else if tab === 'squad'}
     <Roster fighters={squad} fightingId={selectedId}
       season={game.league.season} onrenew={(id) => (deal = { kind: 'renew', id })}
-      mains={mainIds(game, club.id)} lineup={lineupIds(game, club.id)}
+      mains={mainIds(game, club.id)} lineup={lineupIds(game, club.id)} wants={(id) => wantsMain(game, id)}
       onmain={(id) => (notice = { text: setMain(game, id), ok: true })}
       onpick={(id) => (selectedId = id)} onlist={list} onunlist={(id) => unlistFighter(game, id)}
       listed={game.transfers?.listed ?? {}}
@@ -600,6 +665,17 @@
       onanswer={(a) => { const r = answerRequest(game, a); notice = { text: r.text, ok: r.ok }; }} />
   {/if}
 
+  {#if pleading}
+    <ChoiceScene scene={pleaScene(game, pleading, game.fighters[fixture.oppId].name)}
+      pair={[game.fighters[pleading.reserveId], game.fighters[pleading.mainId]]} onchoose={choosePlea} />
+  {/if}
+
+  {#if pendingConflict(game) && !event && !report && !match && !game.loyaltyRequest}
+    {@const c = pendingConflict(game)!}
+    <ChoiceScene scene={conflictScene(game, c)} pair={[game.fighters[c.aggressorId], game.fighters[c.victimId]]}
+      onchoose={(side) => (notice = { text: resolveConflict(game, side), ok: true })} />
+  {/if}
+
   {#if event}
     <EventWindow text={event.text} good={event.good} onclose={() => (event = null)} />
   {/if}
@@ -609,7 +685,7 @@
     <FightWindow
       a={match.a} b={match.b} codes={match.codes}
       result={match.res} frames={match.frames}
-      title={match.pit ?? (match.title ? '👑 Бій за титул альфи' : '')}
+      title={match.pit ?? (match.title ? '👑 Бій за титул альфи' : match.lineup ? '🥊 Бій за основу' : '')}
       onclose={finishFight}
     />
     {/key}

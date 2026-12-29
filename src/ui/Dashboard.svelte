@@ -1,5 +1,8 @@
 <script lang="ts" module>
-  export type Fixture = { oppClubId: string; oppId: string; home: boolean; played: boolean };
+  export type Fixture = {
+    oppClubId: string; oppId: string; home: boolean; played: boolean;
+    plea?: import('../core/scenes').Plea;   // запасна просилася в бій замість основної
+  };
   export type MatchRecord = {
     week: number; me: string; opp: string; oppCode: string;
     won: boolean; method: string; log: string[];

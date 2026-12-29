@@ -17,7 +17,8 @@ export function recordMyFight(state: GameState, res: FightResult) {
   if (!won && !mine.includes(res.loserId)) return;
   const meId = won ? res.winnerId : res.loserId;
   const oppId = won ? res.loserId : res.winnerId;
-  (state.myFights ??= []).push({
+  if (!state.myFights) state.myFights = [];   // інакше перший бій губиться (проксі Svelte)
+  state.myFights.push({
     season: state.league.season, week: state.week,
     meId, meName: state.fighters[meId].name,
     oppId,
@@ -36,7 +37,7 @@ export function girlsOf(fights: MyFight[]): GirlRow[] {
     const r = (rows[f.meId] ??= { ...emptyStat(), id: f.meId, name: f.meName, score: 0 });
     const knockout = /нокаут/i.test(f.method);
     const m = /(\d+):(\d+)/.exec(f.method);
-    const top = knockout || !m ? 3 : Number(m[1]);
+    const top = knockout || !m ? 5 : Number(m[1]);
     const low = knockout || !m ? 0 : Number(m[2]);
     r.fights++;
     if (f.won) r.wins++; else r.losses++;

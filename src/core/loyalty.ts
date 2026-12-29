@@ -1,3 +1,4 @@
+import { moveMorale } from './morale';
 import type { GameState, Fighter } from './types';
 import { hasDrive } from './motives';
 import { listFighter, askingPrice } from './transferMarket';
@@ -62,6 +63,6 @@ export function answerRequest(state: GameState, answer: RequestAnswer): { ok: bo
     return { ok: false, text: `Розмова з ${f.name} нічого не дала.` };
   }
   change(f, -10);
-  f.morale = clamp(f.morale - 15);
+  moveMorale(f, -15, 'Клуб відмовився відпустити її');
   return { ok: false, text: `${f.name} ображена відмовою.` };
 }

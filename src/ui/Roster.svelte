@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Appearance from './Appearance.svelte';
   import Motives from './Motives.svelte';
   import { seasonSalary } from '../core/transfers';
   import type { Fighter } from '../core/types';
@@ -16,15 +17,17 @@
   import type { RelationLine } from '../core/relations';
 
   import { fansOf } from '../core/press';
+  import HerStory from './HerStory.svelte';
   import { stressOf, masteryOf } from '../core/staff';
 
-  let { season, onrenew, fighters, fightingId, mains, lineup, onmain, onpick, onlist, onunlist, listed, marketPrice, maxPrice, minSquad, hierarchy, onalpha, onresetalpha, relationsFor }: {
+  let { season, onrenew, fighters, fightingId, mains, lineup, wants, onmain, onpick, onlist, onunlist, listed, marketPrice, maxPrice, minSquad, hierarchy, onalpha, onresetalpha, relationsFor }: {
     fighters: Fighter[];
     fightingId: string;
     season: number;
     onrenew: (id: string) => void;
     mains: string[];
     lineup: string[];
+    wants: (id: string) => string | null;
     onmain: (id: string) => void;
     onpick: (id: string) => void;
     onlist: (id: string, price: number) => void;
@@ -42,6 +45,7 @@
   let selectedId = $state<string | null>(null);
   let selected = $derived(fighters.find((f) => f.id === selectedId) ?? fighters[0]);
 
+  let storyOpen = $state(false);
   let sellId = $state<string | null>(null);
   let price = $state<number | null>(null);
   let valid = $derived(
@@ -120,7 +124,7 @@
             <Stars value={f.potential} size={13} />
             <span class="atag">{ARCHETYPES[f.archetype].label}</span>
             {#if f.farewell}<span class="atag last">🏁 Останній сезон</span>{/if}
-            <span class="atag">{mains.includes(f.id) ? '★ Основна' : lineup.includes(f.id) ? '⇄ Заміна' : 'Запасна'}</span>
+            <span class="atag">{mains.includes(f.id) ? '★ Основна' : lineup.includes(f.id) ? '⇄ Заміна' : wants(f.id) ? '⚔ Хоче в основу' : 'Запасна'}</span>
             {#if f.injury}<span class="badge">🩹 {f.injury.weeks} тиж.</span>{:else if f.id === fightingId}<span class="badge">У бою</span>{/if}
           </div>
           <span class="age">Вік: {f.age}</span>
@@ -150,6 +154,7 @@
         </span>
         <p>Вік {selected.age} · OVR <b class="accent">{ovr(selected)}</b>
           · Авторитет <b class="accent">{authorityOf(selected)}</b></p>
+        <Appearance fighter={selected} />
         {#if selected.farewell}
           <p class="career last">🏁 Прощальний сезон: після нього вона завершить кар'єру.</p>
         {:else if selected.age >= DECLINE_AGE}
@@ -163,6 +168,9 @@
         <p><span class="atag big" title={ARCHETYPES[selected.archetype].tagline}>
           {ARCHETYPES[selected.archetype].label}</span>
           <small class="tagline">{ARCHETYPES[selected.archetype].tagline}</small></p>
+        {#if wants(selected.id)}
+          <p class="career">⚔ Хоче в основу: {wants(selected.id)}.</p>
+        {/if}
         <button class="pick" onclick={() => onpick(selected.id)}
           disabled={selected.id === fightingId || !!selected.injury || !lineup.includes(selected.id)}>
           {selected.id === fightingId ? 'Вже обрана для бою' : 'Обрати для бою'}
@@ -173,6 +181,8 @@
         <button class="pick" onclick={() => onalpha(selected.id)} disabled={selected.id === hierarchy.alphaId}>
           {selected.id === hierarchy.alphaId ? '👑 Альфа роздягальні' : 'Зробити альфою'}
         </button>
+        <button class="pick" onclick={() => (storyOpen = true)}>📖 Її історія</button>
+        {#if storyOpen}<HerStory fighter={selected} onclose={() => (storyOpen = false)} />{/if}
         <div class="release">
           {#if listed[selected.id] !== undefined}
             <span>На трансфері за <b>${listed[selected.id]}</b></span>

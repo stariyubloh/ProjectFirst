@@ -1,3 +1,4 @@
+import { moveMorale } from './morale';
 // Основні та запасні: на кожен стиль у клубі одна основна, решта з тим самим стилем — запасні.
 import type { GameState, Fighter } from './types';
 import type { Style } from '../data/styles';
@@ -40,8 +41,27 @@ export function cupPool(state: GameState, clubId: string, size: number): Fighter
   return [...mains, ...reserves.slice(0, size - mains.length)];
 }
 
+// Закріпити нинішню основу: далі місце не переходить саме, його треба відвоювати
+export function lockMains(state: GameState, clubId: string) {
+  const starters = (state.clubs[clubId].starters ??= {});
+  for (const style of new Set(squadOf(state, clubId).map((f) => f.mainStyle))) {
+    starters[style] = mainOf(state, clubId, style)!.id;
+  }
+}
+
 export function setMain(state: GameState, fighterId: string): string {
   const f = state.fighters[fighterId];
-  (state.clubs[state.playerClubId].starters ??= {})[f.mainStyle] = fighterId;
-  return `${f.name} тепер основна у своєму стилі.`;
+  const clubId = state.playerClubId;
+  if (state.lineupFight && state.fighters[state.lineupFight.mainId]?.mainStyle === f.mainStyle) {
+    return 'Спершу виріши, що буде з боєм за основу.';
+  }
+  const old = mainOf(state, clubId, f.mainStyle)!;
+  (state.clubs[clubId].starters ??= {})[f.mainStyle] = fighterId;
+  if (old.id === f.id) return `${f.name} тепер основна у своєму стилі.`;
+
+  // знята з основи ображається; сильніша за нову основну ображається вдвічі
+  const insulted = ovrOf(old) > ovrOf(f);
+  moveMorale(old, -(insulted ? 12 : 5), `Тренер віддав її місце в основі: ${f.name}`);
+  moveMorale(f, 5, `Отримала місце в основі замість ${old.name}`);
+  return `${f.name} тепер основна у своєму стилі. ${old.name} ${insulted ? 'вважає це несправедливим' : 'незадоволена'}.`;
 }

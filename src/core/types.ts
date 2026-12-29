@@ -36,6 +36,7 @@ export type Fighter = {
   fans?: number;      // 0..100
   titles?: string[];
   stress?: number;    // 0..100
+  moraleLog?: import('./morale').MoraleEntry[];   // історія змін моралі
   mastery?: number;   // володіння стилем 0..100
 };
 
@@ -65,6 +66,11 @@ export type GameState = {
   facilities: Record<FacilityId, number>;
   transfers?: TransferState;
   challenge?: { challengerId: string; alphaId: string }; // бій за титул, що чекає на тебе
+  lineupFight?: { challengerId: string; mainId: string; reason: string }; // бій за основу, що чекає на тебе
+  lineupCooldown?: Record<string, number>;   // 'клуб|стиль' -> тиждень, з якого знову можна кидати виклик
+  conflict?: import('./scenes').Conflict;    // конфлікт на спарингу, що чекає на твоє рішення
+  conflictAfter?: number;                    // тиждень, з якого можливий наступний
+  pleaAfter?: number;                        // те саме для прохань запасних перед боєм
   seasonStats: Record<string, SeasonStat>;
   activityWeek?: number;
   loyaltyRequest?: string;

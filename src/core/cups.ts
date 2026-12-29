@@ -1,3 +1,4 @@
+import { moveMorale } from './morale';
 import { kindBetween } from './relations';
 import type { GameState, Fighter } from './types';
 import { simulateFight, type FightResult } from './fight';
@@ -104,7 +105,7 @@ function finishCup(state: GameState, c: CupState, b: Bracket, winner: number) {
   const entry = b.entries[winner];
   for (const id of state.clubs[entry.clubId].fighterIds) {
     const f = state.fighters[id];
-    f.morale = Math.min(100, f.morale + CUP_MORALE);
+    moveMorale(f, CUP_MORALE, 'Клуб виграв турнір');
   }
   if (entry.clubId === state.playerClubId) sponsorCup(state, b.kind);
   entry.ids.forEach((id) => changeAuthority(state.fighters[id], 10));

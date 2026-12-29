@@ -1,3 +1,4 @@
+import { moveMorale } from './morale';
 import type { GameState, Fighter } from './types';
 import { nudge, kindBetween, pairKey } from './relations';
 import { tableOf } from './league';
@@ -71,7 +72,7 @@ export function interview(state: GameState, me: Fighter, opp: Fighter, answer: A
     me.stress = clamp(stressOf(me) - 10);
     me.fans = clamp(fansOf(me) + 2);
   } else if (answer === 'bold') {
-    me.morale = clamp(me.morale + 10);
+    moveMorale(me, 10, `Зухвала заява перед боєм з ${opp.name}`);
     me.fans = clamp(fansOf(me) + 8);
   } else {
     me.fans = clamp(fansOf(me) + 5);
@@ -86,7 +87,7 @@ export function interview(state: GameState, me: Fighter, opp: Fighter, answer: A
 // Зухвала обіцянка і поразка: б'є удвічі
 export function afterInterview(me: Fighter, answer: Answer, res: FightResult) {
   if (answer !== 'bold' || res.winnerId === me.id) return;
-  me.morale = clamp(me.morale - 10);
+  moveMorale(me, -10, 'Пообіцяла перемогу й програла: публіка сміється');
   me.fans = clamp(fansOf(me) - 8);
 }
 
@@ -101,9 +102,9 @@ export function weeklyPress(state: GameState) {
   for (const club of Object.values(state.clubs)) {
     const fav = favoriteOf(state, club.id);
     if (!fav) continue;
-    fav.morale = clamp(fav.morale + 3);
+    moveMorale(fav, 3, 'Улюблениця публіки');
     changeAuthority(fav, 1);
     const alpha = state.fighters[hierarchyOf(state, club.id).alphaId];
-    if (alpha.id !== fav.id) alpha.morale = clamp(alpha.morale - 2);
+    if (alpha.id !== fav.id) moveMorale(alpha, -2, `Ревнує до популярності: ${fav.name}`);
   }
 }

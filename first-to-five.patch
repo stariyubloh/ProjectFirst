@@ -1,0 +1,69 @@
+diff --git a/src/core/fight.ts b/src/core/fight.ts
+index cc65e18..83d81de 100644
+--- a/src/core/fight.ts
++++ b/src/core/fight.ts
+@@ -24,6 +24,8 @@ export type FightResult = {
+ 
+ export type RoundResult = { winner: 0 | 1; gap: number; ko: boolean };
+ 
++export const WIN_ROUNDS = 5;   // бій триває до нокауту або до стількох виграних раундів
++
+ export const power = (f: Fighter) =>
+   f.stats.strength * 0.25 + f.stats.speed * 0.2 + f.stats.technique * 0.3 +
+   f.stats.stamina * 0.15 + f.stats.toughness * 0.1 -
+@@ -54,7 +56,7 @@ export function simulateFight(a: Fighter, b: Fighter, kind: RelationKind | null
+   const styles: [Style, Style] = [styleA, styleB];
+   const rounds: RoundResult[] = [];
+ 
+-for (let r = 1; r <= 5; r++) {
++for (let r = 1; scoreA < WIN_ROUNDS && scoreB < WIN_ROUNDS; r++) {
+   const pa = power(a) * (1 + (brawl ? 0 : modA) + motiveBonus(a, b, kind, big)) + (Math.random() - 0.5) * 30;
+   const pb = power(b) * (1 + (brawl ? 0 : modB) + motiveBonus(b, a, kind, big)) + (Math.random() - 0.5) * 30;
+   const roundWinner = pa > pb ? a : b;
+diff --git a/src/core/history.ts b/src/core/history.ts
+index 02b05d0..23372f7 100644
+--- a/src/core/history.ts
++++ b/src/core/history.ts
+@@ -36,7 +36,7 @@ export function girlsOf(fights: MyFight[]): GirlRow[] {
+     const r = (rows[f.meId] ??= { ...emptyStat(), id: f.meId, name: f.meName, score: 0 });
+     const knockout = /нокаут/i.test(f.method);
+     const m = /(\d+):(\d+)/.exec(f.method);
+-    const top = knockout || !m ? 3 : Number(m[1]);
++    const top = knockout || !m ? 5 : Number(m[1]);
+     const low = knockout || !m ? 0 : Number(m[2]);
+     r.fights++;
+     if (f.won) r.wins++; else r.losses++;
+diff --git a/src/core/league.ts b/src/core/league.ts
+index 7c5a117..25d341b 100644
+--- a/src/core/league.ts
++++ b/src/core/league.ts
+@@ -79,7 +79,7 @@ export function currentMatchOf(state: GameState, clubId: string): LeagueMatch |
+   return round.find((m) => m.home === clubId || m.away === clubId) ?? null;
+ }
+ 
+-// Рахунок за раундами береться з тексту результату: «рішення суддів 2:1», нокаут = 3:0
++// Рахунок за раундами береться з тексту результату: «рішення суддів 5:3», нокаут = 5:0
+ function roundsOf(res: FightResult): [number, number] {
+   const m = /(\d+):(\d+)/.exec(res.method);
+   return m ? [Number(m[1]), Number(m[2])] : [5, 0];
+diff --git a/src/core/timeline.ts b/src/core/timeline.ts
+index d35904e..8cd2ded 100644
+--- a/src/core/timeline.ts
++++ b/src/core/timeline.ts
+@@ -24,6 +24,7 @@ const moves: Record<Style, string[]> = {
+ };
+ 
+ const EXCHANGES = 6; // обмінів ударами в раунді
++const DAMAGE_SCALE = 0.6; // бій буває до 9 раундів, тож удари знімають менше здоров'я
+ 
+ const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)];
+ const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+@@ -75,7 +76,7 @@ export function buildTimeline(a: Fighter, b: Fighter, result: FightResult): Fram
+     for (const att of order) {
+       const def = att === 0 ? 1 : 0;
+       const fighter = att === 0 ? a : b;
+-      const damage = (att === w ? 5 : 3) + Math.random() * 4;
++      const damage = ((att === w ? 5 : 3) + Math.random() * 4) * DAMAGE_SCALE;
+ 
+       // без нокауту здоров'я не опускається до нуля
+       health[def] = Math.max(8, health[def] - damage);

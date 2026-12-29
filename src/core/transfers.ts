@@ -1,3 +1,4 @@
+import { moveMorale } from './morale';
 import { isStarter } from './starters';
 import type { GameState, Fighter, Club } from './types';
 import { ovrOf } from './rating';
@@ -123,7 +124,7 @@ export function payDueSalaries(state: GameState): string[] {
   if (short <= 0) return [`Виплачено зарплати: $${total}.`];
   for (const id of club.fighterIds) {
     const f = state.fighters[id];
-    f.morale = Math.max(0, f.morale - UNPAID_MORALE_LOSS_MINE);
+    moveMorale(f, -UNPAID_MORALE_LOSS_MINE, 'Клуб не виплатив зарплату повністю');
   }
   return [`Не вистачило $${short} на зарплати: мораль команди −${UNPAID_MORALE_LOSS_MINE}.`];
 }
@@ -139,7 +140,7 @@ export function payBotSalaries(state: GameState) {
     if (short <= 0) continue;
     for (const id of club.fighterIds) {
       const f = state.fighters[id];
-      f.morale = Math.max(0, f.morale - UNPAID_MORALE_LOSS);
+      moveMorale(f, -UNPAID_MORALE_LOSS, 'Клуб не виплатив зарплату повністю');
     }
   }
 }

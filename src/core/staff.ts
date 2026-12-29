@@ -1,3 +1,4 @@
+import { moveMorale } from './morale';
 import { hasDrive } from './motives';
 import type { GameState, Fighter, StatKey } from './types';
 import { coaches, ROLES, STRIKING, GRAPPLING, type Role } from '../data/staff';
@@ -49,13 +50,13 @@ export function weeklyStaff(state: GameState): string[] {
     for (const f of squad) {
       // волелюбна не слухається суворих тренерів
       if ((role === 'head' || role === 'fitness') && c.level === 3 && hasDrive(f, 'freedom')) {
-        f.morale = clamp(f.morale - 3);
+        moveMorale(f, -3, `Не терпить суворого тренера: ${c.name}`);
         continue;
       }
       if (role === 'head') {
         const keys = Object.keys(f.stats) as StatKey[];
         grow(f, keys[Math.floor(Math.random() * keys.length)], 0.1 * c.level);
-        f.morale = clamp(f.morale + [-3, 2, 5][c.level - 1]);
+        moveMorale(f, [-3, 2, 5][c.level - 1], `Робота головного тренера: ${c.name}`);
       } else if (role === 'striking' || role === 'grappling') {
         const group = role === 'striking' ? STRIKING : GRAPPLING;
         if (!group.includes(f.mainStyle)) continue;
@@ -66,7 +67,7 @@ export function weeklyStaff(state: GameState): string[] {
         f.fatigue = clamp(f.fatigue - 6 * c.level);
         grow(f, 'toughness', 0.07 * c.level);
       } else {
-        f.morale = clamp(f.morale + 2 * c.level);
+        moveMorale(f, 2 * c.level, `Заняття з психологом: ${c.name}`);
         f.stress = clamp(stressOf(f) - 5 * c.level);
       }
     }

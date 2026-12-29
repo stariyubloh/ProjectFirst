@@ -1,3 +1,4 @@
+import { moveMorale } from './morale';
 import { injureAfterFight, lightInjury } from './injuries';
 import { stressOf } from './staff';
 import type { GameState, Fighter } from './types';
@@ -115,7 +116,7 @@ export function fightUnderground(state: GameState, fighterId: string, place: num
     u.pending = { place, fighterId: me.id };
   } else me.losses++;
   me.fatigue = Math.min(100, me.fatigue + (won ? 20 : 30));
-  me.morale = Math.max(0, Math.min(100, me.morale + (won ? 8 : -10)));
+  moveMorale(me, won ? 8 : -10, won ? `Перемога в підпіллі над ${opp.name}` : `Поразка в підпіллі від ${opp.name}`);
   changeAuthority(me, won ? 3 : -3);
   return { me, opp, res, won };
 }
@@ -145,7 +146,7 @@ function die(state: GameState, f: Fighter, oppName: string): string {
     const kind = kindBetween(state, f.id, id);
     const loss = kind === 'lovers' ? 30 : kind === 'friends' || kind === 'bestFriends' ? 15 : 5;
     const mate = state.fighters[id];
-    mate.morale = clamp(mate.morale - loss);
+    moveMorale(mate, -loss, `Загибель подруги по команді: ${f.name}`);
   }
   club.fighterIds = club.fighterIds.filter((id) => id !== f.id);
   if (club.alphaId === f.id) delete club.alphaId;
@@ -181,7 +182,7 @@ export function applyVerdict(state: GameState, verdict: Verdict): string {
       stress: clamp(stressOf(opp) + SHAME_STRESS),
       week: state.week,
     };
-    me.morale = clamp(me.morale + 10);
+    moveMorale(me, 10, `Принизила переможену ${opp.name}`);
     me.stress = clamp(stressOf(me) - 15);
     return `${me.name} принижує ${opp.name}: суперниця втрачає мораль і отримує стрес, а ${me.name} піднесена.`;
   }

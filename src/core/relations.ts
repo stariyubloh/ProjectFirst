@@ -1,3 +1,4 @@
+import { moveMorale } from './morale';
 import type { Fighter, GameState, Relation, RelationKind } from './types';
 import type { FightResult } from './fight';
 import type { Archetype } from '../data/archtypes';
@@ -181,11 +182,11 @@ export function recordFight(state: GameState, res: FightResult) {
   // ставки в моралі
   const stakes = kind === 'enemies' ? 5 : kind === 'rivals' || kind === 'friendlyRivals' ? 3 : 0;
   if (stakes) {
-    w.morale = clamp(w.morale + stakes, 0, 100);
-    l.morale = clamp(l.morale - stakes, 0, 100);
+    moveMorale(w, stakes, `Взяла гору над ${l.name} у принциповому бою`);
+    moveMorale(l, -stakes, `Поступилася ${w.name} у принциповому бою`);
   }
   if (kind === 'friends' || kind === 'bestFriends' || kind === 'lovers') {
-    w.morale = clamp(w.morale - 3, 0, 100);
+    moveMorale(w, -3, `Довелося битися з близькою людиною: ${l.name}`);
   }
 
   // розгром часто круто міняє стосунки; кохані лишаються парою
@@ -254,15 +255,18 @@ export function weeklyRelations(state: GameState) {
     for (const id of club.fighterIds) {
       const f = state.fighters[id];
       if (!f) continue;
-      let d = 0;
+      const close: string[] = [];
+      const foes: string[] = [];
       for (const other of club.fighterIds) {
         if (other === id) continue;
         const k = kindBetween(state, id, other);
-        if (k === 'friends' || k === 'bestFriends' || k === 'lovers') d += 1;
-        else if (k === 'enemies' || k === 'dislike') d -= 1;
+        if (k === 'friends' || k === 'bestFriends' || k === 'lovers') close.push(state.fighters[other].name);
+        else if (k === 'enemies' || k === 'dislike') foes.push(state.fighters[other].name);
       }
-      d = clamp(d, -3, 3);
-      if (d) f.morale = clamp(f.morale + d, 0, 100);
+      const d = clamp(close.length - foes.length, -3, 3);
+      if (d) moveMorale(f, d, d > 0
+        ? `Поруч у команді близькі: ${close.join(', ')}`
+        : `Напружена атмосфера через: ${foes.join(', ')}`);
     }
   }
 }

@@ -1,7 +1,7 @@
 
 import type { Style } from './styles';
 import type { Archetype } from './archtypes';
-export type RosterRow = [string, number, number, number, number, number, number, number, Style,number, Archetype?];
+export type RosterRow = [string, number, number, number, number, number, number, number, Style,number, Archetype?,string?];
 
 export type RosterClub = {
   code: string;  

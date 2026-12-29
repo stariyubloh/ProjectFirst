@@ -1,3 +1,4 @@
+import { moveMorale } from './morale';
 import { kindBetween } from './relations';
 import { motiveBonus, furious, motivesAfterFight } from './motives';
 import { injureAfterFight } from './injuries';
@@ -23,6 +24,8 @@ export type FightResult = {
 };
 
 export type RoundResult = { winner: 0 | 1; gap: number; ko: boolean };
+
+export const WIN_ROUNDS = 5;   // бій триває до нокауту або до стількох виграних раундів
 
 export const power = (f: Fighter) =>
   f.stats.strength * 0.25 + f.stats.speed * 0.2 + f.stats.technique * 0.3 +
@@ -54,7 +57,7 @@ export function simulateFight(a: Fighter, b: Fighter, kind: RelationKind | null 
   const styles: [Style, Style] = [styleA, styleB];
   const rounds: RoundResult[] = [];
 
-for (let r = 1; r <= 5; r++) {
+for (let r = 1; scoreA < WIN_ROUNDS && scoreB < WIN_ROUNDS; r++) {
   const pa = power(a) * (1 + (brawl ? 0 : modA) + motiveBonus(a, b, kind, big)) + (Math.random() - 0.5) * 30;
   const pb = power(b) * (1 + (brawl ? 0 : modB) + motiveBonus(b, a, kind, big)) + (Math.random() - 0.5) * 30;
   const roundWinner = pa > pb ? a : b;
@@ -103,8 +106,8 @@ export function applyResult(state: GameState, res: FightResult) {
   const rl = mine.has(l.id) ? rehabFactor(state) : 1;
   w.fatigue = Math.min(100, w.fatigue + Math.round(15 * fw.fatigue * rw));
   l.fatigue = Math.min(100, l.fatigue + Math.round(25 * fl.fatigue * rl));
-  w.morale = Math.min(100, w.morale + Math.round(8 * fw.moraleWin));
-  l.morale = Math.max(0, l.morale - Math.round(10 * fl.moraleLoss));
+  moveMorale(w, Math.round(8 * fw.moraleWin), `Перемога над ${l.name} (${res.method})`);
+  moveMorale(l, -Math.round(10 * fl.moraleLoss), `Поразка від ${w.name} (${res.method})`);
   recordFight(state, res);
   recordSeasonStats(state, res);
   recordMyFight(state, res);

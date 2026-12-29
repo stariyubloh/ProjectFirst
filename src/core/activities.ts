@@ -1,3 +1,4 @@
+import { moveMorale } from './morale';
 import type { GameState, Fighter, StatKey } from './types';
 import { canGrow } from './rating';
 import { changeAuthority } from './authority';
@@ -15,7 +16,8 @@ export type Activity = {
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
 const shuffle = <T>(a: T[]) => [...a].sort(() => Math.random() - 0.5);
 const pairsOf = (s: Fighter[]) => s.flatMap((a, i) => s.slice(i + 1).map((b) => [a, b] as const));
-const all = (c: Ctx, key: 'morale' | 'fatigue', d: number) => c.squad.forEach((f) => (f[key] = clamp(f[key] + d)));
+const tire = (c: Ctx, d: number) => c.squad.forEach((f) => (f.fatigue = clamp(f.fatigue + d)));
+const mood = (c: Ctx, d: number, why: string) => c.squad.forEach((f) => moveMorale(f, d, why));
 
 // +1 до характеристики кільком випадковим, але не вище стелі потенціалу
 function train(c: Ctx, keys: StatKey[], count: number) {
@@ -36,28 +38,28 @@ export const activities: Activity[] = [
   { id: 'spa', icon: '🛁', name: 'СПА-день', color: '#ff80ab', cost: 4000,
     bonus: 'Втома −25, мораль +5 усім', debuff: 'Одна розслабиться: сила −1',
     run: (c) => {
-      all(c, 'fatigue', -25); all(c, 'morale', 5);
+      tire(c, -25); mood(c, 5, 'СПА-день');
       const f = shuffle(c.squad)[0]; f.stats.strength = Math.max(1, f.stats.strength - 1);
       c.out.push(`${f.name} занадто розслабилась.`);
     } },
   { id: 'sparring', icon: '🥊', name: 'Жорсткий спаринг', color: '#ff4d1a', cost: 2500,
     bonus: 'Сила й техніка +1 двом дівчатам', debuff: 'Втома +20, мораль −5, можлива сварка',
-    run: (c) => { train(c, ['strength', 'technique'], 2); all(c, 'fatigue', 20); all(c, 'morale', -5); quarrel(c, 0.6); } },
+    run: (c) => { train(c, ['strength', 'technique'], 2); tire(c, 20); mood(c, -5, 'Жорсткий спаринг'); quarrel(c, 0.6); } },
   { id: 'hike', icon: '🏕️', name: 'Похід у гори', color: '#f59e0b', cost: 3000,
     bonus: 'Витривалість +1 трьом, мораль +10', debuff: 'Втома +15',
-    run: (c) => { train(c, ['stamina'], 3); all(c, 'morale', 10); all(c, 'fatigue', 15); } },
+    run: (c) => { train(c, ['stamina'], 3); mood(c, 10, 'Похід у гори'); tire(c, 15); } },
   { id: 'ice', icon: '🧊', name: 'Крижане загартування', color: '#38bdf8', cost: 2000,
     bonus: 'Міцність +1 трьом', debuff: 'Мораль −10',
-    run: (c) => { train(c, ['toughness'], 3); all(c, 'morale', -10); } },
+    run: (c) => { train(c, ['toughness'], 3); mood(c, -10, 'Крижане загартування'); } },
   { id: 'dance', icon: '💃', name: 'Танці', color: '#ec4899', cost: 2000,
     bonus: 'Швидкість +1 трьом, мораль +5', debuff: 'Втома +12',
-    run: (c) => { train(c, ['speed'], 3); all(c, 'morale', 5); all(c, 'fatigue', 12); } },
+    run: (c) => { train(c, ['speed'], 3); mood(c, 5, 'Танці'); tire(c, 12); } },
   { id: 'master', icon: '🥋', name: 'Майстер-клас чемпіонки', color: '#a855f7', cost: 6000,
     bonus: 'Техніка +1 чотирьом', debuff: 'Альфа ображена: мораль −12',
     run: (c) => {
       train(c, ['technique'], 4);
       const alpha = c.state.fighters[hierarchyOf(c.state, c.state.playerClubId).alphaId];
-      alpha.morale = clamp(alpha.morale - 12);
+      moveMorale(alpha, -12, 'Майстер-клас запрошеної чемпіонки: вчити мала вона');
       c.out.push(`${alpha.name} вважає, що вчити мала вона.`);
     } },
   { id: 'talk', icon: '💬', name: 'Відверта розмова', color: '#10b981', cost: 1000,

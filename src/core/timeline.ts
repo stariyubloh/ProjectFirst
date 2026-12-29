@@ -24,6 +24,7 @@ const moves: Record<Style, string[]> = {
 };
 
 const EXCHANGES = 6; // обмінів ударами в раунді
+const DAMAGE_SCALE = 0.6; // бій буває до 9 раундів, тож удари знімають менше здоров'я
 
 const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
@@ -75,7 +76,7 @@ export function buildTimeline(a: Fighter, b: Fighter, result: FightResult): Fram
     for (const att of order) {
       const def = att === 0 ? 1 : 0;
       const fighter = att === 0 ? a : b;
-      const damage = (att === w ? 5 : 3) + Math.random() * 4;
+      const damage = ((att === w ? 5 : 3) + Math.random() * 4) * DAMAGE_SCALE;
 
       // без нокауту здоров'я не опускається до нуля
       health[def] = Math.max(8, health[def] - damage);
