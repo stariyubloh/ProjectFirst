@@ -63,14 +63,19 @@ export function startCup(state: GameState, kind: CupKind, ids: string[]): boolea
 }
 
 // Грає весь раунд і повертає бої твоєї команди для перегляду
-export function playCupRound(state: GameState): CupFight[] {
+// only: зіграти один матч раунду; без нього грається весь раунд
+export function playCupRound(state: GameState, only?: number): CupFight[] {
   const c = state.cups;
   const b = c?.active;
   if (!c || !b || b.champion !== undefined) return [];
   const round = b.rounds[b.rounds.length - 1];
   const shown: CupFight[] = [];
 
-  for (const m of round) {
+  const isMine = (m: CupMatch) => [m.a, m.b].some((i) => b.entries[i].clubId === state.playerClubId);
+  // коли твоїх незіграних не лишається, решта раунду дограється разом із цим матчем
+  const solo = only !== undefined && round.some((m, i) => i !== only && m.winner === undefined && isMine(m));
+  for (const m of solo ? [round[only!]] : round) {
+    if (m.winner !== undefined) continue;
     const [ea, eb] = [b.entries[m.a], b.entries[m.b]];
     const mine = [ea, eb].some((e) => e.clubId === state.playerClubId);
     let wa = 0, wb = 0;
@@ -91,6 +96,7 @@ export function playCupRound(state: GameState): CupFight[] {
     m.score = `${wa}:${wb}`;
   }
 
+  if (round.some((m) => m.winner === undefined)) return shown;
   if (round.length === 1) finishCup(state, c, b, round[0].winner!);
   else {
     const next: CupMatch[] = [];

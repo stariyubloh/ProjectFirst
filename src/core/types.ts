@@ -66,6 +66,7 @@ export type GameState = {
   facilities: Record<FacilityId, number>;
   transfers?: TransferState;
   challenge?: { challengerId: string; alphaId: string }; // бій за титул, що чекає на тебе
+  pitCup?: import('./pitCups').PitCup;
   lineupFight?: { challengerId: string; mainId: string; reason: string }; // бій за основу, що чекає на тебе
   lineupCooldown?: Record<string, number>;   // 'клуб|стиль' -> тиждень, з якого знову можна кидати виклик
   conflict?: import('./scenes').Conflict;    // конфлікт на спарингу, що чекає на твоє рішення

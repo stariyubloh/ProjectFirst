@@ -18,6 +18,8 @@ export type UndergroundState = {
   beaten: number[];                 // місця переможених
   signed: number[];                 // місця тих, хто вже підписав контракт
   best: Record<string, number>;     // найвище місце, яке здобула твоя дівчина
+  cupSeason?: Partial<Record<8 | 16, number>>; // коли востаннє брав участь у турнірі
+  log?: { season: number; week: number; text: string; won: boolean }[]; // історія боїв
   marks?: Record<number, Mark>;     // наслідки для суперниць, за місцем
   pending?: { place: number; fighterId: string }; // перемога, після якої ще не зроблено вибір
   aftermath?: { fighterId: string; oppName: string; prize: number; dead: boolean }; // ще не показано гравцю
@@ -107,6 +109,8 @@ export function fightUnderground(state: GameState, fighterId: string, place: num
     dead: !won && Math.random() < DEATH_CHANCE,
   };
   u.lastWeek = state.week;
+  (u.log ??= []).push({ season: state.league.season, week: state.week, won,
+    text: `${me.name} ${won ? 'перемогла' : 'програла'} ${opp.name}` });
   // випадкова травма зачіпає лише твою: долю суперниці вирішуєш ти після бою
   injureAfterFight(won ? me : opp, won ? { ...opp } : me, res.method);
   if (won) {
@@ -137,6 +141,8 @@ export function settleUnderground(state: GameState): { text: string; dead: boole
   }
   return a.dead ? { text: die(state, f, a.oppName), dead: true } : null;
 }
+
+export { die as dieInPit };
 
 function die(state: GameState, f: Fighter, oppName: string): string {
   const club = state.clubs[state.playerClubId];

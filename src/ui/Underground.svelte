@@ -2,86 +2,168 @@
   import type { GameState, Fighter } from '../core/types';
   import { undergroundRoster } from '../data/underground';
   import { undergroundOf, ladderFighter, challengeBlock, reachOf, prizeOf } from '../core/underground';
+  import type { PitSize } from '../core/pitCups';
   import { signFee, MAX_SQUAD } from '../core/transfers';
   import { ovrOf } from '../core/rating';
   import { styleLabels } from '../data/styles';
   import Flag from './Flag.svelte';
+  import PitCups from './PitCups.svelte';
 
-  let { game, squad, onfight, onsign }: {
+  let { game, squad, onfight, onsign, onstart, onround }: {
     game: GameState; squad: Fighter[];
     onfight: (fighterId: string, place: number) => void; onsign: (place: number) => void;
+    onstart: (size: PitSize, ids: string[]) => void; onround: (index?: number) => void;
   } = $props();
 
-  let section = $state<'ladder' | 'beaten'>('ladder');
+  const tabs = [
+    { id: 'duel', label: '🔪 Кривава яма (1 на 1)', color: '#ff5050' },
+    { id: 'eight', label: '⛓️ Випробування (8)', color: '#ffeb3b' },
+    { id: 'sixteen', label: '⚙️ М’ясорубка (16)', color: '#ff3d00' },
+    { id: 'recruit', label: '📥 Вербування', color: '#00e676' },
+    { id: 'circuit', label: '💀 Коло', color: '#b388ff' },
+    { id: 'history', label: '📜 Історія', color: '#29b6f6' },
+  ] as const;
+  let section = $state<(typeof tabs)[number]['id']>('duel');
   let picked = $state('');
-  let me = $derived(squad.find((f) => f.id === picked) ?? squad[0]);
+  let me = $derived(squad.find((f) => f.id === picked && !f.injury) ?? null);
   let u = $derived(undergroundOf(game));
   let ladder = $derived(undergroundRoster.map((_, i) => ({ place: i + 1, f: ladderFighter(i + 1, game) })));
-  let beaten = $derived(ladder.filter((r) => u.beaten.includes(r.place)));
+  let alive = $derived(ladder.filter((r) => !u.marks?.[r.place]?.dead && !u.signed.includes(r.place)));
+  let targets = $derived(me ? alive.filter((r) => r.place >= reachOf(game, me.id)) : []);
+  let recruits = $derived(alive.filter((r) => u.beaten.includes(r.place)));
   let full = $derived(squad.length >= MAX_SQUAD);
   let money = $derived(game.clubs[game.playerClubId].money);
+  let free = $derived(u.lastWeek !== game.week);
+  const tier = (p: number) => (p <= 8 ? ['ЕЛІТА', '#ff1744'] : p <= 25 ? ['ВАЖКИЙ', '#ff9100'] : ['НОВАЧКИ', '#9e9ea8']);
 </script>
 
-<h3 class="title">ПІДПІЛЬНІ БОЇ</h3>
-<p>{u.lastWeek === game.week ? 'Цього тижня бій уже проведено.' : 'Цього тижня можна провести один бій.'}</p>
-<p class="risk">☠ Бої без правил і суддів: після поразки є шанс 1 з 40, що твоя бійчиня загине.</p>
+<h2>ПІДПІЛЛЯ</h2>
+<div class="status">Доступно цього тижня: {free ? 'так' : 'ні'}</div>
+<p class="motto">Ні суддів. Ні правил. Ні лікарів. Увесь ризик на тобі.</p>
+<p class="small">Звичайний бій: після поразки шанс загинути 1 з 40. Турніри: 1 з 10.</p>
 
-<div class="row">
-  <button class={{ active: section === 'ladder' }} onclick={() => (section = 'ladder')}>Рейтинг</button>
-  <button class={{ active: section === 'beaten' }} onclick={() => (section = 'beaten')}>Переможені ({beaten.length})</button>
-</div>
+<nav>
+  {#each tabs as t (t.id)}
+    <button class={{ active: section === t.id }} style="--c: {t.color}" onclick={() => (section = t.id)}>{t.label}</button>
+  {/each}
+</nav>
 
-{#if section === 'ladder'}
-  <p>Твоя дівчина:
-    <select value={me.id} onchange={(e) => (picked = e.currentTarget.value)}>
-      {#each squad as f (f.id)}<option value={f.id}>{f.name} · OVR {ovrOf(f)} · втома {f.fatigue}</option>{/each}
-    </select>
-    Може кинути виклик до місця №{reachOf(game, me.id)}.</p>
-{:else if beaten.length === 0}
-  <p>Ще нікого не переможено.</p>
+{#if section === 'duel'}
+  <h4 style="color: #ff5050">Миттєве насильство</h4>
+  <p class="muted">Обери бійчиню, а потім суперницю. Що вище місце суперниці, то більший приз.</p>
+  <div class="split">
+    <div class="list">
+      {#each squad as f (f.id)}
+        <button class={['pick', { on: me?.id === f.id }]} disabled={!!f.injury} onclick={() => (picked = f.id)}>
+          <b>{f.name}</b><small>OVR {ovrOf(f)} · Втома {f.fatigue}{f.injury ? ' · 🩹 травма' : ''}</small>
+        </button>
+      {/each}
+    </div>
+    <div>
+      {#if !me}
+        <p class="center">Обери бійчиню зі свого складу.</p>
+      {:else}
+        <p class="muted">{me.name} може кинути виклик до місця №{reachOf(game, me.id)}.</p>
+        {#each targets as r (r.place)}
+          {@const block = challengeBlock(game, me.id, r.place)}
+          <div class="row">
+            <span class="num">#{r.place}</span>
+            <img src={`/portraits/${r.f.portrait}`} alt={r.f.name} />
+            <span class="who"><b>{r.f.name}</b><small>OVR {ovrOf(r.f)} · {styleLabels[r.f.mainStyle]}{r.f.injury ? ' · 🩹' : ''}</small></span>
+            <span class="money">${prizeOf(game, r.place)}</span>
+            <button class="go" disabled={!!block} title={block ?? ''} onclick={() => onfight(me!.id, r.place)}>Викликати</button>
+          </div>
+        {/each}
+      {/if}
+    </div>
+  </div>
+{:else if section === 'eight' || section === 'sixteen'}
+  {#key section}
+    <PitCups {game} {squad} size={section === 'eight' ? 8 : 16} {onstart} {onround} />
+  {/key}
+{:else if section === 'recruit'}
+  <h4 style="color: #00e676">Вербування з підпілля</h4>
+  <p>Переможені тобою в Кривавій ямі можуть приєднатися до клубу.<br />Склад: {squad.length}/{MAX_SQUAD} · Гроші: ${money}</p>
+  {#if recruits.length === 0}
+    <div class="empty"><p>Поки нікого вербувати.</p><p>Перемагай у Кривавій ямі, щоб список поповнився.</p></div>
+  {:else}
+    {#each recruits as r (r.place)}
+      {@const fee = signFee(r.f.salary)}
+      <div class="row">
+        <img src={`/portraits/${r.f.portrait}`} alt={r.f.name} />
+        <span class="who"><b>{r.f.name}</b><small>OVR {ovrOf(r.f)} · {styleLabels[r.f.mainStyle]} · {r.f.age} р.</small></span>
+        <button class="go" disabled={full || money < fee} title={full ? 'Склад заповнений' : money < fee ? 'Не вистачає грошей' : ''}
+          onclick={() => onsign(r.place)}>Контракт · ${fee}</button>
+      </div>
+    {/each}
+  {/if}
+{:else if section === 'circuit'}
+  {#if alive[0]}
+    <div class="champ">
+      <small>ТРИМАЄ ЯМУ</small>
+      <h3>{alive[0].f.name}</h3>
+      <span>OVR {ovrOf(alive[0].f)} · {styleLabels[alive[0].f.mainStyle]} · {alive[0].f.age} р.</span>
+    </div>
+  {/if}
+  <div class="wrap">
+    <table>
+      <thead><tr><th>#</th><th>Бійчиня</th><th>Вік</th><th>Рівень</th><th>OVR</th><th>Стиль</th><th>Стан</th></tr></thead>
+      <tbody>
+        {#each ladder as r (r.place)}
+          {@const dead = u.marks?.[r.place]?.dead}
+          <tr class={{ gone: dead }}>
+            <td>{r.place}</td>
+            <td><Flag code={r.f.code} size={16} /> <b>{r.f.name}</b></td>
+            <td>{r.f.age}</td>
+            <td style="color: {tier(r.place)[1]}"><b>{tier(r.place)[0]}</b></td>
+            <td>{ovrOf(r.f)}</td>
+            <td>{styleLabels[r.f.mainStyle]}</td>
+            <td>{dead ? '✝ Загинула' : u.signed.includes(r.place) ? 'У клубі' : r.f.injury ? `🩹 ${r.f.injury.weeks} тиж.` : 'Готова'}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
+{:else if !u.log?.length}
+  <p class="muted">Історія підпілля поки порожня.</p>
+{:else}
+  {#each [...u.log].reverse() as h}
+    <p class="log" style="border-color: {h.won ? '#00e676' : '#ff5050'}">Сезон {h.season}, тиждень {h.week}: {h.text}</p>
+  {/each}
 {/if}
 
-<table>
-  <tbody>
-    {#each section === 'ladder' ? ladder : beaten as r (r.place)}
-      {@const signed = u.signed.includes(r.place)}
-      <tr>
-        <td>#{r.place}</td>
-        <td><img src={`/portraits/${r.f.portrait}`} alt={r.f.name} /></td>
-        <td><b>{r.f.name}</b><br /><small><Flag code={r.f.code} size={16} /> {r.f.age} р. · {styleLabels[r.f.mainStyle]}</small>
-          {#if u.marks?.[r.place]?.dead}<br /><small>✝ Загинула</small>
-          {:else if r.f.injury}<br /><small>🩹 {r.f.injury.name}, ще {r.f.injury.weeks} тиж.</small>{/if}
-        </td>
-        <td>OVR {ovrOf(r.f)}</td>
-        <td>{u.marks?.[r.place]?.dead || signed ? '' : `💰 $${prizeOf(game, r.place)}`}</td>
-        <td>
-          {#if u.marks?.[r.place]?.dead}
-            <small>—</small>
-          {:else if signed}
-            <small>Підписала контракт</small>
-          {:else if section === 'beaten'}
-            {@const fee = signFee(r.f.salary)}
-            <button class="go" disabled={full || money < fee} title={full ? 'Склад заповнений' : money < fee ? 'Не вистачає грошей' : ''}
-              onclick={() => onsign(r.place)}>Запропонувати контракт · ${fee}</button>
-          {:else}
-            {@const block = challengeBlock(game, me.id, r.place)}
-            <button class="go" disabled={!!block} title={block ?? ''} onclick={() => onfight(me.id, r.place)}>Кинути виклик</button>
-          {/if}
-        </td>
-      </tr>
-    {/each}
-  </tbody>
-</table>
-
 <style>
-  .title { color: #ff5050; }
-  .risk { color: #ff8080; }
-  .row { display: flex; gap: 8px; margin: 12px 0; }
-  .row button, select { background: #1a1a22; color: inherit; font: inherit; border: 1px solid #363644; border-radius: 6px; padding: 8px 14px; }
-  .row button.active { background: #ff5050; border-color: #ff5050; color: #fff; }
-  table { width: 100%; border-collapse: collapse; }
-  td { padding: 6px 10px; border-bottom: 1px solid #22222c; }
-  img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; display: block; }
-  .go { background: #e8335d; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  h2 { color: #ff5050; margin: 0; }
+  .status { background: #3a1518; color: #ff5050; padding: 2px 0; }
+  .motto { font-style: italic; opacity: 0.7; margin: 2px 0; }
+  .small { font-size: 13px; opacity: 0.6; }
+  .muted { opacity: 0.6; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 16px; border-bottom: 1px solid #363644; margin-bottom: 20px; }
+  nav button { background: #1a1a22; color: #fff; font: inherit; font-weight: bold; border: 2px solid #363644; border-radius: 6px; padding: 10px 18px; cursor: pointer; }
+  nav button.active { background: var(--c); border-color: var(--c); color: #111; }
+  h4 { margin: 0 0 4px; font-size: 18px; }
+  .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .pick { display: flex; flex-direction: column; text-align: left; background: #09090c; color: inherit; font: inherit;
+    border: 1px solid #2a1518; border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+  .pick.on { border-color: #ff5050; background: #2a1216; }
+  .pick:disabled { opacity: 0.4; cursor: default; }
+  .pick small, .who small { opacity: 0.6; }
+  .center { text-align: center; opacity: 0.6; margin-top: 60px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #22222c; }
+  .num { width: 34px; opacity: 0.6; }
+  .who { display: flex; flex-direction: column; flex: 1; }
+  .money { color: #00e676; }
+  img { width: 40px; height: 40px; object-fit: cover; object-position: top; border-radius: 6px; }
+  .go { background: #ff5050; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
   .go:disabled { background: #2c2c38; opacity: 0.5; cursor: default; }
+  .empty { text-align: center; background: #14141b; border: 1px solid #262632; border-radius: 10px; padding: 16px; }
+  .champ { background: #14141b; border-left: 4px solid #b388ff; border-radius: 10px; padding: 16px 20px; margin-bottom: 16px; }
+  .champ small { color: #b388ff; letter-spacing: 2px; }
+  .champ h3 { margin: 4px 0; font-size: 24px; }
+  .wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid #22222c; }
+  .gone { opacity: 0.45; }
+  .log { border-left: 3px solid; padding-left: 10px; margin: 8px 0; }
 </style>

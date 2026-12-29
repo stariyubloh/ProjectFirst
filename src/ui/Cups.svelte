@@ -1,17 +1,30 @@
 <script lang="ts">
+  import Bracket, { type Match, type Side } from './Bracket.svelte';
   import type { GameState, Fighter } from '../core/types';
   import { cupsOf, roundName, CUP_NAMES, SIZE, CUP_MORALE, type CupKind } from '../core/cups';
   import { ovrOf } from '../core/rating';
 
   let { game, squad, onstart, onround }: {
     game: GameState; squad: Fighter[];
-    onstart: (kind: CupKind, ids: string[]) => void; onround: () => void;
+    onstart: (kind: CupKind, ids: string[]) => void; onround: (index?: number) => void;
   } = $props();
 
   let cups = $derived(cupsOf(game));
   let b = $derived(cups.active);
   let running = $derived(!!b && b.champion === undefined);
   let picks = $state<string[]>(['', '', '']);
+
+  const side = (i: number): Side => {
+    const e = b!.entries[i];
+    const club = game.clubs[e.clubId];
+    return { label: e.ids.length > 1 ? club.name : undefined, mine: isMine(i),
+      people: e.ids.map((id) => { const f = game.fighters[id];
+        return { name: f.name, portrait: f.portrait, info: e.ids.length > 1 ? `OVR ${ovrOf(f)}` : `${club.name} · OVR ${ovrOf(f)}` }; }) };
+  };
+  let rounds = $derived((b?.rounds ?? []).map((round) => round.map((m): Match => ({
+    a: side(m.a), b: side(m.b), score: b!.kind === 'team' ? m.score : undefined,
+    winner: m.winner === undefined ? undefined : m.winner === m.a ? 'a' : 'b',
+  }))));
 
   const chosen = (kind: CupKind) => picks.slice(0, SIZE[kind]);
   const ready = (kind: CupKind) => {
@@ -48,27 +61,10 @@
 
 {#if b}
   <h4>{CUP_NAMES[b.kind]} · сезон {b.season}</h4>
-  {#if running}
-    <button class="go" onclick={onround}>Зіграти: {roundName(b.rounds[b.rounds.length - 1].length)}</button>
-  {:else}
+  {#if !running}
     <p>🏆 Переможець: <b>{label(b.champion!)}</b></p>
   {/if}
-  <div class="bracket">
-    {#each b.rounds as round}
-      <div class="col">
-        <small>{roundName(round.length)}</small>
-        {#each round as m}
-          <div class="match">
-            {#each [m.a, m.b] as side, s}
-              <div class={{ win: m.winner === side, mine: isMine(side) }}>
-                <span>{label(side)}</span><b>{m.score?.split(':')[s] ?? ''}</b>
-              </div>
-            {/each}
-          </div>
-        {/each}
-      </div>
-    {/each}
-  </div>
+  <Bracket {rounds} onfight={running ? onround : undefined} onsim={running ? () => onround() : undefined} />
 {/if}
 
 <p>🏆 Твої кубки: <b>{cups.past.filter((w) => w.club === game.clubs[game.playerClubId].name).length}</b></p>
@@ -87,10 +83,4 @@
   select { background: #1a1a22; color: inherit; font: inherit; border: 1px solid #363644; border-radius: 6px; padding: 8px; }
   .go { background: #e8335d; color: #fff; border: none; border-radius: 6px; padding: 8px 16px; font: inherit; cursor: pointer; }
   .go:disabled { background: #2c2c38; opacity: 0.5; cursor: default; }
-  .bracket { display: flex; gap: 14px; overflow-x: auto; margin-top: 12px; }
-  .col { display: flex; flex-direction: column; justify-content: space-around; gap: 8px; min-width: 210px; font-size: 13px; }
-  .match { background: #14141b; border: 1px solid #262632; border-radius: 8px; }
-  .match div { display: flex; justify-content: space-between; gap: 8px; padding: 5px 8px; opacity: 0.6; }
-  .match div.win { opacity: 1; }
-  .match div.mine { color: #f2c230; }
 </style>

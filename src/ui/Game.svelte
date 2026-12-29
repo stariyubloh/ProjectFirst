@@ -22,6 +22,7 @@
   import Underground from './Underground.svelte';
   import { fightUnderground, signBeaten, applyVerdict, settleUnderground, ladderFighter, type Verdict } from '../core/underground';
   import Mercy from './Mercy.svelte';
+  import { startPitCup, playPitRound, type PitSize } from '../core/pitCups';
   import { trainWeekly } from '../core/training';
   import Training from './Training.svelte';
   import WeekReport, { type ReportRow } from './WeekReport.svelte';
@@ -166,6 +167,21 @@
   // svelte-ignore state_referenced_locally
   const carried = settleUnderground(game);
   let death = $state(carried?.dead ? carried.text : '');
+  // загибель у турнірі показуємо після всіх боїв раунду
+  let pitDeaths = $state<string[]>([]);
+  $effect(() => {
+    if (!match && !death && pitDeaths.length) [death, ...pitDeaths] = pitDeaths;
+  });
+  function beginPit(size: PitSize, ids: string[]) {
+    startPitCup(game, size, ids);
+  }
+  function playPit(index?: number) {
+    const r = playPitRound(game, index);
+    pitDeaths = r.deaths;
+    if (r.news.length) notice = { text: r.news.join(' '), ok: true };
+    cupQueue = r.fights.map((f) => ({ ...f, codes: [club.code, club.code] as [string, string], title: 'Підпільний турнір' }));
+    nextCupFight();
+  }
 
   let asking = $state(false);
   let favorite = $derived(favoriteOf(game, game.playerClubId));
@@ -259,8 +275,8 @@
   function beginCup(kind: CupKind, ids: string[]) {
     startCup(game, kind, ids);
   }
-  function playRound() {
-    cupQueue = playCupRound(game);
+  function playRound(index?: number) {
+    cupQueue = playCupRound(game, index);
     nextCupFight();
   }
 
@@ -645,7 +661,8 @@
   {:else if tab === 'cups'}
     <Cups {game} squad={cupPool(game, club.id, 3)} onstart={beginCup} onround={playRound} />
   {:else if tab === 'underground'}
-    <Underground {game} {squad} onfight={fightPit} onsign={(place) => (deal = { kind: 'pit', place })} />
+    <Underground {game} {squad} onfight={fightPit} onsign={(place) => (deal = { kind: 'pit', place })}
+      onstart={beginPit} onround={playPit} />
   {/if}
 
   {#if deal && dealFighter}
