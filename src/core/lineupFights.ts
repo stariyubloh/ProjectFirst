@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 import { moveMorale } from './morale';
 // Бої за основу: запасна може вимагати бій в основної свого стилю. Переможниця стає основною.
 import type { GameState, Fighter } from './types';
@@ -27,14 +28,14 @@ const setCooldown = (state: GameState, clubId: string, style: Style, weeks: numb
 
 // На скільки архетип зменшує (−) чи збільшує (+) потрібну перевагу в OVR
 const BOLD: Partial<Record<Archetype, [number, string]>> = {
-  alpha: [-4, 'лідерка не сидить у запасі'],
-  rebel: [-4, 'бунтарка не визнає рішень тренера'],
-  underdog: [-4, 'аутсайдерка хоче довести, що чогось варта'],
-  prodigy: [-3, 'юний талант не хоче чекати'],
-  showboat: [-3, 'їй потрібна публіка'],
-  brawler: [-2, 'їй просто кортить побитися'],
-  berserker: [-2, 'їй просто кортить побитися'],
-  wildcard: [-2, 'їй так захотілося'],
+  alpha: [-4, tx('лідерка не сидить у запасі')],
+  rebel: [-4, tx('бунтарка не визнає рішень тренера')],
+  underdog: [-4, tx('аутсайдерка хоче довести, що чогось варта')],
+  prodigy: [-3, tx('юний талант не хоче чекати')],
+  showboat: [-3, tx('їй потрібна публіка')],
+  brawler: [-2, tx('їй просто кортить побитися')],
+  berserker: [-2, tx('їй просто кортить побитися')],
+  wildcard: [-2, tx('їй так захотілося')],
   iceQueen: [2, ''],
   veteran: [2, ''],
 };
@@ -48,12 +49,12 @@ export function claimOf(state: GameState, reserve: Fighter, main: Fighter): Clai
   const causes: [number, string][] = [];
   const bold = BOLD[reserve.archetype];
   if (bold) causes.push(bold);
-  if (hasDrive(reserve, 'dominance')) causes.push([-3, 'хоче домінувати']);
-  if (hasDrive(reserve, 'fame')) causes.push([-2, 'прагне слави, а славу дає основа']);
-  if (hasDrive(reserve, 'legacy')) causes.push([-1, 'із запасу в історію не потрапиш']);
-  if (hasDrive(reserve, 'money')) causes.push([-1, 'вважає, що основні заробляють більше']);
-  if (hasDrive(reserve, 'mastery')) causes.push([-1, 'хоче перевірити себе']);
-  if (isRival(kind)) causes.push([hasDrive(reserve, 'revenge') ? -5 : -2, `особисті рахунки з ${main.name}`]);
+  if (hasDrive(reserve, 'dominance')) causes.push([-3, tx('хоче домінувати')]);
+  if (hasDrive(reserve, 'fame')) causes.push([-2, tx('прагне слави, а славу дає основа')]);
+  if (hasDrive(reserve, 'legacy')) causes.push([-1, tx('із запасу в історію не потрапиш')]);
+  if (hasDrive(reserve, 'money')) causes.push([-1, tx('вважає, що основні заробляють більше')]);
+  if (hasDrive(reserve, 'mastery')) causes.push([-1, tx('хоче перевірити себе')]);
+  if (isRival(kind)) causes.push([hasDrive(reserve, 'revenge') ? -5 : -2, tx('особисті рахунки з {0}', main.name)]);
 
   let need = 2 + causes.reduce((sum, c) => sum + c[0], 0);
   if (kind === 'friends') need += 4;
@@ -61,7 +62,7 @@ export function claimOf(state: GameState, reserve: Fighter, main: Fighter): Clai
   need = Math.max(-6, need);
 
   const top = causes.filter((c) => c[0] < 0).sort((a, b) => a[0] - b[0])[0];
-  return { need, gap, reason: gap >= 2 || !top ? 'вона сильніша за основну' : top[1] };
+  return { need, gap, reason: gap >= 2 || !top ? tx('вона сильніша за основну') : top[1] };
 }
 
 // Запасні клубу, готові вимагати бій, найбільш обурені перші
@@ -105,8 +106,8 @@ export function resolveLineupFight(
   motivesAfterFight(state, winner, loser);
   changeAuthority(winner, 5);
   changeAuthority(loser, -5);
-  moveMorale(winner, 8, `Виграла бій за основу в ${loser.name}`);
-  moveMorale(loser, -10, `Програла бій за основу: ${winner.name}`);
+  moveMorale(winner, 8, tx('Виграла бій за основу в {0}', loser.name));
+  moveMorale(loser, -10, tx('Програла бій за основу: {0}', winner.name));
   for (const f of [winner, loser]) f.fatigue = clamp(f.fatigue + 10);
   recordFight(state, res);
   (state.clubs[clubId].starters ??= {})[challenger.mainStyle] = winner.id;
@@ -114,8 +115,8 @@ export function resolveLineupFight(
   if (clubId === state.playerClubId) delete state.lineupFight;
 
   return won
-    ? `${challenger.name} вибила ${main.name} з основи (${res.method}).`
-    : `${main.name} відстояла місце в основі проти ${challenger.name} (${res.method}).`;
+    ? tx('{0} вибила {1} з основи ({2}).', challenger.name, main.name, res.method)
+    : tx('{0} відстояла місце в основі проти {1} ({2}).', main.name, challenger.name, res.method);
 }
 
 export function refuseLineupFight(state: GameState): string {
@@ -127,11 +128,11 @@ export function refuseLineupFight(state: GameState): string {
   const calm = f.archetype === 'iceQueen' || f.archetype === 'veteran';
   const [morale, loyalty] = proud ? [15, 12] : calm ? [6, 4] : [10, 8];
   const unfair = ovrOf(f) > ovrOf(main) ? 1 : 0.6;   // слабшій відмова не така образлива
-  moveMorale(f, -morale * unfair, 'Тренер відмовив у бою за основу');
+  moveMorale(f, -morale * unfair, tx('Тренер відмовив у бою за основу'));
   f.loyalty = clamp(loyaltyOf(f) - loyalty * unfair);
-  moveMorale(main, 3, `Тренер захистив її місце від ${f.name}`);
+  moveMorale(main, 3, tx('Тренер захистив її місце від {0}', f.name));
   setCooldown(state, state.clubs[state.playerClubId].id, f.mainStyle, REFUSE_COOLDOWN);
-  return `Ти відмовив ${f.name} у бою за основу. ${proud ? 'Вона розлючена.' : 'Вона незадоволена.'}`;
+  return tx('Ти відмовив {0} у бою за основу. {1}', f.name, proud ? tx('Вона розлючена.') : tx('Вона незадоволена.'));
 }
 
 // Щотижня: незадоволення сильніших запасних і нові виклики. Повертає новини твого клубу.
@@ -155,7 +156,7 @@ export function weeklyLineupFights(state: GameState): string[] {
       for (const c of list) {
         if (c.gap < 2 || c.f.archetype === 'iceQueen') continue;
         const hot = c.f.archetype === 'alpha' || c.f.archetype === 'rebel' || hasDrive(c.f, 'dominance');
-        moveMorale(c.f, hot ? -3 : -2, `Сидить у запасі позаду слабшої: ${c.main.name}`);
+        moveMorale(c.f, hot ? -3 : -2, tx('Сидить у запасі позаду слабшої: {0}', c.main.name));
       }
     }
 
@@ -163,7 +164,7 @@ export function weeklyLineupFights(state: GameState): string[] {
     if (!top || waiting || Math.random() >= (mine ? PLAYER_CHANCE : BOT_CHANCE)) continue;
     if (mine) {
       state.lineupFight = { challengerId: top.f.id, mainId: top.main.id, reason: top.reason };
-      news.push(`${top.f.name} вимагає бій за основу проти ${top.main.name}: ${top.reason}.`);
+      news.push(tx('{0} вимагає бій за основу проти {1}: {2}.', top.f.name, top.main.name, top.reason));
     } else {
       const res = simulateLineupFight(state, top.f.id, top.main.id);
       resolveLineupFight(state, club.id, top.f.id, top.main.id, res);

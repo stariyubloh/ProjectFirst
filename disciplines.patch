@@ -1,0 +1,410 @@
+diff --git a/src/core/discipline.ts b/src/core/discipline.ts
+new file mode 100644
+index 0000000..4b8509e
+--- /dev/null
++++ b/src/core/discipline.ts
+@@ -0,0 +1,56 @@
++// З 4-го сезону господарка обирає дисципліну матчу; чужий стиль дає великий штраф
++import { t as tx } from '../i18n.svelte';
++import { lineupIds } from './lineup';
++import { power, simulateFight, type FightResult } from './fight';
++import { allStyles, styleLabels, type Style } from '../data/styles';
++import type { Fighter, GameState, RelationKind } from './types';
++
++export const DISCIPLINE_FROM = 4;
++export const PENALTY_MIN = 30;
++export const PENALTY_MAX = 40;
++
++export const disciplineRules = (state: GameState) => state.league.season >= DISCIPLINE_FROM;
++
++const lineupOf = (state: GameState, clubId: string) => lineupIds(state, clubId).map((id) => state.fighters[id]);
++const strongest = (list: Fighter[]) => [...list].sort((a, b) => power(b) - power(a))[0];
++
++// Хто найкраще підходить: володарка стилю, а якщо такої немає, то найсильніша (зі штрафом)
++export function bestFor(state: GameState, clubId: string, style: Style): Fighter {
++  const list = lineupOf(state, clubId);
++  return strongest(list.filter((f) => f.mainStyle === style)) ?? strongest(list);
++}
++
++export const hasStyle = (state: GameState, clubId: string, style: Style) =>
++  lineupOf(state, clubId).some((f) => f.mainStyle === style);
++
++// Копія на один бій: чужа дисципліна знімає 30–40 з кожної характеристики
++export function adapt(f: Fighter, style: Style): Fighter {
++  if (f.mainStyle === style) return f;
++  const penalty = PENALTY_MIN + Math.floor(Math.random() * (PENALTY_MAX - PENALTY_MIN + 1));
++  const stats = { ...f.stats };
++  for (const key of Object.keys(stats) as (keyof typeof stats)[]) stats[key] = Math.max(1, stats[key] - penalty);
++  return { ...f, mainStyle: style, stats };
++}
++
++// a і b уже пропущені через adapt
++export function fightIn(
++  realA: Fighter, realB: Fighter, a: Fighter, b: Fighter, style: Style, kind: RelationKind | null,
++): FightResult {
++  const res = simulateFight(a, b, kind);
++  const off = [realA, realB].filter((f) => f.mainStyle !== style);
++  res.log.unshift(tx('Дисципліна: {0}', styleLabels[style]),
++    ...off.map((f) => tx('{0} не володіє цим стилем: усі характеристики різко нижчі.', f.name)));
++  return res;
++}
++
++// Вибір бота-господаря: частіше та дисципліна, де його перевага над гостями найбільша
++export function botStyle(state: GameState, homeId: string, awayId: string): Style {
++  const own = allStyles.filter((s) => hasStyle(state, homeId, s));
++  const weights = own.map((s) => {
++    const theirs = bestFor(state, awayId, s);
++    const reply = power(theirs) - (theirs.mainStyle === s ? 0 : (PENALTY_MIN + PENALTY_MAX) / 2);
++    return Math.exp((power(bestFor(state, homeId, s)) - reply) / 12);
++  });
++  let r = Math.random() * weights.reduce((a, b) => a + b, 0);
++  return own.find((_, i) => (r -= weights[i]) < 0) ?? own[own.length - 1];
++}
+diff --git a/src/core/league.ts b/src/core/league.ts
+index 25d341b..c2b7dd3 100644
+--- a/src/core/league.ts
++++ b/src/core/league.ts
+@@ -3,6 +3,8 @@ import type { GameState, LeagueMatch, LeagueState, Standing } from './types';
+ import { simulateFight, applyResult, power, type FightResult } from './fight';
+ import { kindBetween } from './relations';
+ import { inductSeason } from './hall';
++import { disciplineRules, botStyle, bestFor, adapt, fightIn } from './discipline';
++import type { Style } from '../data/styles';
+ import type { HallEntry } from './types';
+ 
+ export const POINTS_PER_WIN = 3;
+@@ -99,11 +101,12 @@ export function recordMatch(state: GameState, winnerClub: string, loserClub: str
+ 
+ // Провести бій, застосувати наслідки для бійчинь і записати в таблицю
+ export function resolveMatch(
+-  state: GameState, clubA: string, fighterA: string, clubB: string, fighterB: string,
++  state: GameState, clubA: string, fighterA: string, clubB: string, fighterB: string, style?: Style,
+ ): FightResult {
+-  const res = simulateFight(
+-    state.fighters[fighterA], state.fighters[fighterB], kindBetween(state, fighterA, fighterB),
+-  );
++  const a = state.fighters[fighterA];
++  const b = state.fighters[fighterB];
++  const kind = kindBetween(state, fighterA, fighterB);
++  const res = style ? fightIn(a, b, adapt(a, style), adapt(b, style), style, kind) : simulateFight(a, b, kind);
+   applyResult(state, res);
+   const aWon = res.winnerId === fighterA;
+   recordMatch(state, aWon ? clubA : clubB, aWon ? clubB : clubA, res);
+@@ -120,7 +123,12 @@ function bestFighter(state: GameState, clubId: string): string {
+ export function playOtherMatches(state: GameState, playerClubId: string) {
+   for (const m of state.league.schedule[state.league.round] ?? []) {
+     if (m.home === playerClubId || m.away === playerClubId) continue;
+-    resolveMatch(state, m.home, bestFighter(state, m.home), m.away, bestFighter(state, m.away));
++    if (disciplineRules(state)) {
++      const style = botStyle(state, m.home, m.away);
++      resolveMatch(state, m.home, bestFor(state, m.home, style).id, m.away, bestFor(state, m.away, style).id, style);
++    } else {
++      resolveMatch(state, m.home, bestFighter(state, m.home), m.away, bestFighter(state, m.away));
++    }
+   }
+ }
+ 
+diff --git a/src/i18n.en.ts b/src/i18n.en.ts
+index 8d65754..53f337d 100644
+--- a/src/i18n.en.ts
++++ b/src/i18n.en.ts
+@@ -1122,4 +1122,16 @@ export const en: Record<string, string> = {
+   "Взяти": "Sign",
+   "Усіх цьогорічних дівчат уже забрано.": "All of this year’s girls have been signed.",
+   "Перший набір буде після закінчення сезону.": "The first intake comes after the season ends.",
++  "Дисципліна: {0}": "Discipline: {0}",
++  "{0} не володіє цим стилем: усі характеристики різко нижчі.": "{0} doesn’t know this style: all her stats are much lower.",
++  "Ти господарка: обери дисципліну бою.": "You are the home side: choose the discipline.",
++  "обрав ти": "your choice",
++  "обрав суперник": "opponent’s choice",
++  "← Змінити": "← Change",
++  "Твоя:": "Yours:",
++  "Суперниця:": "Opponent:",
++  "немає": "none",
++  "Суперниця не володіє цим стилем: вона б’ється зі штрафом −{0}…{1}.": "The opponent doesn’t know this style: she fights with a −{0}…{1} penalty.",
++  "⚠ {0} не володіє цим стилем: штраф −{1}…{2} до всіх характеристик.": "⚠ {0} doesn’t know this style: −{1}…{2} to all stats.",
++  "⚖️ Нові правила ліги: вдома дисципліну бою обираєш ти, на виїзді — суперник.": "⚖️ New league rules: at home you choose the discipline, away your opponent does.",
+ };
+diff --git a/src/ui/Dashboard.svelte b/src/ui/Dashboard.svelte
+index 5993b02..4d66629 100644
+--- a/src/ui/Dashboard.svelte
++++ b/src/ui/Dashboard.svelte
+@@ -1,6 +1,7 @@
+ <script lang="ts" module>
+   export type Fixture = {
+     oppClubId: string; oppId: string; home: boolean; played: boolean;
++    style?: import('../data/styles').Style;   // дисципліна матчу (з 4-го сезону)
+     plea?: import('../core/scenes').Plea;   // запасна просилася в бій замість основної
+   };
+   export type MatchRecord = {
+@@ -12,15 +13,19 @@
+ <script lang="ts">
+   import { t } from '../i18n.svelte';
+   import type { Fighter, Club } from '../core/types';
+-  import { styleLabels } from '../data/styles';
++  import { allStyles, styleLabels, type Style } from '../data/styles';
++  import { PENALTY_MIN, PENALTY_MAX } from '../core/discipline';
+   import Flag from '../ui/Flag.svelte';
+ 
+   let { club, week, fighters, opponentClub, opponent, fixture, history,
+-        selectedId = $bindable(), lineup, onfight, onnextweek, onprofile }: {
++        selectedId = $bindable(), lineup, rules, rivals, onstyle, onfight, onnextweek, onprofile }: {
+     club: Club; week: number; fighters: Fighter[];
+     opponentClub: Club; opponent: Fighter; fixture: Fixture; history: MatchRecord[];
+     selectedId: string;
+     lineup: string[];
++    rules: boolean;       // чи діє правило дисциплін
++    rivals: Fighter[];    // хто в суперника може вийти на матч
++    onstyle: (style: Style | null) => void;
+     onfight: () => void; onnextweek: () => void; onprofile: (id: string) => void;
+   } = $props();
+ 
+@@ -32,6 +37,15 @@
+   let top = $derived([...fighters].sort((a, b) => ovr(b) - ovr(a)).slice(0, 3));
+   let tired = $derived(fighters.filter((f) => f.fatigue >= 50));
+   let wins = $derived(history.filter((m) => m.won).length);
++
++  let choosing = $derived(rules && !fixture.played && !fixture.style);
++  const power = (list: Fighter[], style: Style) =>
++    list.filter((f) => f.mainStyle === style && !f.injury).sort((a, b) => ovr(b) - ovr(a))[0];
++  let mine = $derived(fighters.filter((f) => lineup.includes(f.id)));
++  let offStyle = $derived(rules && !!fixture.style && selected.mainStyle !== fixture.style);
++  const statNames: Record<string, string> = {
++    strength: 'Сила', speed: 'Швидкість', technique: 'Техніка', stamina: 'Витривалість', toughness: 'Міцність',
++  };
+ </script>
+ 
+ {#snippet corner(f: Fighter, code: string)}
+@@ -49,6 +63,29 @@
+     <span class="tag">{fixture.home ? t('ВДОМА') : t('У ГОСТЯХ')}</span>
+   </div>
+ 
++  {#if rules && !fixture.played}
++    <p class="rule">
++      {#if choosing}{t('Ти господарка: обери дисципліну бою.')}
++      {:else}{t('Дисципліна: {0}', t(styleLabels[fixture.style!]))} · {fixture.home ? t('обрав ти') : t('обрав суперник')}
++        {#if fixture.home && !fixture.plea}<button class="change" onclick={() => onstyle(null)}>{t('← Змінити')}</button>{/if}
++      {/if}
++    </p>
++  {/if}
++
++  {#if choosing}
++    <div class="styles">
++      {#each allStyles as s (s)}
++        {@const me = power(mine, s)}
++        {@const them = power(rivals, s)}
++        <button class="style" onclick={() => onstyle(s)}>
++          <b>{t(styleLabels[s])}</b>
++          <span class:none={!me}>{t('Твоя:')} {me ? `${me.name} (${ovr(me)})` : t('немає')}</span>
++          <span class:none={!them}>{t('Суперниця:')} {them ? `${them.name} (${ovr(them)})` : t('немає')}</span>
++        </button>
++      {/each}
++    </div>
++    <p class="opp-club">{t('Суперник:')} {t(opponentClub.name)}</p>
++  {:else}
+   <div class="faceoff">
+     {@render corner(selected, club.code)}
+     <div class="vs">VS</div>
+@@ -57,6 +94,17 @@
+ 
+   <p class="opp-club">{t('Суперник:')} {t(opponentClub.name)}</p>
+ 
++  {#if rules && !fixture.played}
++    <div class="intel">
++      {#each Object.entries(opponent.stats) as [key, value]}
++        <span>{t(statNames[key])}<b>{value}</b></span>
++      {/each}
++    </div>
++    {#if opponent.mainStyle !== fixture.style}
++      <p class="good">{t('Суперниця не володіє цим стилем: вона б’ється зі штрафом −{0}…{1}.', PENALTY_MIN, PENALTY_MAX)}</p>
++    {/if}
++  {/if}
++
+   {#if fixture.played}
+     <button class="primary" onclick={onnextweek}>{t('Наступний тиждень →')}</button>
+   {:else}
+@@ -64,11 +112,15 @@
+       {t('Твоя бійчиня:')}
+       <select bind:value={selectedId}>
+         {#each fighters.filter((f) => lineup.includes(f.id)) as f}
+-          <option value={f.id} disabled={!!f.injury}>{f.name} · OVR {ovr(f)} · {f.injury ? t('🩹 травма') : t('втома {0}', f.fatigue)}</option>
++          <option value={f.id} disabled={!!f.injury}>{f.name} · {t(styleLabels[f.mainStyle])} · OVR {ovr(f)} · {f.injury ? t('🩹 травма') : t('втома {0}', f.fatigue)}{rules && f.mainStyle !== fixture.style ? ' · ⚠' : ''}</option>
+         {/each}
+       </select>
+     </label>
+     <button class="primary" onclick={onfight}>{t('Вийти на бій')}</button>
++    {#if offStyle}
++      <p class="bad">{t('⚠ {0} не володіє цим стилем: штраф −{1}…{2} до всіх характеристик.', selected.name, PENALTY_MIN, PENALTY_MAX)}</p>
++    {/if}
++  {/if}
+   {/if}
+ </section>
+ 
+@@ -150,6 +202,18 @@
+   }
+   .vs { font-size: 36px; font-weight: 800; color: #e8335d; }
+   .opp-club { opacity: 0.6; margin-bottom: 12px; }
++  .rule { margin: 8px 0 0; color: #f2c230; font-weight: 700; }
++  .change { background: none; border: none; color: #e8335d; margin-left: 8px; }
++  .styles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 14px 0; }
++  .style { display: flex; flex-direction: column; gap: 6px; width: 200px; padding: 14px 10px; background: #1a1a22; border: 2px solid #2c2c38; border-radius: 10px; }
++  .style:hover { border-color: #e8335d; }
++  .style b { font-size: 17px; }
++  .style span { font-size: 13px; }
++  .style .none { color: #e5534b; }
++  .intel { display: flex; justify-content: center; flex-wrap: wrap; gap: 18px; margin-bottom: 12px; font-size: 12px; opacity: 0.85; }
++  .intel b { display: block; font-size: 16px; }
++  .bad { color: #e5534b; margin: 10px 0 0; }
++  .good { color: #3fb950; margin: 0 0 12px; }
+   select {
+     font: inherit; background: #1f1f28; color: inherit; max-width: 100%;
+     border: 1px solid #363644; border-radius: 6px; padding: 6px; margin: 0 8px 8px;
+diff --git a/src/ui/Game.svelte b/src/ui/Game.svelte
+index 558425f..9b6c460 100644
+--- a/src/ui/Game.svelte
++++ b/src/ui/Game.svelte
+@@ -11,6 +11,8 @@
+   import { hierarchyOf, appointAlpha, resetAlpha, weeklyHierarchy, pendingChallenge, simulateChallenge, resolveChallenge } from '../core/hierarchy';
+   import { saveGame, stashGame, type SaveData, type Slot } from '../core/save';
+   import SaveSlots from './SaveSlots.svelte';
++  import { disciplineRules, botStyle, bestFor, adapt, fightIn, DISCIPLINE_FROM } from '../core/discipline';
++  import type { Style } from '../data/styles';
+   import Academy from './Academy.svelte';
+   import { academyIntake, buyGraduate } from '../core/academy';
+   import type { Fighter, TrainingFocus, StatKey } from '../core/types';
+@@ -113,15 +115,39 @@
+     const m = currentMatchOf(game, game.playerClubId)!;
+     const oppClubId = m.home === game.playerClubId ? m.away : m.home;
+     const healthy = lineupIds(game, oppClubId);
+-    return {
++    const home = m.home === game.playerClubId;
++    const next: Fixture = {
+       oppClubId,
+       oppId: healthy[Math.floor(Math.random() * healthy.length)],
+-      home: m.home === game.playerClubId,
++      home,
+       played: false,
+     };
++    // на виїзді дисципліну обирає суперник; вдома — ти, вже на головному екрані
++    if (!home && disciplineRules(game)) {
++      next.style = botStyle(game, oppClubId, game.playerClubId);
++      next.oppId = bestFor(game, oppClubId, next.style).id;
++    }
++    return next;
++  }
++
++  function chooseStyle(style: Style | null) {
++    if (fixture.played || fixture.plea || !fixture.home) return;
++    fixture.style = style ?? undefined;
++    if (!style) return;
++    fixture.oppId = bestFor(game, fixture.oppClubId, style).id;
++    selectedId = bestFor(game, game.playerClubId, style).id;
+   }
+   // svelte-ignore state_referenced_locally
+   let fixture = $state(save?.fixture ?? newFixture());
++  // збереження, зроблене до появи дисциплін: на виїзді суперник обирає зараз
++  // svelte-ignore state_referenced_locally
++  if (disciplineRules(game) && !fixture.home && !fixture.style && !fixture.played) {
++    fixture.style = botStyle(game, fixture.oppClubId, game.playerClubId);
++    fixture.oppId = bestFor(game, fixture.oppClubId, fixture.style).id;
++  }
++
++  let rules = $derived(disciplineRules(game));
++  let choosingStyle = $derived(rules && !fixture.played && !fixture.style);
+   // svelte-ignore state_referenced_locally
+   let history = $state<MatchRecord[]>(save?.history ?? []);
+ 
+@@ -221,11 +247,11 @@
+   let favorite = $derived(favoriteOf(game, game.playerClubId));
+ 
+   // інтерв'ю буває лише перед гарячими боями
+-  let hype = $derived(fixture.played ? null
++  let hype = $derived(fixture.played || choosingStyle ? null
+     : interviewReason(game, game.fighters[selectedId], game.fighters[fixture.oppId]));
+ 
+   function fight() {
+-    if (fixture.played) return;
++    if (fixture.played || choosingStyle) return;
+     if (pleading) return;
+     if (!fixture.plea) {
+       const plea = findPlea(game, selectedId);
+@@ -268,8 +294,13 @@
+     const a = game.fighters[selectedId];
+     const b = game.fighters[fixture.oppId];
+     const nervous = answer ? interview(game, a, b, answer) : b;
+-    const res = simulateFight(a, nervous, kindBetween(game, a.id, b.id));
+-    match = { a, b, res, codes: [club.code, opp.code], frames: buildTimeline(a, b, res), answer };
++    const kind = kindBetween(game, a.id, b.id);
++    const style = fixture.style;
++    // у чужій дисципліні на бій іде ослаблена копія
++    const x = style ? adapt(a, style) : a;
++    const y = style ? adapt(nervous, style) : nervous;
++    const res = style ? fightIn(a, b, x, y, style, kind) : simulateFight(x, y, kind);
++    match = { a: x, b: y, res, codes: [club.code, opp.code], frames: buildTimeline(x, y, res), answer };
+   }
+   
+   let notice = $state<{ text: string; ok: boolean } | null>(null);
+@@ -339,7 +370,10 @@
+   function syncAfterTransfer() {
+     if (!club.fighterIds.includes(selectedId)) selectedId = club.fighterIds[0];
+     if (!fixture.played && !game.clubs[fixture.oppClubId].fighterIds.includes(fixture.oppId)) {
++      const style = fixture.style;
+       fixture = newFixture();
++      // трансфер не переобирає вже визначену дисципліну
++      if (style) { fixture.style = style; fixture.oppId = bestFor(game, fixture.oppClubId, style).id; }
+     }
+   }
+   function accept(offerId: number) {
+@@ -421,7 +455,7 @@
+     }
+     applyResult(game, res);
+     if (fixture.plea?.choice) afterPlea(game, fixture.plea, res);
+-    if (match.answer) afterInterview(a, match.answer, res);
++    if (match.answer) afterInterview(game.fighters[a.id], match.answer, res);
+     const winnerClub = res.winnerId === a.id ? game.playerClubId : fixture.oppClubId;
+     const loserClub = winnerClub === game.playerClubId ? fixture.oppClubId : game.playerClubId;
+     recordMatch(game, winnerClub, loserClub, res);
+@@ -440,7 +474,7 @@
+     healWeekly(game);
+ 
+     if (!fixture.played) {
+-      resolveMatch(game, game.playerClubId, selectedId, fixture.oppClubId, fixture.oppId);
++      resolveMatch(game, game.playerClubId, selectedId, fixture.oppClubId, fixture.oppId, fixture.style);
+     }
+     playOtherMatches(game, game.playerClubId);
+     accrueSalaries(game);
+@@ -489,6 +523,7 @@
+     if (!club.fighterIds.includes(selectedId)) selectedId = club.fighterIds[0];
+     weeklyConflict(game);
+     fixture = newFixture();
++    if (fixture.style) selectedId = bestFor(game, game.playerClubId, fixture.style).id;
+ 
+     const rows: ReportRow[] = [];
+     for (const f of squad) {
+@@ -505,6 +540,9 @@
+       highlights.push(tx('У Зал слави вводиться {0} ({1}): {2} балів.', inducted.name, tx(inducted.clubName), inducted.score));
+     }
+     highlights.push(...careers);
++    if (payouts && game.league.season === DISCIPLINE_FROM) {
++      highlights.push(tx('⚖️ Нові правила ліги: вдома дисципліну бою обираєш ти, на виїзді — суперник.'));
++    }
+     report = { week: done, rows, news, social,highlights };
+   }
+   
+@@ -610,7 +648,7 @@
+   {/if}
+ 
+   {#if tab === 'home'}
+-      {#if matchKind && matchKind !== 'acquaintances'}
++      {#if !choosingStyle && matchKind && matchKind !== 'acquaintances'}
+       <div class="relbanner" style="border-color: {KIND_INFO[matchKind].color}">
+         <b>{KIND_INFO[matchKind].icon} {game.fighters[selectedId].name} {tr("і")} {game.fighters[fixture.oppId].name}: {KIND_INFO[matchKind].label}</b>
+         <span>{KIND_INFO[matchKind].fight}</span>
+@@ -626,6 +664,7 @@
+       {club} week={game.week} fighters={squad}
+       opponentClub={game.clubs[fixture.oppClubId]} opponent={game.fighters[fixture.oppId]}
+       {fixture} {history} bind:selectedId lineup={fightersAllowed()}
++      {rules} rivals={lineupIds(game, fixture.oppClubId).map((id) => game.fighters[id])} onstyle={chooseStyle}
+       onfight={fight} onnextweek={nextWeek} onprofile={(id) => (profileId = id)}
+     />
+   {:else if tab === 'squad'}

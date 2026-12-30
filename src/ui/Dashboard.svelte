@@ -1,6 +1,7 @@
 <script lang="ts" module>
   export type Fixture = {
     oppClubId: string; oppId: string; home: boolean; played: boolean;
+    style?: import('../data/styles').Style;   // дисципліна матчу (з 4-го сезону)
     plea?: import('../core/scenes').Plea;   // запасна просилася в бій замість основної
   };
   export type MatchRecord = {
@@ -12,15 +13,19 @@
 <script lang="ts">
   import { t } from '../i18n.svelte';
   import type { Fighter, Club } from '../core/types';
-  import { styleLabels } from '../data/styles';
+  import { allStyles, styleLabels, type Style } from '../data/styles';
+  import { PENALTY_MIN, PENALTY_MAX } from '../core/discipline';
   import Flag from '../ui/Flag.svelte';
 
   let { club, week, fighters, opponentClub, opponent, fixture, history,
-        selectedId = $bindable(), lineup, onfight, onnextweek, onprofile }: {
+        selectedId = $bindable(), lineup, rules, rivals, onstyle, onfight, onnextweek, onprofile }: {
     club: Club; week: number; fighters: Fighter[];
     opponentClub: Club; opponent: Fighter; fixture: Fixture; history: MatchRecord[];
     selectedId: string;
     lineup: string[];
+    rules: boolean;       // чи діє правило дисциплін
+    rivals: Fighter[];    // хто в суперника може вийти на матч
+    onstyle: (style: Style | null) => void;
     onfight: () => void; onnextweek: () => void; onprofile: (id: string) => void;
   } = $props();
 
@@ -32,6 +37,15 @@
   let top = $derived([...fighters].sort((a, b) => ovr(b) - ovr(a)).slice(0, 3));
   let tired = $derived(fighters.filter((f) => f.fatigue >= 50));
   let wins = $derived(history.filter((m) => m.won).length);
+
+  let choosing = $derived(rules && !fixture.played && !fixture.style);
+  const power = (list: Fighter[], style: Style) =>
+    list.filter((f) => f.mainStyle === style && !f.injury).sort((a, b) => ovr(b) - ovr(a))[0];
+  let mine = $derived(fighters.filter((f) => lineup.includes(f.id)));
+  let offStyle = $derived(rules && !!fixture.style && selected.mainStyle !== fixture.style);
+  const statNames: Record<string, string> = {
+    strength: 'Сила', speed: 'Швидкість', technique: 'Техніка', stamina: 'Витривалість', toughness: 'Міцність',
+  };
 </script>
 
 {#snippet corner(f: Fighter, code: string)}
@@ -49,13 +63,47 @@
     <span class="tag">{fixture.home ? t('ВДОМА') : t('У ГОСТЯХ')}</span>
   </div>
 
+  {#if rules && !fixture.played}
+    <p class="rule">
+      {#if choosing}{t('Ти господарка: обери дисципліну бою.')}
+      {:else}{t('Дисципліна: {0}', t(styleLabels[fixture.style!]))} · {fixture.home ? t('обрав ти') : t('обрав суперник')}
+        {#if fixture.home && !fixture.plea}<button class="change" onclick={() => onstyle(null)}>{t('← Змінити')}</button>{/if}
+      {/if}
+    </p>
+  {/if}
+
+  {#if choosing}
+    <div class="styles">
+      {#each allStyles as s (s)}
+        {@const me = power(mine, s)}
+        {@const them = power(rivals, s)}
+        <button class="style" onclick={() => onstyle(s)}>
+          <b>{t(styleLabels[s])}</b>
+          <span class:none={!me}>{t('Твоя:')} {me ? `${me.name} (${ovr(me)})` : t('немає')}</span>
+          <span class:none={!them}>{t('Суперниця:')} {them ? `${them.name} (${ovr(them)})` : t('немає')}</span>
+        </button>
+      {/each}
+    </div>
+    <p class="opp-club">{t('Суперник:')} {t(opponentClub.name)}</p>
+  {:else}
   <div class="faceoff">
     {@render corner(selected, club.code)}
     <div class="vs">VS</div>
     {@render corner(opponent, opponentClub.code)}
   </div>
 
-  <p class="opp-club">{t('Суперник:')} {opponentClub.name}</p>
+  <p class="opp-club">{t('Суперник:')} {t(opponentClub.name)}</p>
+
+  {#if rules && !fixture.played}
+    <div class="intel">
+      {#each Object.entries(opponent.stats) as [key, value]}
+        <span>{t(statNames[key])}<b>{value}</b></span>
+      {/each}
+    </div>
+    {#if opponent.mainStyle !== fixture.style}
+      <p class="good">{t('Суперниця не володіє цим стилем: вона б’ється зі штрафом −{0}…{1}.', PENALTY_MIN, PENALTY_MAX)}</p>
+    {/if}
+  {/if}
 
   {#if fixture.played}
     <button class="primary" onclick={onnextweek}>{t('Наступний тиждень →')}</button>
@@ -64,11 +112,15 @@
       {t('Твоя бійчиня:')}
       <select bind:value={selectedId}>
         {#each fighters.filter((f) => lineup.includes(f.id)) as f}
-          <option value={f.id} disabled={!!f.injury}>{f.name} · OVR {ovr(f)} · {f.injury ? t('🩹 травма') : t('втома {0}', f.fatigue)}</option>
+          <option value={f.id} disabled={!!f.injury}>{f.name} · {t(styleLabels[f.mainStyle])} · OVR {ovr(f)} · {f.injury ? t('🩹 травма') : t('втома {0}', f.fatigue)}{rules && f.mainStyle !== fixture.style ? ' · ⚠' : ''}</option>
         {/each}
       </select>
     </label>
     <button class="primary" onclick={onfight}>{t('Вийти на бій')}</button>
+    {#if offStyle}
+      <p class="bad">{t('⚠ {0} не володіє цим стилем: штраф −{1}…{2} до всіх характеристик.', selected.name, PENALTY_MIN, PENALTY_MAX)}</p>
+    {/if}
+  {/if}
   {/if}
 </section>
 
@@ -150,6 +202,18 @@
   }
   .vs { font-size: 36px; font-weight: 800; color: #e8335d; }
   .opp-club { opacity: 0.6; margin-bottom: 12px; }
+  .rule { margin: 8px 0 0; color: #f2c230; font-weight: 700; }
+  .change { background: none; border: none; color: #e8335d; margin-left: 8px; }
+  .styles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 14px 0; }
+  .style { display: flex; flex-direction: column; gap: 6px; width: 200px; padding: 14px 10px; background: #1a1a22; border: 2px solid #2c2c38; border-radius: 10px; }
+  .style:hover { border-color: #e8335d; }
+  .style b { font-size: 17px; }
+  .style span { font-size: 13px; }
+  .style .none { color: #e5534b; }
+  .intel { display: flex; justify-content: center; flex-wrap: wrap; gap: 18px; margin-bottom: 12px; font-size: 12px; opacity: 0.85; }
+  .intel b { display: block; font-size: 16px; }
+  .bad { color: #e5534b; margin: 10px 0 0; }
+  .good { color: #3fb950; margin: 0 0 12px; }
   select {
     font: inherit; background: #1f1f28; color: inherit; max-width: 100%;
     border: 1px solid #363644; border-radius: 6px; padding: 6px; margin: 0 8px 8px;

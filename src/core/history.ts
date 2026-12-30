@@ -35,7 +35,7 @@ export function girlsOf(fights: MyFight[]): GirlRow[] {
   const rows: Record<string, GirlRow> = {};
   for (const f of fights) {
     const r = (rows[f.meId] ??= { ...emptyStat(), id: f.meId, name: f.meName, score: 0 });
-    const knockout = /нокаут/i.test(f.method);
+    const knockout = /нокаут|knockout/i.test(f.method);
     const m = /(\d+):(\d+)/.exec(f.method);
     const top = knockout || !m ? 5 : Number(m[1]);
     const low = knockout || !m ? 0 : Number(m[2]);

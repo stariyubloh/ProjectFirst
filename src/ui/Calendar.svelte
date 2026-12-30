@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import type { Club, LeagueState } from '../core/types';
   import { MEETINGS } from '../core/league';
@@ -105,15 +106,15 @@
     <h3>{tr("Зведення за країнами")}</h3>
     <table>
       <thead>
-        <tr><th class="l">{tr("Країна")}</th><th>{tr("Бої")}</th><th>В/П</th><th>{tr("Найближча")}</th></tr>
+        <tr><th class="l">{tr("Країна")}</th><th>{tr("Бої")}</th><th>{tx('В/П')}</th><th>{tr("Найближча")}</th></tr>
       </thead>
       <tbody>
         {#each summary as s (s.club.id)}
           <tr>
-            <td class="l"><span class="opp"><Flag code={s.club.code} size={18} /> {s.club.name}</span></td>
+            <td class="l"><span class="opp"><Flag code={s.club.code} size={18} /> {tx(s.club.name)}</span></td>
             <td>{s.played}/{s.total}</td>
             <td><span class="win">{s.w}</span>/<span class="loss">{s.l}</span></td>
-            <td>{s.next ? `тур ${s.next.round}` : '—'}</td>
+            <td>{s.next ? tx('тур {0}', s.next.round) : '—'}</td>
           </tr>
         {/each}
       </tbody>

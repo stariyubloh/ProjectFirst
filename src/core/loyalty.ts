@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 import { moveMorale } from './morale';
 import type { GameState, Fighter } from './types';
 import { hasDrive } from './motives';
@@ -57,12 +58,12 @@ export function answerRequest(state: GameState, answer: RequestAnswer): { ok: bo
   if (answer === 'talk') {
     if (Math.random() < TALK_CHANCE) {
       change(f, 15);
-      return { ok: true, text: `${f.name} погодилася дати клубу ще один шанс.` };
+      return { ok: true, text: tx('{0} погодилася дати клубу ще один шанс.', f.name) };
     }
     change(f, -5);
-    return { ok: false, text: `Розмова з ${f.name} нічого не дала.` };
+    return { ok: false, text: tx('Розмова з {0} нічого не дала.', f.name) };
   }
   change(f, -10);
-  moveMorale(f, -15, 'Клуб відмовився відпустити її');
-  return { ok: false, text: `${f.name} ображена відмовою.` };
+  moveMorale(f, -15, tx('Клуб відмовився відпустити її'));
+  return { ok: false, text: tx('{0} ображена відмовою.', f.name) };
 }

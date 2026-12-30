@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 import { moveMorale } from './morale';
 import type { Fighter, GameState, Relation, RelationKind } from './types';
 import type { FightResult } from './fight';
@@ -82,21 +83,21 @@ export function chemistry(a: Fighter, b: Fighter): number {
 
 // ---------- Зміни й новини ----------
 function describeChange(from: RelationKind | null, to: RelationKind | null, na: string, nb: string): string | null {
-  if (from === 'lovers' && to !== 'lovers') return `${na} і ${nb} більше не пара.`;
+  if (from === 'lovers' && to !== 'lovers') return tx('{0} і {1} більше не пара.', na, nb);
   switch (to) {
-    case 'friends': return `${na} і ${nb} здружилися.`;
-    case 'bestFriends': return `${na} і ${nb} стали найкращими подругами.`;
-    case 'lovers': return `Між ${na} і ${nb} спалахнуло кохання: тепер вони пара.`;
-    case 'rivals': return `${na} і ${nb} стали суперницями.`;
-    case 'friendlyRivals': return `${na} і ${nb} стали дружніми суперницями: сперечаються, але поважають одна одну.`;
-    case 'enemies': return `Суперництво ${na} і ${nb} переросло у відверту ворожнечу.`;
-    case 'dislike': return `${na} і ${nb} не терплять одна одну.`;
+    case 'friends': return tx('{0} і {1} здружилися.', na, nb);
+    case 'bestFriends': return tx('{0} і {1} стали найкращими подругами.', na, nb);
+    case 'lovers': return tx('Між {0} і {1} спалахнуло кохання: тепер вони пара.', na, nb);
+    case 'rivals': return tx('{0} і {1} стали суперницями.', na, nb);
+    case 'friendlyRivals': return tx('{0} і {1} стали дружніми суперницями: сперечаються, але поважають одна одну.', na, nb);
+    case 'enemies': return tx('Суперництво {0} і {1} переросло у відверту ворожнечу.', na, nb);
+    case 'dislike': return tx('{0} і {1} не терплять одна одну.', na, nb);
     default: return null;
   }
 }
 
 function pushNote(r: Relation, week: number, text: string) {
-  r.notes.unshift(`Тиждень ${week}: ${text}`);
+  r.notes.unshift(tx('Тиждень {0}: {1}', week, text));
   if (r.notes.length > 4) r.notes.length = 4;
 }
 
@@ -147,7 +148,7 @@ export function recordFight(state: GameState, res: FightResult) {
   const l = state.fighters[res.loserId];
   if (!w || !l) return;
 
-  const knockout = /нокаут/i.test(res.method);
+  const knockout = /нокаут|knockout/i.test(res.method);
   const score = /(\d+):(\d+)/.exec(res.method);
   const close = !knockout && !!score && Math.abs(Number(score[1]) - Number(score[2])) <= 1;
 
@@ -158,18 +159,18 @@ export function recordFight(state: GameState, res: FightResult) {
 
   if (knockout) {
     d.bond = -12; d.rivalry = 12;
-    note = `${w.name} нокаутувала ${l.name}.`;
+    note = tx('{0} нокаутувала {1}.', w.name, l.name);
   } else if (close) {
     if (Math.random() < 0.35 && (rel?.bond ?? 0) >= -15) {
       d.bond = 12; d.rivalry = 6; d.romance = 20;
-      note = `Після рівного бою між ${w.name} і ${l.name} пробігла іскра.`;
+      note = tx('Після рівного бою між {0} і {1} пробігла іскра.', w.name, l.name);
     } else {
       d.bond = 3; d.rivalry = 14;
-      note = `${w.name} ледь здолала ${l.name} у рівному бою.`;
+      note = tx('{0} ледь здолала {1} у рівному бою.', w.name, l.name);
     }
   } else {
     d.bond = -2; d.rivalry = 5;
-    note = `${w.name} впевнено перемогла ${l.name}.`;
+    note = tx('{0} впевнено перемогла {1}.', w.name, l.name);
   }
 
   // що вони означали одна для одної до бою
@@ -182,11 +183,11 @@ export function recordFight(state: GameState, res: FightResult) {
   // ставки в моралі
   const stakes = kind === 'enemies' ? 5 : kind === 'rivals' || kind === 'friendlyRivals' ? 3 : 0;
   if (stakes) {
-    moveMorale(w, stakes, `Взяла гору над ${l.name} у принциповому бою`);
-    moveMorale(l, -stakes, `Поступилася ${w.name} у принциповому бою`);
+    moveMorale(w, stakes, tx('Взяла гору над {0} у принциповому бою', l.name));
+    moveMorale(l, -stakes, tx('Поступилася {0} у принциповому бою', w.name));
   }
   if (kind === 'friends' || kind === 'bestFriends' || kind === 'lovers') {
-    moveMorale(w, -3, `Довелося битися з близькою людиною: ${l.name}`);
+    moveMorale(w, -3, tx('Довелося битися з близькою людиною: {0}', l.name));
   }
 
   // розгром часто круто міняє стосунки; кохані лишаються парою
@@ -202,7 +203,7 @@ export function recordFight(state: GameState, res: FightResult) {
     d.bond = target.bond - (rel?.bond ?? 0);
     d.rivalry = target.rivalry - (rel?.rivalry ?? 0);
     d.romance = target.romance - (rel?.romance ?? 0);
-    note = `Бій між ${w.name} і ${l.name} змінив їхні стосунки.`;
+    note = tx('Бій між {0} і {1} змінив їхні стосунки.', w.name, l.name);
   }
 
   bump(state, w.id, l.id, d, note);
@@ -265,8 +266,8 @@ export function weeklyRelations(state: GameState) {
       }
       const d = clamp(close.length - foes.length, -3, 3);
       if (d) moveMorale(f, d, d > 0
-        ? `Поруч у команді близькі: ${close.join(', ')}`
-        : `Напружена атмосфера через: ${foes.join(', ')}`);
+        ? tx('Поруч у команді близькі: {0}', close.join(', '))
+        : tx('Напружена атмосфера через: {0}', foes.join(', ')));
     }
   }
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import Appearance from './Appearance.svelte';
   import Motives from './Motives.svelte';
@@ -90,7 +91,7 @@
   </span>
 {/snippet}
 
-<h2>Склад</h2>
+<h2>{tx('Склад')}</h2>
 <p class="sub">{tr("Керуй бійчинями, стеж за втомою й дивись характеристики.")}</p>
 
 <section class="hier">
@@ -135,9 +136,9 @@
 
           <div><small>{tr("Перемоги")}</small><b>{f.wins}</b></div>
           <div><small>{tr("Стиль")}</small><b>{styleLabels[f.mainStyle]}</b></div>
-          <div><small>Мораль</small><b>{f.morale}%</b></div>
+          <div><small>{tx('Мораль')}</small><b>{f.morale}%</b></div>
         </div>
-        <small>Втома</small>
+        <small>{tx('Втома')}</small>
         {@render bar(f.fatigue, 'warn')}
       </button>
     {/each}
@@ -151,9 +152,9 @@
         <h1>{selected.name}</h1>
         <span class="country">
           {#if countryCode(selected)}<Flag code={countryCode(selected)} size={22} />{/if}
-          {selected.country}
+          {tx(selected.country)}
         </span>
-        <p>Вік {selected.age} · OVR <b class="accent">{ovr(selected)}</b>
+        <p>{tx('Вік')} {selected.age} · OVR <b class="accent">{ovr(selected)}</b>
           {tr("· Авторитет")} <b class="accent">{authorityOf(selected)}</b></p>
         <Appearance fighter={selected} />
         {#if selected.farewell}
@@ -190,7 +191,7 @@
             <button class="cancel" onclick={() => onunlist(selected.id)}>{tr("Зняти з трансферу")}</button>
           {:else}
             <button class="outline" disabled={fighters.length <= minSquad}
-              title={fighters.length <= minSquad ? `Мінімум ${minSquad} бійчини у складі` : ''}
+              title={fighters.length <= minSquad ? tx('Мінімум {0} бійчини у складі', minSquad) : ''}
               onclick={() => openSell(selected.id)}>{tr("Виставити на трансфер")}</button>
           {/if}
         </div>
@@ -207,6 +208,7 @@
           {/if}
           <button class="pick" onclick={() => onrenew(selected.id)}>{tr("Продовжити контракт")}</button>
           <p><b>{tr("Рекорд:")}</b> {selected.wins} {tr("перемог /")} {selected.losses} {tr("поразок")}</p>
+          {#each selected.cups ?? [] as c}<p>🏆 {tx(c.kind === 'solo' ? 'Кубок чемпіонки світу' : 'Кубок командного чемпіонату 3×3')} · {tx('Сезон')} {c.season}</p>{/each}
           {#each selected.titles ?? [] as t}<p>🏆 {t}</p>{/each}
         </div>
       </div>
@@ -214,9 +216,9 @@
       <div>
         <h3>{tr("Стан")}</h3>
         {#if selected.injury}<p class="flaw">🩹 {selected.injury.name}{tr(": ще")} {selected.injury.weeks} {tr("тиж.")}</p>{/if}
-        <div class="stat"><span>Мораль</span><b>{selected.morale}%</b></div>
+        <div class="stat"><span>{tx('Мораль')}</span><b>{selected.morale}%</b></div>
         {@render bar(selected.morale, 'good')}
-        <div class="stat"><span>Втома</span><b>{selected.fatigue}%</b></div>
+        <div class="stat"><span>{tx('Втома')}</span><b>{selected.fatigue}%</b></div>
         {@render bar(selected.fatigue, 'warn')}
         <div class="stat"><span>{tr("Стрес")}</span><b>{stressOf(selected)}%</b></div>
         {@render bar(stressOf(selected))}
@@ -266,7 +268,7 @@
     <Motives fighter={selected} />
 
     <div>
-    <h3>Відносини</h3>
+    <h3>{tx('Відносини')}</h3>
     {#each relationsFor(selected.id) as rl (rl.otherId)}
       <div class="relrow">
         <span>{rl.name}</span>

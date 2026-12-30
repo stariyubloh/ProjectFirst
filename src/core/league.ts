@@ -3,6 +3,8 @@ import type { GameState, LeagueMatch, LeagueState, Standing } from './types';
 import { simulateFight, applyResult, power, type FightResult } from './fight';
 import { kindBetween } from './relations';
 import { inductSeason } from './hall';
+import { disciplineRules, botStyle, bestFor, adapt, fightIn } from './discipline';
+import type { Style } from '../data/styles';
 import type { HallEntry } from './types';
 
 export const POINTS_PER_WIN = 3;
@@ -99,11 +101,12 @@ export function recordMatch(state: GameState, winnerClub: string, loserClub: str
 
 // Провести бій, застосувати наслідки для бійчинь і записати в таблицю
 export function resolveMatch(
-  state: GameState, clubA: string, fighterA: string, clubB: string, fighterB: string,
+  state: GameState, clubA: string, fighterA: string, clubB: string, fighterB: string, style?: Style,
 ): FightResult {
-  const res = simulateFight(
-    state.fighters[fighterA], state.fighters[fighterB], kindBetween(state, fighterA, fighterB),
-  );
+  const a = state.fighters[fighterA];
+  const b = state.fighters[fighterB];
+  const kind = kindBetween(state, fighterA, fighterB);
+  const res = style ? fightIn(a, b, adapt(a, style), adapt(b, style), style, kind) : simulateFight(a, b, kind);
   applyResult(state, res);
   const aWon = res.winnerId === fighterA;
   recordMatch(state, aWon ? clubA : clubB, aWon ? clubB : clubA, res);
@@ -120,7 +123,12 @@ function bestFighter(state: GameState, clubId: string): string {
 export function playOtherMatches(state: GameState, playerClubId: string) {
   for (const m of state.league.schedule[state.league.round] ?? []) {
     if (m.home === playerClubId || m.away === playerClubId) continue;
-    resolveMatch(state, m.home, bestFighter(state, m.home), m.away, bestFighter(state, m.away));
+    if (disciplineRules(state)) {
+      const style = botStyle(state, m.home, m.away);
+      resolveMatch(state, m.home, bestFor(state, m.home, style).id, m.away, bestFor(state, m.away, style).id, style);
+    } else {
+      resolveMatch(state, m.home, bestFighter(state, m.home), m.away, bestFighter(state, m.away));
+    }
   }
 }
 

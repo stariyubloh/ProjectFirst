@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import Bracket, { type Match, type Side } from './Bracket.svelte';
   import { ladderFighter } from '../core/underground';
@@ -25,7 +26,7 @@
     const e = cup!.entries[i];
     const mine = 'me' in e;
     const f = 'me' in e ? game.fighters[e.me] : ladderFighter(e.place, game);
-    return { mine, people: [{ name: e.name, portrait: f.portrait, info: `OVR ${ovrOf(f)} · ${mine ? tr("твоя") : `№${(e as { place: number }).place}`}` }] };
+    return { mine, people: [{ name: e.name, portrait: f.portrait, info: tx('OVR {0} · {1}', ovrOf(f), mine ? tr("твоя") : `№${(e as { place: number }).place}`) }] };
   };
   let rounds = $derived((cup?.rounds ?? []).map((round) => round.map((m): Match => ({
     a: side(m.a), b: side(m.b),

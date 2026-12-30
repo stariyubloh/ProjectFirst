@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 import type { Fighter } from './types';
 import type { FightResult } from './fight';
 import type { Style } from '../data/styles';
@@ -14,13 +15,13 @@ export type Frame = {
 };
 
 const moves: Record<Style, string[]> = {
-  boxing: ['джеб у голову', 'хук зліва', 'аперкот', 'серія по корпусу'],
-  wrestling: ['прохід у ноги', 'кидок через стегно', 'тейкдаун', 'тиск у партері'],
-  taekwondo: ['удар ногою з розвороту', 'високий кік', 'боковий удар ногою', 'стрибковий удар'],
-  jiujitsu: ['важіль ліктя', 'задушливий прийом', 'перехід у маунт', 'трикутник ногами'],
-  muaitai: ['удар коліном', 'лоу-кік', 'удар ліктем', 'клінч і коліно'],
-  karate: ['гяку-цукі', 'маваші-гері', 'удар ребром долоні', 'швидка контратака'],
-  judo: ['іппон-сеой-наге', 'підсічка', 'утримання на татамі', 'больовий на руку'],
+  boxing: [tx('джеб у голову'), tx('хук зліва'), tx('аперкот'), tx('серія по корпусу')],
+  wrestling: [tx('прохід у ноги'), tx('кидок через стегно'), tx('тейкдаун'), tx('тиск у партері')],
+  taekwondo: [tx('удар ногою з розвороту'), tx('високий кік'), tx('боковий удар ногою'), tx('стрибковий удар')],
+  jiujitsu: [tx('важіль ліктя'), tx('задушливий прийом'), tx('перехід у маунт'), tx('трикутник ногами')],
+  muaitai: [tx('удар коліном'), tx('лоу-кік'), tx('удар ліктем'), tx('клінч і коліно')],
+  karate: [tx('гяку-цукі'), tx('маваші-гері'), tx('удар ребром долоні'), tx('швидка контратака')],
+  judo: [tx('іппон-сеой-наге'), tx('підсічка'), tx('утримання на татамі'), tx('больовий на руку')],
 };
 
 const EXCHANGES = 6; // обмінів ударами в раунді
@@ -55,7 +56,7 @@ export function buildTimeline(a: Fighter, b: Fighter, result: FightResult): Fram
     });
   };
 
-  push('Бій починається!');
+  push(tx('Бій починається!'));
 
   result.rounds.forEach((r, i) => {
     round = i + 1;
@@ -66,7 +67,7 @@ export function buildTimeline(a: Fighter, b: Fighter, result: FightResult): Fram
     if (i > 0) {
       for (const s of [0, 1]) stamina[s] = Math.min(100, stamina[s] + 8);
     }
-    push(`Раунд ${round}`);
+    push(tx('Раунд {0}', round));
 
     // переможниця раунду влучає частіше: 4 або 5 разів із 6
     const hits = r.gap > 14 ? 5 : 4;
@@ -85,7 +86,7 @@ export function buildTimeline(a: Fighter, b: Fighter, result: FightResult): Fram
       landed[att] += damage;
       energy += damage * 0.8 - 2;
 
-      push(`${names[att]}: ${pick(moves[result.styles[att]])}. ${names[def]} пропускає (−${Math.round(damage)}).`);
+      push(tx('{0}: {1}. {2} пропускає (−{3}).', names[att], pick(moves[result.styles[att]]), names[def], Math.round(damage)));
     }
 
     score[w]++;
@@ -93,12 +94,12 @@ export function buildTimeline(a: Fighter, b: Fighter, result: FightResult): Fram
       health[l] = 0;
       landed[w] += 25;
       energy = 100;
-      push(`${names[w]}: ${pick(moves[result.styles[w]])}! ${names[l]} падає. НОКАУТ!`);
+      push(tx('{0}: {1}! {2} падає. НОКАУТ!', names[w], pick(moves[result.styles[w]]), names[l]));
     } else {
-      push(`Гонг. Раунд ${round} за бійчинею ${names[w]}.`);
+      push(tx('Гонг. Раунд {0} за бійчинею {1}.', round, names[w]));
     }
   });
 
-  push(`Переможниця: ${names[result.winnerId === a.id ? 0 : 1]} (${result.method})`);
+  push(tx('Переможниця: {0} ({1})', names[result.winnerId === a.id ? 0 : 1], result.method));
   return frames;
 }

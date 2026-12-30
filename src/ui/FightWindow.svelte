@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import type { Fighter } from '../core/types';
   import type { FightResult } from '../core/fight';
@@ -64,7 +65,7 @@
           <div>
             <h2>{f.name}</h2>
             <div class="ovr">OVR {ovr(f)}</div>
-            <div><Flag code={codes[i]} size={20} /> {f.country}</div>
+            <div><Flag code={codes[i]} size={20} /> {tx(f.country)}</div>
             <div class="style">{styleLabels[result.styles[i]]}</div>
           </div>
         </div>

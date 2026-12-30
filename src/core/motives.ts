@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 import { moveMorale } from './morale';
 import type { GameState, Fighter, RelationKind } from './types';
 import { MOTIVES, type Drive, type Behavior } from '../data/motives';
@@ -41,14 +42,14 @@ export function motivesAfterFight(state: GameState, w: Fighter, l: Fighter) {
   const kind = kindBetween(state, w.id, l.id);
   const b = behaviorOf(w, kind);
   if (b === 'domination') {
-    moveMorale(l, -10, `${w.name} зламала її психологічно`);
+    moveMorale(l, -10, tx('{0} зламала її психологічно', w.name));
     l.stress = clamp((l.stress ?? 20) + 12);
   } else if (b === 'humiliate') {
-    moveMorale(l, -12, `${w.name} принизила її після бою`);
+    moveMorale(l, -12, tx('{0} принизила її після бою', w.name));
     changeAuthority(l, -3);
     w.fans = clamp((w.fans ?? 10) + 4);
   } else if (b === 'surpass') changeAuthority(w, 3);
-  if (hasDrive(l, 'revenge') && isRival(kind)) moveMorale(l, -20, `Не змогла помститися: ${w.name}`);
+  if (hasDrive(l, 'revenge') && isRival(kind)) moveMorale(l, -20, tx('Не змогла помститися: {0}', w.name));
   for (const [f, o] of [[w, l], [l, w]]) {
     if (hasDrive(f, 'mastery') && ovrOf(o) >= ovrOf(f)) {
       nudge(state, f.id, o.id, { bond: 8, rivalry: -8, romance: 0 });
@@ -75,7 +76,7 @@ export function weeklyMotives(state: GameState) {
     const top = Math.max(...squad.map((f) => f.salary));
     for (const f of squad) {
       if (hasDrive(f, 'money')) {
-        moveMorale(f, f.salary >= top ? 2 : -2, f.salary >= top ? 'Найвища зарплата в клубі' : 'Інші в клубі заробляють більше');
+        moveMorale(f, f.salary >= top ? 2 : -2, f.salary >= top ? tx('Найвища зарплата в клубі') : tx('Інші в клубі заробляють більше'));
       }
     }
   }

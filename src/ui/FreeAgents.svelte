@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import type { Fighter } from '../core/types';
   import { signFee, MAX_SQUAD } from '../core/transfers';
@@ -21,13 +22,13 @@
   <p>{tr("Поки що нікого не звільнили.")}</p>
 {:else}
   <div class="wrap"><table>
-    <thead><tr><th>{tr("Ім’я")}</th><th>{tr("Країна")}</th><th>Вік</th><th>{tr("Стиль")}</th><th>OVR</th><th>{tr("Потенціал")}</th><th></th></tr></thead>
+    <thead><tr><th>{tr("Ім’я")}</th><th>{tr("Країна")}</th><th>{tx('Вік')}</th><th>{tr("Стиль")}</th><th>OVR</th><th>{tr("Потенціал")}</th><th></th></tr></thead>
     <tbody>
       {#each sorted as f (f.id)}
         {@const fee = signFee(f.salary)}
         <tr>
           <td><button class="link" onclick={() => onprofile(f.id)}>{f.name}</button></td>
-          <td>{f.country}</td><td>{f.age}{#if f.farewell} <span title={tr("Останній сезон перед завершенням кар'єри")}>🏁</span>{/if}</td><td>{styleLabels[f.mainStyle]}</td><td>{ovrOf(f)}</td>
+          <td>{tx(f.country)}</td><td>{f.age}{#if f.farewell} <span title={tr("Останній сезон перед завершенням кар'єри")}>🏁</span>{/if}</td><td>{styleLabels[f.mainStyle]}</td><td>{ovrOf(f)}</td>
           <td><Stars value={f.potential} size={14} /></td>
           <td>
             <button class="hire" disabled={full || money < fee}

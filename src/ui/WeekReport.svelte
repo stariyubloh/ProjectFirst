@@ -8,6 +8,7 @@
 </script>
 
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   let { week, rows, news = [], social = [], highlights = [], onclose }: {
     week: number;
@@ -33,12 +34,12 @@
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -->
   <div class="card" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
     <div class="head">
-      <h2>Тиждень {week}{tr(": звіт")}</h2>
+      <h2>{tx('Тиждень')} {week}{tr(": звіт")}</h2>
       <button class="x" onclick={onclose} aria-label={tr("Закрити")}>×</button>
     </div>
 
     <div class="body">
-      <p class="sub">Тиждень {week} {tr("завершено")}</p>
+      <p class="sub">{tx('Тиждень')} {week} {tr("завершено")}</p>
             {#if highlights.length}
         <h3>{tr("🏆 Підсумки сезону")}</h3>
         <ul>

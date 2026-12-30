@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import type { GameState } from '../core/types';
   import { girlsOf } from '../core/history';
@@ -49,11 +50,11 @@
 
   <h4>{tr("Усі бої")}</h4>
   <table>
-    <thead><tr><th>Тиждень</th><th>{tr("Моя")}</th><th>{tr("Суперниця")}</th><th>Клуб</th><th>{tr("Результат")}</th><th>{tr("Як")}</th></tr></thead>
+    <thead><tr><th>{tx('Тиждень')}</th><th>{tr("Моя")}</th><th>{tr("Суперниця")}</th><th>{tx('Клуб')}</th><th>{tr("Результат")}</th><th>{tr("Як")}</th></tr></thead>
     <tbody>
       {#each [...fights].reverse() as f, i (i)}
         <tr>
-          <td>{f.week}</td><td>{f.meName}</td><td>{f.oppName}</td><td>{f.oppClub}</td>
+          <td>{f.week}</td><td>{f.meName}</td><td>{f.oppName}</td><td>{tx(f.oppClub)}</td>
           <td class={f.won ? 'win' : 'loss'}>{f.won ? tr("Перемога") : tr("Поразка")}</td><td>{f.method}</td>
         </tr>
       {/each}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import type { Club, Fighter, LeagueState } from '../core/types';
   import { ovrOf } from '../core/rating';
@@ -40,10 +41,10 @@
       <thead>
         <tr>
           <th class="l">{tr("Поз.")}</th>
-          <th class="l">Клуб</th>
+          <th class="l">{tx('Клуб')}</th>
           <th title={tr("Матчі")}>{tr("М")}</th>
-          <th title={tr("Перемоги")}>В</th>
-          <th title={tr("Поразки")}>П</th>
+          <th title={tr("Перемоги")}>{tx('В')}</th>
+          <th title={tr("Поразки")}>{tx('П')}</th>
           <th title={tr("Виграні раунди")}>{tr("РВ")}</th>
           <th title={tr("Програні раунди")}>{tr("РП")}</th>
           <th title={tr("Різниця раундів")}>{tr("Різн.")}</th>
@@ -58,7 +59,7 @@
               <span class="club">
                 <Flag code={clubs[r.clubId].code} size={22} />
               <button class="clublink" onclick={() => (openClubId = r.clubId)}
-              title={tr("Показати склад")}>{clubs[r.clubId].name}</button>
+              title={tr("Показати склад")}>{tx(clubs[r.clubId].name)}</button>
                 {#if r.clubId === playerClubId}<em>{tr("твій клуб")}</em>{/if}
               </span>
             </td>
@@ -84,9 +85,9 @@
     <h3>{tr("Пари поточного туру")}</h3>
     {#each upcoming as m}
       <div class="pair" class:me={m.home === playerClubId || m.away === playerClubId}>
-        <span><Flag code={clubs[m.home].code} size={20} /> {clubs[m.home].name}</span>
+        <span><Flag code={clubs[m.home].code} size={20} /> {tx(clubs[m.home].name)}</span>
         <b>VS</b>
-        <span>{clubs[m.away].name} <Flag code={clubs[m.away].code} size={20} /></span>
+        <span>{tx(clubs[m.away].name)} <Flag code={clubs[m.away].code} size={20} /></span>
       </div>
     {/each}
   </section>
@@ -99,7 +100,7 @@
       {#each [...league.champions].reverse() as c}
         <div class="champ">
           <span>{tr("Сезон")} {c.season}</span>
-          <span><Flag code={clubs[c.clubId].code} size={20} /> <b>{clubs[c.clubId].name}</b></span>
+          <span>🏆 <Flag code={clubs[c.clubId].code} size={20} /> <b>{tx(clubs[c.clubId].name)}</b></span>
         </div>
       {/each}
     {/if}
@@ -123,9 +124,9 @@
         {#each squad as f (f.id)}
           <button class="fighter" onclick={() => onprofile(f.id)}>
             <Portrait portrait={f.portrait} name={f.name} width={48} height={56} />
-            <span class="fname"><b>{f.name}</b><small>Вік {f.age} · {styleLabels[f.mainStyle]}</small></span>
+            <span class="fname"><b>{f.name}</b><small>{tx('Вік')} {f.age} · {styleLabels[f.mainStyle]}</small></span>
             <span class="fnum"><small>OVR</small><b>{ovrOf(f)}</b></span>
-            <span class="fnum"><small>В/П</small><b>{f.wins}/{f.losses}</b></span>
+            <span class="fnum"><small>{tx('В/П')}</small><b>{f.wins}/{f.losses}</b></span>
           </button>
         {/each}
       </div>

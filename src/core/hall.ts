@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 import type { Fighter, GameState, HallEntry, SeasonStat } from './types';
 import type { FightResult } from './fight';
 import { ovrOf } from './rating';
@@ -22,7 +23,7 @@ function statOf(state: GameState, id: string): SeasonStat {
 
 // Викликається після кожного бою в applyResult
 export function recordSeasonStats(state: GameState, res: FightResult) {
-  const knockout = /нокаут/i.test(res.method);
+  const knockout = /нокаут|knockout/i.test(res.method);
   const m = /(\d+):(\d+)/.exec(res.method);
   const won = knockout || !m ? 5 : Number(m[1]);    // нокаут вважається рахунком 5:0
   const lost = knockout || !m ? 0 : Number(m[2]);
@@ -62,7 +63,7 @@ export function inductSeason(
   const entry: HallEntry = {
     season,
     fighterId: f.id, name: f.name, country: f.country, portrait: f.portrait,
-    clubName: club?.name ?? 'Вільна агентка',
+    clubName: club?.name ?? tx('Вільна агентка'),
     clubCode: club?.code ?? null,
     championClub: championClubId ? (state.clubs[championClubId]?.name ?? null) : null,
     age: f.age, ovr: ovrOf(f), potential: f.potential, archetype: f.archetype,

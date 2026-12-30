@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import type { Fighter, GameState } from '../core/types';
   import type { TransferRecord } from '../core/transferLog';
@@ -30,7 +31,7 @@
 
   // ---------- переманювання ----------
   let clubFilter = $state('all');
-  let sortBy = $state<'ovr' | 'potential' | 'age' | 'price'>('ovr');
+  let sortBy = $state<'ovr' | 'age' | 'price'>('ovr');
 
   type Row = { f: Fighter; clubId: string; price: number; block: string | null };
   let rows = $derived.by<Row[]>(() => {
@@ -44,7 +45,7 @@
       }
     }
     const key = (r: Row) =>
-      sortBy === 'ovr' ? ovrOf(r.f) : sortBy === 'potential' ? r.f.potential
+      sortBy === 'ovr' ? ovrOf(r.f)
       : sortBy === 'age' ? -r.f.age : r.price;
     return list.sort((a, b) => key(b) - key(a) || a.f.name.localeCompare(b.f.name, 'uk'));
   });
@@ -65,12 +66,12 @@
       kindFilter === 'all' ? true : kindFilter === 'poach' ? r.kind === 'poach' : r.kind !== 'poach'),
   );
 
-  const clubName = (id: string | null, fallback: string) => (id ? game.clubs[id].name : fallback);
+  const clubName = (id: string | null, fallback: string) => (id ? tx(game.clubs[id].name) : fallback);
   const mineRec = (r: TransferRecord) => r.fromClubId === game.playerClubId || r.toClubId === game.playerClubId;
   const kindLabel = { poach: tr("Трансфер"), signing: tr("Підписання"), release: tr("Звільнення") } as const;
 </script>
 
-<h2>Трансфери</h2>
+<h2>{tx('Трансфери')}</h2>
 <p class="sub">
   {tr("Бюджет:")} <b>${me.money}</b> {tr("· Склад:")} <b>{me.fighterIds.length}</b>{tr(". Переманюй бійчинь з інших клубів, а ШІ-клуби можуть пропонувати гроші за твоїх.")}
 </p>
@@ -99,16 +100,16 @@
   {:else}
     <table>
       <thead>
-        <tr><th>{tr("Бійчиня")}</th><th>Клуб</th><th>Вік</th><th>OVR</th><th>{tr("Потенціал")}</th><th>{tr("Ціна")}</th><th></th></tr>
+        <tr><th>{tr("Бійчиня")}</th><th>{tx('Клуб')}</th><th>{tx('Вік')}</th><th>OVR</th><th>{tr("Потенціал")}</th><th>{tr("Ціна")}</th><th></th></tr>
       </thead>
       <tbody>
         {#each listed as r (r.f.id)}
           <tr>
             <td><button class="link" onclick={() => onprofile(r.f.id)}>{r.f.name}</button></td>
-            <td>{r.club.name}</td>
+            <td>{tx(r.club.name)}</td>
             <td>{r.f.age}{#if r.f.farewell} <span title={tr("Останній сезон перед завершенням кар'єри")}>🏁</span>{/if}</td>
             <td>{ovrOf(r.f)}</td>
-            <td><Stars value={r.f.potential} size={14} /></td>
+            <td><Stars value={r.f.potential} size={14} hidden={!r.mine} /></td>
             <td>${r.price}</td>
             <td>
               {#if r.mine}
@@ -138,18 +139,18 @@
           <Portrait portrait={f.portrait} name={f.name} width={56} height={64} />
           <span class="fname">
             <b>{f.name}</b>
-            <small>Вік {f.age}{f.farewell ? ' 🏁' : ''} · {styleLabels[f.mainStyle]} · OVR {ovrOf(f)}</small>
+            <small>{tx('Вік')} {f.age}{f.farewell ? ' 🏁' : ''} · {styleLabels[f.mainStyle]} · OVR {ovrOf(f)}</small>
             <Stars value={f.potential} size={13} />
           </span>
         </button>
         <div class="deal">
-          <span><Flag code={buyer.code} size={18} /> <b>{buyer.name}</b> {tr("пропонує")}</span>
+          <span><Flag code={buyer.code} size={18} /> <b>{tx(buyer.name)}</b> {tr("пропонує")}</span>
           <b class="fee">${o.fee}</b>
           <small>{tr("ринкова ціна $")}{market} {tr("· діє ще")} {left} {left === 1 ? tr("тиждень") : tr("тижні")}</small>
         </div>
         <div class="btns">
           <button class="yes" disabled={tooSmall} onclick={() => onaccept(o.id)}
-            title={tooSmall ? `У складі має лишитись щонайменше ${minSquad}` : ''}>{tr("Прийняти")}</button>
+            title={tooSmall ? tx('У складі має лишитись щонайменше {0}', minSquad) : ''}>{tr("Прийняти")}</button>
           <button class="no" onclick={() => onreject(o.id)}>{tr("Відхилити")}</button>
         </div>
       </div>
@@ -158,18 +159,17 @@
 
 {:else if section === 'poach'}
   <div class="filters">
-    <label>Клуб
+    <label>{tx('Клуб')}
       <select bind:value={clubFilter}>
         <option value="all">{tr("Усі клуби")}</option>
         {#each Object.values(game.clubs).filter((c) => c.id !== game.playerClubId) as c}
-          <option value={c.id}>{c.name}</option>
+          <option value={c.id}>{tx(c.name)}</option>
         {/each}
       </select>
     </label>
     <label>{tr("Сортувати")}
       <select bind:value={sortBy}>
         <option value="ovr">{tr("за OVR")}</option>
-        <option value="potential">{tr("за потенціалом")}</option>
         <option value="age">{tr("за віком (молодші)")}</option>
         <option value="price">{tr("за ціною")}</option>
       </select>
@@ -179,7 +179,7 @@
   <div class="wrap">
     <table>
       <thead>
-        <tr><th class="l">{tr("Бійчиня")}</th><th class="l">Клуб</th><th>Вік</th><th>{tr("Стиль")}</th><th>OVR</th><th>{tr("Потенціал")}</th><th>{tr("Ціна")}</th><th></th></tr>
+        <tr><th class="l">{tr("Бійчиня")}</th><th class="l">{tx('Клуб')}</th><th>{tx('Вік')}</th><th>{tr("Стиль")}</th><th>OVR</th><th>{tr("Потенціал")}</th><th>{tr("Ціна")}</th><th></th></tr>
       </thead>
       <tbody>
         {#each rows as r (r.f.id)}
@@ -194,11 +194,11 @@
                 <Portrait portrait={r.f.portrait} name={r.f.name} width={34} height={40} />{r.f.name}
               </button>
             </td>
-            <td class="l"><span class="clubcell"><Flag code={c.code} size={18} /> {c.name}</span></td>
+            <td class="l"><span class="clubcell"><Flag code={c.code} size={18} /> {tx(c.name)}</span></td>
             <td>{r.f.age}{#if r.f.farewell} <span title={tr("Останній сезон перед завершенням кар'єри")}>🏁</span>{/if}</td>
             <td>{styleLabels[r.f.mainStyle]}</td>
             <td><b>{ovrOf(r.f)}</b></td>
-            <td><Stars value={r.f.potential} size={13} /></td>
+            <td><Stars value={r.f.potential} size={13} hidden /></td>
             <td>${r.price}</td>
             <td>
               <button class="buy" disabled={r.block !== null} title={r.block ?? ''}

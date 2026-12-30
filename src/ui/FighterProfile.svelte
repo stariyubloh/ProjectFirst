@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import Appearance from './Appearance.svelte';
   import Motives from './Motives.svelte';
@@ -11,7 +12,7 @@
   import { ceilingFor } from '../core/rating';
   import { ARCHETYPES } from '../data/archtypes';
 
-  let { fighter, onclose }: { fighter: Fighter; onclose: () => void } = $props();
+  let { fighter, hidden = false, onclose }: { fighter: Fighter; hidden?: boolean; onclose: () => void } = $props();
 
   const labels: Record<string, string> = {
     strength: tr("Сила"), speed: tr("Швидкість"), technique: tr("Техніка"),
@@ -50,8 +51,8 @@
       <div class="info">
         <h2>{fighter.name}</h2>
         <p>{tr("Вік:")} <b>{fighter.age}</b> · OVR: <b class="accent">{ovr}</b></p>
-        <p>{tr("Потенціал:")} <Stars value={fighter.potential} size={16} /> {tr("· стеля")} <b>{ceilingFor(fighter)}</b></p>
-        <p>{tr("Країна:")} <b>{fighter.country}</b></p>
+        <p>{tr("Потенціал:")} <Stars value={fighter.potential} size={16} {hidden} /> {tr("· стеля")} <b>{hidden ? '?' : ceilingFor(fighter)}</b></p>
+        <p>{tr("Країна:")} <b>{tx(fighter.country)}</b></p>
         <p>{tr("Стиль:")} <b>{styleLabels[fighter.mainStyle]}</b></p>
         <p>{tr("Архетип:")} <b>{ARCHETYPES[fighter.archetype].label}</b></p>
         <Appearance {fighter} />
@@ -59,6 +60,9 @@
       </div>
     </div>
 
+    {#each fighter.cups ?? [] as c}
+      <p>🏆 {tr(c.kind === 'solo' ? 'Кубок чемпіонки світу' : 'Кубок командного чемпіонату 3×3')} · {tr('Сезон')} {c.season}</p>
+    {/each}
     {#each fighter.titles ?? [] as t}
       <p>🏆 {t}</p>
     {/each}
@@ -92,12 +96,12 @@
       <span class="num">{masteryOf(fighter)}</span>
     </div>
     <div class="stat">
-      <span class="label">Мораль</span>
+      <span class="label">{tx('Мораль')}</span>
       <div class="bar"><div class="fill good" style="width: {fighter.morale}%"></div></div>
       <span class="num">{fighter.morale}</span>
     </div>
     <div class="stat">
-      <span class="label">Втома</span>
+      <span class="label">{tx('Втома')}</span>
       <div class="bar"><div class="fill bad" style="width: {fighter.fatigue}%"></div></div>
       <span class="num">{fighter.fatigue}</span>
     </div>

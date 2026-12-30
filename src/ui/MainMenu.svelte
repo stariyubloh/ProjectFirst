@@ -1,36 +1,43 @@
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import { t, i18n, setLang } from '../i18n.svelte';
   import { roster } from '../data/roster';
   import Flag from './Flag.svelte';
   import { OBJECTIVES, TIERS } from '../data/board';
-  import { loadGame } from '../core/save';
+  import { SLOTS, slotInfo, type Slot } from '../core/save';
+  import SaveSlots from './SaveSlots.svelte';
 
-  let { onstart, oncontinue }: { onstart: (code: string) => void; oncontinue: () => void } = $props();
-  const hasSave = loadGame() !== null;
+  let { onstart, onload }: { onstart: (code: string) => void; onload: (slot: Slot) => void } = $props();
+  const hasSave = SLOTS.some((slot) => slotInfo(slot));
+  let loading = $state(false);
 
-  function newGame() {
-    if (hasSave && !confirm(t('Почати нову гру? Поточне збереження буде замінено.'))) return;
-    step = 'select';
-  }
   let step = $state<'title' | 'select'>('title');
 </script>
 
 <div class="menu">
-  <p><button onclick={() => setLang('uk')} disabled={i18n.lang === 'uk'}>{tr("Українська")}</button>
-    <button onclick={() => setLang('en')} disabled={i18n.lang === 'en'}>English</button></p>
+  {#if step === 'title'}
+    <div class="langs">
+      <button class={{ active: i18n.lang === 'uk' }} onclick={() => setLang('uk')} title="Українська" aria-label="Українська">
+        <Flag code="ua" size={36} />
+      </button>
+      <button class={{ active: i18n.lang === 'en' }} onclick={() => setLang('en')} title="English" aria-label="English">
+        <Flag code="gb" size={36} />
+      </button>
+    </div>
+  {/if}
   {#if step === 'title'}
     <h1>Fight Manager</h1>
     <p class="sub">{t('Керуй жіночим бойовим клубом')}</p>
-    {#if hasSave}<button class="big" onclick={oncontinue}>{t('Продовжити')}</button>{/if}
-    <button class="big" onclick={newGame}>{t('Нова гра')}</button>
+    {#if hasSave}<button class="big" onclick={() => (loading = true)}>{t('Завантажити гру')}</button>{/if}
+    <button class="big" onclick={() => (step = 'select')}>{t('Нова гра')}</button>
   {:else}
     <h2>{t('Обери клуб')}</h2>
     <div class="grid">
       {#each roster as c}
         <button class="card" onclick={() => onstart(c.code)}>
           <Flag code={c.code} size={96} />
-          <span>{c.club}</span>
+          <span>{tx(c.club)}</span>
           <small>{t(TIERS[OBJECTIVES[c.code].tier].label)}</small>
           <small>{t('Топ-{0} · шанс {1}%', OBJECTIVES[c.code].place, OBJECTIVES[c.code].chance)}</small>
           <small><i>«{OBJECTIVES[c.code].quote}»</i></small>
@@ -41,7 +48,15 @@
   {/if}
 </div>
 
+{#if loading}
+  <SaveSlots mode="load" onpick={onload} onclose={() => (loading = false)} />
+{/if}
+
 <style>
+  .langs { position: fixed; top: 16px; right: 16px; display: flex; gap: 10px; }
+  .langs button { background: none; border: 2px solid transparent; border-radius: 8px; padding: 4px 6px; cursor: pointer; opacity: 0.55; line-height: 0; }
+  .langs button:hover { opacity: 1; }
+  .langs button.active { border-color: #e8335d; opacity: 1; }
   .menu {
     min-height: 90vh; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 20px;

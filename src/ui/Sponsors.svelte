@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import type { GameState } from '../core/types';
   import { SPONSORS, SPONSOR_SEASONS, LEVELS, sponsorLevel } from '../core/sponsors';
@@ -8,7 +9,7 @@
     ['champion', tr("Перемога в лізі (додатково)")], ['solo', tr("Перемога в турнірі")], ['team', tr("Командний турнір")]] as const;
 </script>
 
-<h3>Спонсори</h3>
+<h3>{tx('Спонсори')}</h3>
 <p class="hint">{tr("Контракт на")} {SPONSOR_SEASONS} {tr("сезони, розірвати достроково не можна.")}</p>
 {#each LEVELS as l (l.level)}
   <h4>{'★'.repeat(l.level)} {l.title} {l.level > open ? '🔒' : ''}</h4>

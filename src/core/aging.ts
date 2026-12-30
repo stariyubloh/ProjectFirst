@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 import { hasDrive } from './motives';
 // Старіння: щосезону +1 рік, після піку спад форми, потім прощальний сезон і завершення кар'єри.
 import type { Fighter, GameState, StatKey } from './types';
@@ -111,23 +112,19 @@ export function ageSeason(state: GameState): string[] {
       if (club.starters?.[f.mainStyle] === f.id) delete club.starters[f.mainStyle];
     }
     retire(state, f);
-    if (mine.has(f.id)) news.push(`👋 ${f.name} завершила кар'єру у ${f.age} р. (${f.wins} перемог, ${f.losses} поразок).`);
+    if (mine.has(f.id)) news.push(tx('👋 {0} завершила кар\'єру у {1} р. ({2} перемог, {3} поразок).', f.name, f.age, f.wins, f.losses));
   }
 
-  // 2. заміна: суперники беруть молоду одразу, твоя академія пропонує її серед вільних агенток
+  // 2. заміна: суперники беруть молоду одразу, тобі — лише якщо склад замалий
   for (const f of leaving) {
     const club = clubsOfLeaving.get(f.id);
     if (!club) continue;
-    const rookie = rookieFor(state, f, portraits);
     if (club.id !== me.id) {
-      club.fighterIds.push(rookie.id);
+      club.fighterIds.push(rookieFor(state, f, portraits).id);
     } else if (club.fighterIds.length < MIN_SQUAD) {
+      const rookie = rookieFor(state, f, portraits);
       club.fighterIds.push(rookie.id);
-      news.push(`🌱 Склад замалий: з академії одразу взяли ${rookie.name} (${rookie.age} р.).`);
-    } else {
-      state.freeAgents.push(rookie.id);
-      rookie.releasedWeek = state.week;
-      news.push(`🌱 Випускниця академії ${rookie.name} (${rookie.age} р., OVR ${ovrOf(rookie)}) чекає у «Трансфери → Вільні агентки».`);
+      news.push(tx('🌱 Склад замалий: з академії одразу взяли {0} ({1} р.).', rookie.name, rookie.age));
     }
   }
 
@@ -138,18 +135,18 @@ export function ageSeason(state: GameState): string[] {
     const before = ovrOf(f);
     f.age++;
     decline(f);
-    if (isMine && ovrOf(f) < before) news.push(`📉 ${f.name} (${f.age} р.): OVR ${before} → ${ovrOf(f)}.`);
+    if (isMine && ovrOf(f) < before) news.push(tx('📉 {0} ({1} р.): OVR {2} → {3}.', f.name, f.age, before, ovrOf(f)));
     const holdsOn = hasDrive(f, 'legacy') && !state.hallOfFame.some((h) => h.fighterId === f.id);
     if (!holdsOn && Math.random() < farewellChance(f)) {
       f.farewell = true;
-      if (isMine) news.push(`🏁 ${f.name} (${f.age} р.) оголосила: цей сезон для неї останній. Шукай заміну.`);
+      if (isMine) news.push(tx('🏁 {0} ({1} р.) оголосила: цей сезон для неї останній. Шукай заміну.', f.name, f.age));
     }
   }
 
   const others = leaving.filter((f) => !mine.has(f.id));
   if (others.length) {
     const top = [...others].sort((a, b) => ovrOf(b) - ovrOf(a)).slice(0, 3).map((f) => f.name);
-    news.push(`По лізі кар'єру завершили ще ${others.length}: ${top.join(', ')}${others.length > 3 ? ' та інші' : ''}.`);
+    news.push(tx('По лізі кар\'єру завершили ще {0}: {1}{2}.', others.length, top.join(', '), others.length > 3 ? tx(' та інші') : ''));
   }
   return news;
 }

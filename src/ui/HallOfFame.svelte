@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import type { Club, Fighter, HallEntry, SeasonStat } from '../core/types';
   import { seasonTable, MIN_FIGHTS, POINTS } from '../core/hall';
@@ -66,7 +67,7 @@
         <thead>
           <tr>
             <th>#</th><th class="l">{tr("Бійчиня")}</th>
-            <th title={tr("Бої")}>{tr("Бої")}</th><th title={tr("Перемоги")}>В</th><th title={tr("Поразки")}>П</th>
+            <th title={tr("Бої")}>{tr("Бої")}</th><th title={tr("Перемоги")}>{tx('В')}</th><th title={tr("Поразки")}>{tx('П')}</th>
             <th title={tr("Перемоги нокаутом")}>{tr("Нок.")}</th><th title={tr("Виграні : програні раунди")}>{tr("Раунди")}</th>
             <th title={tr("Бали сезону")}>{tr("Бали")}</th>
           </tr>
@@ -76,7 +77,7 @@
             {@const f = fighters[r.id]}
             {@const c = clubOf[r.id]}
             <tr class:mine={myIds.has(r.id)} class:leader={r.id === leaderId} class:low={r.fights < MIN_FIGHTS}
-              title={r.fights < MIN_FIGHTS ? `Менше ${MIN_FIGHTS} боїв: поки не претендує` : ''}>
+              title={r.fights < MIN_FIGHTS ? tx('Менше {0} боїв: поки не претендує', MIN_FIGHTS) : ''}>
               <td class="pos">{rank[r.id]}</td>
               <td class="l">
                 <div class="who">
@@ -85,7 +86,7 @@
                     <button class="link" onclick={() => onprofile(r.id)}>{f.name}</button>
                     {#if hallIds.has(r.id)}<span title={tr("Вже в Залі слави")}>🏆</span>{/if}
                     {#if r.id === leaderId}<em>{tr("лідер")}</em>{/if}
-                    <small>{c ? c.name : tr("Вільна агентка")}</small>
+                    <small>{c ? tx(c.name) : tr("Вільна агентка")}</small>
                   </div>
                 </div>
               </td>
@@ -124,10 +125,10 @@
               <h4>👑 {h.name}</h4>
               <p class="meta">
                 {#if h.clubCode}<Flag code={h.clubCode} size={18} />{/if}
-                {h.clubName} · {h.country}
+                {tx(h.clubName)} · {tx(h.country)}
               </p>
               <p class="meta">
-                <Stars value={h.potential} size={13} />
+                <Stars value={h.potential} size={13} hidden={!!clubOf[h.fighterId] && clubOf[h.fighterId].id !== myClubId} />
                 {#if archLabel(h.archetype)}<span class="atag">{archLabel(h.archetype)}</span>{/if}
               </p>
               {#if timesIn(h.fighterId) > 1}
@@ -139,15 +140,15 @@
 
           <div class="nums">
             <div><b>{h.stat.fights}</b><small>{tr("Бої")}</small></div>
-            <div><b>{h.stat.wins}/{h.stat.losses}</b><small>В/П</small></div>
+            <div><b>{h.stat.wins}/{h.stat.losses}</b><small>{tx('В/П')}</small></div>
             <div><b>{h.stat.knockouts}</b><small>{tr("Нокаути")}</small></div>
             <div><b>{h.stat.roundsWon}:{h.stat.roundsLost}</b><small>{tr("Раунди")}</small></div>
             <div><b>{h.ovr}</b><small>OVR</small></div>
-            <div><b>{h.age}</b><small>Вік</small></div>
+            <div><b>{h.age}</b><small>{tx('Вік')}</small></div>
           </div>
 
           <p class="foot">
-            {#if h.championClub}{tr("Чемпіон ліги:")} <b>{h.championClub}</b>.{/if}
+            {#if h.championClub}{tr("Чемпіон ліги:")} <b>{tx(h.championClub)}</b>.{/if}
             {#if h.runnersUp.length}
               {tr("Також у трійці:")} {h.runnersUp.map((r) => `${r.name} (${r.score})`).join(', ')}.
             {/if}

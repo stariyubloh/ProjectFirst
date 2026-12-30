@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 import { moveMorale } from './morale';
 import { injureAfterFight, lightInjury } from './injuries';
 import { stressOf } from './staff';
@@ -83,13 +84,13 @@ export const reachOf = (state: GameState, fighterId: string) =>
 
 export function challengeBlock(state: GameState, fighterId: string, place: number): string | null {
   const u = undergroundOf(state);
-  if (state.fighters[fighterId]?.injury) return 'Вона травмована.';
-  if (u.lastWeek === state.week) return 'Цього тижня бій уже був.';
-  if (u.signed.includes(place)) return 'Вона вже підписала контракт.';
-  if (u.marks?.[place]?.dead) return 'Вона загинула.';
-  if (ladderFighter(place, state).injury) return 'Суперниця травмована.';
-  if (u.pending) return 'Спершу виріши долю переможеної.';
-  if (place < reachOf(state, fighterId)) return 'Зависоко: спершу піднімись у рейтингу.';
+  if (state.fighters[fighterId]?.injury) return tx('Вона травмована.');
+  if (u.lastWeek === state.week) return tx('Цього тижня бій уже був.');
+  if (u.signed.includes(place)) return tx('Вона вже підписала контракт.');
+  if (u.marks?.[place]?.dead) return tx('Вона загинула.');
+  if (ladderFighter(place, state).injury) return tx('Суперниця травмована.');
+  if (u.pending) return tx('Спершу виріши долю переможеної.');
+  if (place < reachOf(state, fighterId)) return tx('Зависоко: спершу піднімись у рейтингу.');
   return null;
 }
 
@@ -100,7 +101,7 @@ export function fightUnderground(state: GameState, fighterId: string, place: num
   const opp = ladderFighter(place, state);
   const res: FightResult = simulateFight(me, opp);
   const won = res.winnerId === me.id;
-  res.method = res.method.replace('рішення суддів', 'за раундами');   // суддів тут немає
+  res.method = res.method.replace(tx('рішення суддів'), tx('за раундами'));   // суддів тут немає
   const u = (state.underground ??= empty());
   // гроші та загибель застосовуються після перегляду бою, але зберігаються одразу
   u.aftermath = {
@@ -110,7 +111,7 @@ export function fightUnderground(state: GameState, fighterId: string, place: num
   };
   u.lastWeek = state.week;
   (u.log ??= []).push({ season: state.league.season, week: state.week, won,
-    text: `${me.name} ${won ? 'перемогла' : 'програла'} ${opp.name}` });
+    text: tx('{0} {1} {2}', me.name, won ? tx('перемогла') : tx('програла'), opp.name) });
   // випадкова травма зачіпає лише твою: долю суперниці вирішуєш ти після бою
   injureAfterFight(won ? me : opp, won ? { ...opp } : me, res.method);
   if (won) {
@@ -120,7 +121,7 @@ export function fightUnderground(state: GameState, fighterId: string, place: num
     u.pending = { place, fighterId: me.id };
   } else me.losses++;
   me.fatigue = Math.min(100, me.fatigue + (won ? 20 : 30));
-  moveMorale(me, won ? 8 : -10, won ? `Перемога в підпіллі над ${opp.name}` : `Поразка в підпіллі від ${opp.name}`);
+  moveMorale(me, won ? 8 : -10, won ? tx('Перемога в підпіллі над {0}', opp.name) : tx('Поразка в підпіллі від {0}', opp.name));
   changeAuthority(me, won ? 3 : -3);
   return { me, opp, res, won };
 }
@@ -137,7 +138,7 @@ export function settleUnderground(state: GameState): { text: string; dead: boole
   const f = state.fighters[a.fighterId];
   if (a.prize) {
     club.money += a.prize;
-    return { text: `${f.name} перемогла ${a.oppName} і принесла $${a.prize}.`, dead: false };
+    return { text: tx('{0} перемогла {1} і принесла ${2}.', f.name, a.oppName, a.prize), dead: false };
   }
   return a.dead ? { text: die(state, f, a.oppName), dead: true } : null;
 }
@@ -152,7 +153,7 @@ function die(state: GameState, f: Fighter, oppName: string): string {
     const kind = kindBetween(state, f.id, id);
     const loss = kind === 'lovers' ? 30 : kind === 'friends' || kind === 'bestFriends' ? 15 : 5;
     const mate = state.fighters[id];
-    moveMorale(mate, -loss, `Загибель подруги по команді: ${f.name}`);
+    moveMorale(mate, -loss, tx('Загибель подруги по команді: {0}', f.name));
   }
   club.fighterIds = club.fighterIds.filter((id) => id !== f.id);
   if (club.alphaId === f.id) delete club.alphaId;
@@ -164,9 +165,9 @@ function die(state: GameState, f: Fighter, oppName: string): string {
 
   const fine = Math.min(DEATH_FINE, club.money);
   club.money -= fine;
-  let text = `${f.name} не пережила бою з ${oppName}. Команда в жалобі, керівництво оштрафувало клуб на $${fine}.`;
+  let text = tx('{0} не пережила бою з {1}. Команда в жалобі, керівництво оштрафувало клуб на ${2}.', f.name, oppName, fine);
   if (club.fighterIds.length < MIN_SQUAD) {
-    text += ` Склад замалий, тому з академії взяли ${addAcademyRookie(state, f)}.`;
+    text += tx(' Склад замалий, тому з академії взяли {0}.', addAcademyRookie(state, f));
   }
   return text;
 }
@@ -179,7 +180,7 @@ export function applyVerdict(state: GameState, verdict: Verdict): string {
   delete u.pending;
   const me = state.fighters[fighterId];
   const opp = ladderFighter(place, state);
-  if (verdict === 'leave') return `${me.name} просто йде з арени.`;
+  if (verdict === 'leave') return tx('{0} просто йде з арени.', me.name);
 
   const mark = ((u.marks ??= {})[place] ??= {});
   if (verdict === 'humiliate') {
@@ -188,18 +189,18 @@ export function applyVerdict(state: GameState, verdict: Verdict): string {
       stress: clamp(stressOf(opp) + SHAME_STRESS),
       week: state.week,
     };
-    moveMorale(me, 10, `Принизила переможену ${opp.name}`);
+    moveMorale(me, 10, tx('Принизила переможену {0}', opp.name));
     me.stress = clamp(stressOf(me) - 15);
-    return `${me.name} принижує ${opp.name}: суперниця втрачає мораль і отримує стрес, а ${me.name} піднесена.`;
+    return tx('{0} принижує {1}: суперниця втрачає мораль і отримує стрес, а {2} піднесена.', me.name, opp.name, me.name);
   }
 
   if (verdict === 'destroy' && Math.random() < DEATH_CHANCE) {
     mark.dead = true;
-    return `${opp.name} не пережила цього бою.`;
+    return tx('{0} не пережила цього бою.', opp.name);
   }
   const hurt = lightInjury(me.mainStyle);
   mark.injury = { name: hurt.name, until: state.week + hurt.weeks + 1 };
-  return `${opp.name} отримує травму: ${hurt.name.toLowerCase()}.`;
+  return tx('{0} отримує травму: {1}.', opp.name, hurt.name.toLowerCase());
 }
 
 export function signBeaten(state: GameState, place: number): TransferResult {
@@ -207,14 +208,14 @@ export function signBeaten(state: GameState, place: number): TransferResult {
   const club = state.clubs[state.playerClubId];
   const { code, ...f } = ladderFighter(place, state);
   const fee = signFee(f.salary);
-  if (!u.beaten.includes(place) || u.signed.includes(place) || u.marks?.[place]?.dead) return { ok: false, reason: 'Контракт недоступний.' };
-  if (club.fighterIds.length >= MAX_SQUAD) return { ok: false, reason: 'Склад заповнений.' };
-  if (club.money < fee) return { ok: false, reason: 'Не вистачає грошей.' };
+  if (!u.beaten.includes(place) || u.signed.includes(place) || u.marks?.[place]?.dead) return { ok: false, reason: tx('Контракт недоступний.') };
+  if (club.fighterIds.length >= MAX_SQUAD) return { ok: false, reason: tx('Склад заповнений.') };
+  if (club.money < fee) return { ok: false, reason: tx('Не вистачає грошей.') };
   club.money -= fee;
   initMax(f);
   state.fighters[f.id] = f;
   club.fighterIds.push(f.id);
   state.underground!.signed.push(place);
   logTransfer(state, { kind: 'signing', fighterId: f.id, fighterName: f.name, fromClubId: null, toClubId: club.id, fee });
-  return { ok: true, message: `${f.name} підписала контракт за $${fee}.` };
+  return { ok: true, message: tx('{0} підписала контракт за ${1}.', f.name, fee) };
 }

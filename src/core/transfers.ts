@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 import { moveMorale } from './morale';
 import { isStarter } from './starters';
 import type { GameState, Fighter, Club } from './types';
@@ -21,35 +22,35 @@ export function hireFighter(state: GameState, fighterId: string): TransferResult
   const club = state.clubs[state.playerClubId];
   const f = state.fighters[fighterId];
   if (!f || !state.freeAgents.includes(fighterId)) {
-    return { ok: false, reason: 'Ця бійчиня вже не є вільною агенткою.' };
+    return { ok: false, reason: tx('Ця бійчиня вже не є вільною агенткою.') };
   }
   if (club.fighterIds.length >= MAX_SQUAD) {
-    return { ok: false, reason: `Склад заповнений (максимум ${MAX_SQUAD}).` };
+    return { ok: false, reason: tx('Склад заповнений (максимум {0}).', MAX_SQUAD) };
   }
   const fee = signFee(f.salary);
   if (club.money < fee) {
-    return { ok: false, reason: `Не вистачає грошей: потрібно $${fee}.` };
+    return { ok: false, reason: tx('Не вистачає грошей: потрібно ${0}.', fee) };
   }
   club.money -= fee;
   state.freeAgents = state.freeAgents.filter((id) => id !== fighterId);
   club.fighterIds.push(fighterId);
   f.fresh = false;
   logTransfer(state, { kind: 'signing', fighterId: f.id, fighterName: f.name, fromClubId: null, toClubId: club.id, fee: fee });
-  return { ok: true, message: `${f.name} підписала контракт. Витрати: $${fee}.` };
+  return { ok: true, message: tx('{0} підписала контракт. Витрати: ${1}.', f.name, fee) };
 }
 
 export function releaseFighter(state: GameState, fighterId: string): TransferResult {
   const club = state.clubs[state.playerClubId];
   const f = state.fighters[fighterId];
   if (!f || !club.fighterIds.includes(fighterId)) {
-    return { ok: false, reason: 'Цієї бійчині немає у твоєму складі.' };
+    return { ok: false, reason: tx('Цієї бійчині немає у твоєму складі.') };
   }
   if (club.fighterIds.length <= MIN_SQUAD) {
-    return { ok: false, reason: `У складі має бути щонайменше ${MIN_SQUAD} бійчини.` };
+    return { ok: false, reason: tx('У складі має бути щонайменше {0} бійчини.', MIN_SQUAD) };
   }
   const cost = severance(f.salary);
   if (club.money < cost) {
-    return { ok: false, reason: `Не вистачає грошей на компенсацію: $${cost}.` };
+    return { ok: false, reason: tx('Не вистачає грошей на компенсацію: ${0}.', cost) };
   }
   club.money -= cost;
   club.fighterIds = club.fighterIds.filter((id) => id !== fighterId);
@@ -57,7 +58,7 @@ export function releaseFighter(state: GameState, fighterId: string): TransferRes
   delete state.training.plans[fighterId];
   delete state.training.last[fighterId];
   logTransfer(state, { kind: 'release', fighterId: f.id, fighterName: f.name, fromClubId: club.id, toClubId: null, fee: cost });
-  return { ok: true, message: `${f.name} звільнена. Компенсація: $${cost}.` };
+  return { ok: true, message: tx('{0} звільнена. Компенсація: ${1}.', f.name, cost) };
 }
 
 export const AI_MIN = 5;
@@ -121,12 +122,12 @@ export function payDueSalaries(state: GameState): string[] {
   const short = total - club.money;
   club.salaryDue = 0;
   club.money = Math.max(0, club.money - total);
-  if (short <= 0) return [`Виплачено зарплати: $${total}.`];
+  if (short <= 0) return [tx('Виплачено зарплати: ${0}.', total)];
   for (const id of club.fighterIds) {
     const f = state.fighters[id];
-    moveMorale(f, -UNPAID_MORALE_LOSS_MINE, 'Клуб не виплатив зарплату повністю');
+    moveMorale(f, -UNPAID_MORALE_LOSS_MINE, tx('Клуб не виплатив зарплату повністю'));
   }
-  return [`Не вистачило $${short} на зарплати: мораль команди −${UNPAID_MORALE_LOSS_MINE}.`];
+  return [tx('Не вистачило ${0} на зарплати: мораль команди −{1}.', short, UNPAID_MORALE_LOSS_MINE)];
 }
 
 // Клуби ботів і далі платять щотуру. Якщо грошей бракує, клуб віддає все, що має,
@@ -140,7 +141,7 @@ export function payBotSalaries(state: GameState) {
     if (short <= 0) continue;
     for (const id of club.fighterIds) {
       const f = state.fighters[id];
-      moveMorale(f, -UNPAID_MORALE_LOSS, 'Клуб не виплатив зарплату повністю');
+      moveMorale(f, -UNPAID_MORALE_LOSS, tx('Клуб не виплатив зарплату повністю'));
     }
   }
 }
@@ -160,7 +161,7 @@ export function aiTransfers(state: GameState): string[] {
       const weak = club.fighterIds.map((id) => state.fighters[id]).reduce((w, f) => (value(f) < value(w) ? f : w));
       if (club.money >= severance(weak.salary)) {
         releaseFrom(state, club, weak);
-        news.push(`${club.name} звільнила ${weak.name}.`);
+        news.push(tx('{0} звільнила {1}.', tx(club.name), weak.name));
         continue;
       }
     }
@@ -183,7 +184,7 @@ export function aiTransfers(state: GameState): string[] {
     if (squad.length < AI_MIN || (squad.length < AI_MAX && value(target) > value(worst) + 2)) {
       // є місце: просто підписуємо
       signTo(state, club, target);
-      news.push(`${club.name} підписала ${target.name} (OVR ${ovrOf(target)}, ${target.country}) за $${fee}.`);
+      news.push(tx('{0} підписала {1} (OVR {2}, {3}) за ${4}.', tx(club.name), target.name, ovrOf(target), tx(target.country), fee));
     } else if (
       value(target) > value(worst) + 5 &&
       club.money >= severance(worst.salary) + fee + AI_RESERVE
@@ -191,7 +192,7 @@ export function aiTransfers(state: GameState): string[] {
       // склад повний: міняємо найслабшу на сильнішу
       releaseFrom(state, club, worst);
       signTo(state, club, target);
-      news.push(`${club.name} звільнила ${worst.name} і підписала ${target.name} (OVR ${ovrOf(target)}).`);
+      news.push(tx('{0} звільнила {1} і підписала {2} (OVR {3}).', tx(club.name), worst.name, target.name, ovrOf(target)));
     }
   }
   return news;

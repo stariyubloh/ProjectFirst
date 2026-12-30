@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 import { moveMorale } from './morale';
 import type { GameState, Fighter } from './types';
 import { nudge, kindBetween, pairKey } from './relations';
@@ -9,9 +10,9 @@ import type { FightResult } from './fight';
 
 export type Answer = 'humble' | 'bold' | 'provoke';
 export const ANSWERS: { id: Answer; title: string; quote: string; effect: string }[] = [
-  { id: 'humble', title: 'Скромна', quote: '«Суперниця сильна, я просто зроблю свою роботу».', effect: 'Стрес −10, фанати +2' },
-  { id: 'bold', title: 'Зухвала', quote: '«Я закінчу це швидко».', effect: 'Мораль +10, фанати +8. Поразка: мораль −10, фанати −8' },
-  { id: 'provoke', title: 'Провокація', quote: '«Вона сама знає, що мені не рівня».', effect: 'Суперниця нервує в бою, фанати +5, стрес +10, суперництво росте' },
+  { id: 'humble', title: tx('Скромна'), quote: tx('«Суперниця сильна, я просто зроблю свою роботу».'), effect: tx('Стрес −10, фанати +2') },
+  { id: 'bold', title: tx('Зухвала'), quote: tx('«Я закінчу це швидко».'), effect: tx('Мораль +10, фанати +8. Поразка: мораль −10, фанати −8') },
+  { id: 'provoke', title: tx('Провокація'), quote: tx('«Вона сама знає, що мені не рівня».'), effect: tx('Суперниця нервує в бою, фанати +5, стрес +10, суперництво росте') },
 ];
 
 const FAVORITE_MIN = 30; // з такої кількості фанатів можна стати улюбленицею
@@ -20,7 +21,7 @@ export const fansOf = (f: Fighter) => f.fans ?? 10;
 
 // Викликається з applyResult після кожного бою
 export function fansAfterFight(w: Fighter, l: Fighter, method: string) {
-  w.fans = clamp(fansOf(w) + (/нокаут/i.test(method) ? 7 : 4));
+  w.fans = clamp(fansOf(w) + (/нокаут|knockout/i.test(method) ? 7 : 4));
   l.fans = clamp(fansOf(l) - 3);
 }
 
@@ -32,12 +33,12 @@ const LEADER_FROM_ROUND = 5;   // раніше таблиця ще нічого 
 export function interviewReason(state: GameState, me: Fighter, opp: Fighter): Reason | null {
   const kind = kindBetween(state, me.id, opp.id);
   if (kind === 'enemies') {
-    return { icon: '💢', title: 'Запеклі вороги',
-      question: `Між ${me.name} і ${opp.name} відкрита ворожнеча. Журналісти чекають, що вона скаже.` };
+    return { icon: '💢', title: tx('Запеклі вороги'),
+      question: tx('Між {0} і {1} відкрита ворожнеча. Журналісти чекають, що вона скаже.', me.name, opp.name) };
   }
   if (kind === 'rivals') {
-    return { icon: '⚔️', title: 'Бій суперниць',
-      question: `${me.name} та ${opp.name} давно міряються силами. Що цього разу?` };
+    return { icon: '⚔️', title: tx('Бій суперниць'),
+      question: tx('{0} та {1} давно міряються силами. Що цього разу?', me.name, opp.name) };
   }
 
   // землячка запеклої суперниці
@@ -45,23 +46,23 @@ export function interviewReason(state: GameState, me: Fighter, opp: Fighter): Re
     x.id !== me.id && x.id !== opp.id && !x.retired && x.country === opp.country &&
     state.relations[pairKey(me.id, x.id)]?.kind === 'enemies');
   if (enemy) {
-    return { icon: '🌍', title: 'Землячка ворогині',
-      question: `${opp.name} з тієї ж країни, що й ${enemy.name}, з якою у ${me.name} ворожнеча. Чи це особисте?` };
+    return { icon: '🌍', title: tx('Землячка ворогині'),
+      question: tx('{0} з тієї ж країни, що й {1}, з якою у {2} ворожнеча. Чи це особисте?', opp.name, enemy.name, me.name) };
   }
 
   // реванш: минулий бій із нею програно
   const last = [...(state.myFights ?? [])].reverse().find((f) => f.meId === me.id && f.oppId === opp.id);
   if (last && !last.won) {
-    return { icon: '🔁', title: 'Реванш',
-      question: `Минулого разу ${opp.name} перемогла (${last.method}). Чи готова ${me.name} відігратися?` };
+    return { icon: '🔁', title: tx('Реванш'),
+      question: tx('Минулого разу {0} перемогла ({1}). Чи готова {2} відігратися?', opp.name, last.method, me.name) };
   }
 
   // бій із клубом, що очолює таблицю
   const leader = tableOf(state.league)[0];
   if (state.league.round >= LEADER_FROM_ROUND && leader.clubId !== state.playerClubId &&
       state.clubs[leader.clubId].fighterIds.includes(opp.id)) {
-    return { icon: '🏆', title: 'Бій із лідером ліги',
-      question: `${state.clubs[leader.clubId].name} очолює таблицю. Чи зможе ${me.name} зупинити лідера?` };
+    return { icon: '🏆', title: tx('Бій із лідером ліги'),
+      question: tx('{0} очолює таблицю. Чи зможе {1} зупинити лідера?', tx(state.clubs[leader.clubId].name), me.name) };
   }
   return null;
 }
@@ -72,12 +73,12 @@ export function interview(state: GameState, me: Fighter, opp: Fighter, answer: A
     me.stress = clamp(stressOf(me) - 10);
     me.fans = clamp(fansOf(me) + 2);
   } else if (answer === 'bold') {
-    moveMorale(me, 10, `Зухвала заява перед боєм з ${opp.name}`);
+    moveMorale(me, 10, tx('Зухвала заява перед боєм з {0}', opp.name));
     me.fans = clamp(fansOf(me) + 8);
   } else {
     me.fans = clamp(fansOf(me) + 5);
     me.stress = clamp(stressOf(me) + 10);
-    nudge(state, me.id, opp.id, { bond: -5, rivalry: 20, romance: 0 }, `${me.name} спровокувала ${opp.name}.`);
+    nudge(state, me.id, opp.id, { bond: -5, rivalry: 20, romance: 0 }, tx('{0} спровокувала {1}.', me.name, opp.name));
     // копія: нервозність діє лише на цей бій
     return { ...opp, stress: 80 };
   }
@@ -87,7 +88,7 @@ export function interview(state: GameState, me: Fighter, opp: Fighter, answer: A
 // Зухвала обіцянка і поразка: б'є удвічі
 export function afterInterview(me: Fighter, answer: Answer, res: FightResult) {
   if (answer !== 'bold' || res.winnerId === me.id) return;
-  moveMorale(me, -10, 'Пообіцяла перемогу й програла: публіка сміється');
+  moveMorale(me, -10, tx('Пообіцяла перемогу й програла: публіка сміється'));
   me.fans = clamp(fansOf(me) - 8);
 }
 
@@ -102,9 +103,9 @@ export function weeklyPress(state: GameState) {
   for (const club of Object.values(state.clubs)) {
     const fav = favoriteOf(state, club.id);
     if (!fav) continue;
-    moveMorale(fav, 3, 'Улюблениця публіки');
+    moveMorale(fav, 3, tx('Улюблениця публіки'));
     changeAuthority(fav, 1);
     const alpha = state.fighters[hierarchyOf(state, club.id).alphaId];
-    if (alpha.id !== fav.id) moveMorale(alpha, -2, `Ревнує до популярності: ${fav.name}`);
+    if (alpha.id !== fav.id) moveMorale(alpha, -2, tx('Ревнує до популярності: {0}', fav.name));
   }
 }

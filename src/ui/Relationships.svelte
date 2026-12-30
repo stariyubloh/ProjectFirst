@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import type { Club, Fighter, Relation, RelationKind } from '../core/types';
   import { intensity, pairKey } from '../core/relations';
@@ -52,7 +53,7 @@
   const kindIn = (a: string, b: string) => relations[pairKey(a, b)]?.kind ?? null;
 </script>
 
-<h2>Відносини</h2>
+<h2>{tx('Відносини')}</h2>
 <p class="sub">{tr("Бої, спільні тренування й характери змінюють стосунки між бійчинями.")}</p>
 
 <section class="box">
@@ -74,7 +75,7 @@
                 <td class="self">—</td>
               {:else}
                 {@const k = kindIn(a.id, b.id)}
-                <td title={k ? `${a.name} і ${b.name}: ${KIND_INFO[k].label}` : ''}>
+                <td title={k ? tx('{0} і {1}: {2}', a.name, b.name, KIND_INFO[k].label) : ''}>
                   {#if k && k !== 'acquaintances'}
                     <span style="color: {KIND_INFO[k].color}">{KIND_INFO[k].icon}</span>
                   {:else}<span class="dot">·</span>{/if}
@@ -113,14 +114,14 @@
       <div class="people">
         <div class="who">
           <Portrait portrait={row.a.portrait} name={row.a.name} width={48} height={56} />
-          <b>{row.a.name}</b><small>{clubOf[row.a.id] ?? tr("Вільна агентка")}</small>
+          <b>{row.a.name}</b><small>{tr(clubOf[row.a.id] ?? "Вільна агентка")}</small>
         </div>
         <span class="badge" style="color: {info.color}; border-color: {info.color}">
           {info.icon} {info.label}
         </span>
         <div class="who">
           <Portrait portrait={row.b.portrait} name={row.b.name} width={48} height={56} />
-          <b>{row.b.name}</b><small>{clubOf[row.b.id] ?? tr("Вільна агентка")}</small>
+          <b>{row.b.name}</b><small>{tr(clubOf[row.b.id] ?? "Вільна агентка")}</small>
         </div>
       </div>
 

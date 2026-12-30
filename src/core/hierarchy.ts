@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 import { moveMorale } from './morale';
 import { hasDrive, furious, motivesAfterFight } from './motives';
 import { injureAfterFight } from './injuries';
@@ -45,16 +46,16 @@ export function hierarchyOf(state: GameState, clubId: string): Hierarchy {
 }
 
 export function appointAlpha(state: GameState, fighterId: string): string {
-  if (pendingChallenge(state)) return 'Спершу має відбутися бій за титул.';
+  if (pendingChallenge(state)) return tx('Спершу має відбутися бій за титул.');
   const club = state.clubs[state.playerClubId];
   const old: Fighter = state.fighters[hierarchyOf(state, club.id).alphaId];
   const f = state.fighters[fighterId];
   club.alphaId = fighterId;
   if (old.id !== f.id) {
-    moveMorale(old, -10, `Титул альфи віддали без бою: ${f.name}`);
-    moveMorale(f, 5, 'Призначена альфою роздягальні');
+    moveMorale(old, -10, tx('Титул альфи віддали без бою: {0}', f.name));
+    moveMorale(f, 5, tx('Призначена альфою роздягальні'));
   }
-  return `${f.name} тепер альфа роздягальні.${old.id !== f.id ? ` ${old.name} цим незадоволена.` : ''}`;
+  return tx('{0} тепер альфа роздягальні.{1}', f.name, old.id !== f.id ? tx(' {0} цим незадоволена.', old.name) : '');
 }
 
 export function resetAlpha(state: GameState) {
@@ -90,15 +91,15 @@ export function resolveChallenge(
   state.clubs[clubId].alphaId = winner.id;
   changeAuthority(winner, 12);
   changeAuthority(loser, -12);
-  moveMorale(winner, 8, `Виграла бій за титул альфи в ${loser.name}`);
-  moveMorale(loser, -12, `Програла бій за титул альфи: ${winner.name}`);
+  moveMorale(winner, 8, tx('Виграла бій за титул альфи в {0}', loser.name));
+  moveMorale(loser, -12, tx('Програла бій за титул альфи: {0}', winner.name));
   for (const f of [winner, loser]) f.fatigue = clamp(f.fatigue + 10);
   recordFight(state, res);
   if (clubId === state.playerClubId) delete state.challenge;
 
   return won
-    ? `${challenger.name} відібрала титул альфи в ${alpha.name} (${res.method}).`
-    : `${alpha.name} відстояла титул альфи проти ${challenger.name} (${res.method}).`;
+    ? tx('{0} відібрала титул альфи в {1} ({2}).', challenger.name, alpha.name, res.method)
+    : tx('{0} відстояла титул альфи проти {1} ({2}).', alpha.name, challenger.name, res.method);
 }
 
 // Щотижня: тиск слабкої альфи та виклики за титул. Повертає новини твого клубу.
@@ -119,15 +120,15 @@ export function weeklyHierarchy(state: GameState): string[] {
     const alpha = state.fighters[h.alphaId];
     if (authorityOf(alpha) < LOW_AUTHORITY) {
       for (const id of club.fighterIds) {
-        if (id !== alpha.id) moveMorale(state.fighters[id], -2, `Не поважає альфу роздягальні: ${alpha.name}`);
+        if (id !== alpha.id) moveMorale(state.fighters[id], -2, tx('Не поважає альфу роздягальні: {0}', alpha.name));
       }
-      if (mine) news.push(`Роздягальня не поважає ${alpha.name}: мораль команди падає.`);
+      if (mine) news.push(tx('Роздягальня не поважає {0}: мораль команди падає.', alpha.name));
     }
 
     if (waiting || !h.challengerId || Math.random() >= CHALLENGE_CHANCE) continue;
     if (mine) {
       state.challenge = { challengerId: h.challengerId, alphaId: alpha.id };
-      news.push(`${state.fighters[h.challengerId].name} кинула виклик ${alpha.name} за титул альфи!`);
+      news.push(tx('{0} кинула виклик {1} за титул альфи!', state.fighters[h.challengerId].name, alpha.name));
     } else {
       const res = simulateChallenge(state, h.challengerId, alpha.id);
       resolveChallenge(state, club.id, h.challengerId, alpha.id, res);

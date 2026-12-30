@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import { FACILITIES, MAX_LEVEL, type FacilityId } from '../data/facilities';
 
@@ -42,7 +43,7 @@
       {#if !maxed}
         <p class="next">{tr("Наступний рівень:")} <b>{def.effectLabel(def.effects[lvl + 1])}</b></p>
         <button class="up" disabled={money < cost} onclick={() => onupgrade(id)}
-          title={money < cost ? `Не вистачає $${cost - money}` : ''}>
+          title={money < cost ? tx('Не вистачає ${0}', cost - money) : ''}>
           {tr("Покращити до рівня")} {lvl + 1} · ${cost}
         </button>
       {:else}

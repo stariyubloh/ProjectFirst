@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 import { moveMorale } from './morale';
 import { kindBetween } from './relations';
 import type { GameState, Fighter } from './types';
@@ -5,6 +6,7 @@ import { simulateFight, type FightResult } from './fight';
 import { changeAuthority } from './authority';
 import { cupPool } from './lineup';
 import { sponsorCup } from './sponsors';
+import { rewardCup } from './trophies';
 
 export type CupKind = 'solo' | 'team';
 export type CupMatch = { a: number; b: number; winner?: number; score?: string }; // індекси учасників
@@ -21,7 +23,7 @@ export type CupState = {
 };
 export type CupFight = { a: Fighter; b: Fighter; res: FightResult; codes: [string, string]; title: string };
 
-export const CUP_NAMES: Record<CupKind, string> = { solo: 'Чемпіонат світу', team: 'Командний чемпіонат 3×3' };
+export const CUP_NAMES: Record<CupKind, string> = { solo: tx('Чемпіонат світу'), team: tx('Командний чемпіонат 3×3') };
 export const SIZE: Record<CupKind, number> = { solo: 1, team: 3 };
 export const CUP_MORALE = 15;   // мораль усієї команди-переможниці
 
@@ -30,7 +32,7 @@ export const cupsOf = (s: GameState) => s.cups ?? empty();
 const shuffle = <T>(a: T[]) => [...a].sort(() => Math.random() - 0.5);
 
 export const roundName = (matches: number) =>
-  matches === 1 ? 'Фінал' : matches === 2 ? 'Півфінал' : `1/${matches} фіналу`;
+  matches === 1 ? tx('Фінал') : matches === 2 ? tx('Півфінал') : tx('1/{0} фіналу', matches);
 
 // Кінець сезону: особистий турнір щоразу, командний кожен другий
 export function scheduleCups(state: GameState, season: number) {
@@ -111,10 +113,11 @@ function finishCup(state: GameState, c: CupState, b: Bracket, winner: number) {
   const entry = b.entries[winner];
   for (const id of state.clubs[entry.clubId].fighterIds) {
     const f = state.fighters[id];
-    moveMorale(f, CUP_MORALE, 'Клуб виграв турнір');
+    moveMorale(f, CUP_MORALE, tx('Клуб виграв турнір'));
   }
   if (entry.clubId === state.playerClubId) sponsorCup(state, b.kind);
   entry.ids.forEach((id) => changeAuthority(state.fighters[id], 10));
+  rewardCup(state, b.kind, b.season, entry.clubId, entry.ids);
   c.past.push({ kind: b.kind, season: b.season, club: state.clubs[entry.clubId].name,
     names: entry.ids.map((id) => state.fighters[id].name).join(', ') });
 }

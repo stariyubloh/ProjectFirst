@@ -5,6 +5,7 @@
 </script>
 
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   let { rounds, onfight, onsim }: {
     rounds: Match[][];
@@ -14,7 +15,7 @@
 
   let current = $derived(rounds[rounds.length - 1]);
   let waiting = $derived(current.some((m) => !m.winner && (m.a.mine || m.b.mine)));
-  const roundName = (n: number) => (n === 1 ? tr("ФІНАЛ") : n === 2 ? tr("ПІВФІНАЛ") : `1/${n} ФІНАЛУ`);
+  const roundName = (n: number) => (n === 1 ? tr("ФІНАЛ") : n === 2 ? tr("ПІВФІНАЛ") : tx('1/{0} ФІНАЛУ', n));
 </script>
 
 {#snippet side(s: Side, right: boolean, lost: boolean)}

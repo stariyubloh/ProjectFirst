@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 import { moveMorale } from './morale';
 // Основні та запасні: на кожен стиль у клубі одна основна, решта з тим самим стилем — запасні.
 import type { GameState, Fighter } from './types';
@@ -53,15 +54,15 @@ export function setMain(state: GameState, fighterId: string): string {
   const f = state.fighters[fighterId];
   const clubId = state.playerClubId;
   if (state.lineupFight && state.fighters[state.lineupFight.mainId]?.mainStyle === f.mainStyle) {
-    return 'Спершу виріши, що буде з боєм за основу.';
+    return tx('Спершу виріши, що буде з боєм за основу.');
   }
   const old = mainOf(state, clubId, f.mainStyle)!;
   (state.clubs[clubId].starters ??= {})[f.mainStyle] = fighterId;
-  if (old.id === f.id) return `${f.name} тепер основна у своєму стилі.`;
+  if (old.id === f.id) return tx('{0} тепер основна у своєму стилі.', f.name);
 
   // знята з основи ображається; сильніша за нову основну ображається вдвічі
   const insulted = ovrOf(old) > ovrOf(f);
-  moveMorale(old, -(insulted ? 12 : 5), `Тренер віддав її місце в основі: ${f.name}`);
-  moveMorale(f, 5, `Отримала місце в основі замість ${old.name}`);
-  return `${f.name} тепер основна у своєму стилі. ${old.name} ${insulted ? 'вважає це несправедливим' : 'незадоволена'}.`;
+  moveMorale(old, -(insulted ? 12 : 5), tx('Тренер віддав її місце в основі: {0}', f.name));
+  moveMorale(f, 5, tx('Отримала місце в основі замість {0}', old.name));
+  return tx('{0} тепер основна у своєму стилі. {1} {2}.', f.name, old.name, insulted ? tx('вважає це несправедливим') : tx('незадоволена'));
 }

@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 import { loyaltyOf, ASK_BELOW } from './loyalty';
 import { hasDrive } from './motives';
 // Контракти: тривалість у сезонах, зарплата за тур, сума відступних.
@@ -31,31 +32,31 @@ export function demandOf(state: GameState, f: Fighter, years: number, release: n
   const add = (delta: number, text: string) => { k += delta; reasons.push({ good: delta < 0, text }); };
 
   const main = mainOf(state, me.id, f.mainStyle);
-  if (main && main.id !== f.id && ovrOf(main) >= ovrOf(f)) add(0.1, `У її стилі основною буде ${main.name}.`);
-  if (avg > ovrOf(f) + 2) add(-0.08, 'Твій склад для неї крок уперед.');
-  if (avg < ovrOf(f) - 5) add(0.12, 'Вона значно сильніша за твій склад.');
-  if (mine && f.morale < 50) add(0.15, 'Вона незадоволена в клубі.');
-  if (mine && f.morale >= 75) add(-0.05, 'Їй добре в клубі.');
-  if (hasDrive(f, 'money')) add(0.15, 'Гроші для неї понад усе.');
+  if (main && main.id !== f.id && ovrOf(main) >= ovrOf(f)) add(0.1, tx('У її стилі основною буде {0}.', main.name));
+  if (avg > ovrOf(f) + 2) add(-0.08, tx('Твій склад для неї крок уперед.'));
+  if (avg < ovrOf(f) - 5) add(0.12, tx('Вона значно сильніша за твій склад.'));
+  if (mine && f.morale < 50) add(0.15, tx('Вона незадоволена в клубі.'));
+  if (mine && f.morale >= 75) add(-0.05, tx('Їй добре в клубі.'));
+  if (hasDrive(f, 'money')) add(0.15, tx('Гроші для неї понад усе.'));
   // прихована лояльність змінює вимоги без пояснення гравцеві
   if (mine && loyaltyOf(f) < ASK_BELOW) k += 0.15;
   if (mine && loyaltyOf(f) >= 75) k -= 0.1;
-  if (years === 1) add(0.05, 'Короткий контракт не дає впевненості.');
-  if (years === 3) add(-0.05, 'Довгий контракт дає впевненість.');
+  if (years === 1) add(0.05, tx('Короткий контракт не дає впевненості.'));
+  if (years === 3) add(-0.05, tx('Довгий контракт дає впевненість.'));
   const ratio = release / defaultRelease(base);
-  if (ratio > 1.2) add(Math.min(0.3, (ratio - 1) * 0.1), 'Великі відступні триматимуть її в клубі.');
+  if (ratio > 1.2) add(Math.min(0.3, (ratio - 1) * 0.1), tx('Великі відступні триматимуть її в клубі.'));
 
   return { salary: Math.round((base * k) / 10) * 10, worth: base, reasons };
 }
 
 // null = згодна, інакше причина відмови
 export function refusal(state: GameState, f: Fighter, t: Terms): string | null {
-  if (!YEARS.includes(t.years)) return 'Термін: від 1 до 3 років.';
-  if (!(t.salary > 0)) return 'Вкажи зарплату.';
+  if (!YEARS.includes(t.years)) return tx('Термін: від 1 до 3 років.');
+  if (!(t.salary > 0)) return tx('Вкажи зарплату.');
   const min = minRelease(marketSalary(f));
-  if (!(t.release >= min)) return `Відступні щонайменше $${min}.`;
+  if (!(t.release >= min)) return tx('Відступні щонайменше ${0}.', min);
   const need = demandOf(state, f, t.years, t.release).salary;
-  return t.salary >= need ? null : `Агент: «Цього замало. Нам потрібно щонайменше $${seasonSalary(need)} за сезон».`;
+  return t.salary >= need ? null : tx('Агент: «Цього замало. Нам потрібно щонайменше ${0} за сезон».', seasonSalary(need));
 }
 
 export function applyContract(state: GameState, f: Fighter, t: Terms) {
@@ -81,15 +82,15 @@ export function updateContracts(state: GameState): string[] {
           delete state.training.plans[id];
           delete state.training.last[id];
           delete state.transfers?.listed?.[id];
-          news.push(`Контракт ${f.name} закінчився: тепер вона вільна агентка.`);
+          news.push(tx('Контракт {0} закінчився: тепер вона вільна агентка.', f.name));
           continue;
         }
-        if (mine) news.push(`${f.name} залишається ще на рік, бо склад замалий.`);
+        if (mine) news.push(tx('{0} залишається ще на рік, бо склад замалий.', f.name));
         f.contract.until = season + (mine ? 0 : START_YEARS - 1);
       }
       f.contract ??= { until: season + START_YEARS - 1, release: defaultRelease(f.salary) };
       if (mine && f.contract.until === season && state.league.round === 0) {
-        news.push(`${f.name}: останній сезон контракту. Продовж його у «Складі».`);
+        news.push(tx('{0}: останній сезон контракту. Продовж його у «Складі».', f.name));
       }
     }
   }

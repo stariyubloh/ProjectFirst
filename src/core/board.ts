@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 import { OBJECTIVES, TIERS } from '../data/board';
 import type { GameState } from './types';
 
@@ -18,15 +19,15 @@ export function judgeSeason(state: GameState, place: number): string[] {
 
   if (place <= obj.place) {
     club.money += obj.bonus;
-    return [`Задачу керівництва виконано (топ-${obj.place}). Премія $${obj.bonus}.`];
+    return [tx('Задачу керівництва виконано (топ-{0}). Премія ${1}.', obj.place, obj.bonus)];
   }
 
   board.fails++;
   if (board.fails >= MAX_FAILS) {
     board.fired = true;
-    return [`Задачу знову провалено (потрібен був топ-${obj.place}). Керівництво тебе звільняє.`];
+    return [tx('Задачу знову провалено (потрібен був топ-{0}). Керівництво тебе звільняє.', obj.place)];
   }
   const paid = Math.min(obj.fine, club.money);
   club.money -= paid;
-  return [`Задачу провалено (потрібен був топ-${obj.place}). Штраф $${paid}. Ще один провал означає звільнення.`];
+  return [tx('Задачу провалено (потрібен був топ-{0}). Штраф ${1}. Ще один провал означає звільнення.', obj.place, paid)];
 }

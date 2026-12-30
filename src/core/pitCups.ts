@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 // Підпільні турніри на вибування: на 8 (одна твоя) і на 16 (дві твої)
 import type { GameState, Fighter } from './types';
 import { undergroundRoster } from '../data/underground';
@@ -9,8 +10,8 @@ import { changeAuthority } from './authority';
 
 export type PitSize = 8 | 16;
 export const PIT_CUPS: Record<PitSize, { name: string; mine: number; prize: number }> = {
-  8: { name: 'Випробування', mine: 1, prize: 100000 },
-  16: { name: 'М’ясорубка', mine: 2, prize: 300000 },
+  8: { name: tx('Випробування'), mine: 1, prize: 100000 },
+  16: { name: tx('М’ясорубка'), mine: 2, prize: 300000 },
 };
 export const PIT_CUP_DEATH = 1 / 10;   // для переможеної: і твоєї, і суперниці
 
@@ -35,11 +36,11 @@ function available(state: GameState) {
 
 export function pitBlock(state: GameState, size: PitSize): string | null {
   const u = undergroundOf(state);
-  if (running(state)) return 'Спершу дограй поточний турнір.';
-  if (u.pending) return 'Спершу виріши долю переможеної.';
-  if (u.lastWeek === state.week) return 'Цього тижня бій уже був.';
-  if (u.cupSeason?.[size] === state.league.season) return 'Цього сезону турнір уже проведено.';
-  if (available(state).length < size - PIT_CUPS[size].mine) return 'Не вистачає суперниць.';
+  if (running(state)) return tx('Спершу дограй поточний турнір.');
+  if (u.pending) return tx('Спершу виріши долю переможеної.');
+  if (u.lastWeek === state.week) return tx('Цього тижня бій уже був.');
+  if (u.cupSeason?.[size] === state.league.season) return tx('Цього сезону турнір уже проведено.');
+  if (available(state).length < size - PIT_CUPS[size].mine) return tx('Не вистачає суперниць.');
   return null;
 }
 
@@ -87,14 +88,14 @@ export function playPitRound(state: GameState, only?: number): { fights: PitFigh
 
     const a = fighterOf(state, ea), b = fighterOf(state, eb);
     const res = simulateFight(a, b, null, true);
-    res.method = res.method.replace('рішення суддів', 'за раундами');
+    res.method = res.method.replace(tx('рішення суддів'), tx('за раундами'));
     const aWon = res.winnerId === a.id;
     m.winner = aWon ? m.a : m.b;
     if (!hasMine) continue;
     fights.push({ a, b, res });
     const won = 'me' in (aWon ? ea : eb);
     (state.underground!.log ??= []).push({ season: state.league.season, week: state.week, won,
-      text: `${PIT_CUPS[cup.size].name}: ${(aWon ? ea : eb).name} перемогла ${(aWon ? eb : ea).name}` });
+      text: tx('{0}: {1} перемогла {2}', PIT_CUPS[cup.size].name, (aWon ? ea : eb).name, (aWon ? eb : ea).name) });
 
     const [win, lose] = aWon ? [ea, eb] : [eb, ea];
     const friendly = 'me' in ea && 'me' in eb;   // свої між собою не гинуть
@@ -102,7 +103,7 @@ export function playPitRound(state: GameState, only?: number): { fights: PitFigh
       const f = state.fighters[win.me];
       f.wins++;
       changeAuthority(f, 3);
-      moveMorale(f, 8, `Перемога в підпільному турнірі над ${lose.name}`);
+      moveMorale(f, 8, tx('Перемога в підпільному турнірі над {0}', lose.name));
     }
     if ('me' in lose) {
       const f = state.fighters[lose.me];
@@ -110,12 +111,12 @@ export function playPitRound(state: GameState, only?: number): { fights: PitFigh
       f.fatigue = Math.min(100, f.fatigue + 30);
       if (!friendly && Math.random() < PIT_CUP_DEATH) deaths.push(dieInPit(state, f, win.name));
       else {
-        moveMorale(f, -10, `Поразка в підпільному турнірі від ${win.name}`);
+        moveMorale(f, -10, tx('Поразка в підпільному турнірі від {0}', win.name));
         injureAfterFight({ ...(aWon ? a : b) }, f, res.method);
       }
     } else if (Math.random() < PIT_CUP_DEATH) {
       ((state.underground!.marks ??= {})[lose.place] ??= {}).dead = true;
-      news.push(`${lose.name} не пережила бою з ${win.name}.`);
+      news.push(tx('{0} не пережила бою з {1}.', lose.name, win.name));
     }
   }
 
@@ -134,6 +135,6 @@ function finish(state: GameState, cup: PitCup, winner: number, news: string[]) {
   const info = PIT_CUPS[cup.size];
   if ('me' in e) {
     state.clubs[state.playerClubId].money += info.prize;
-    news.push(`${e.name} виграла «${info.name}»: клуб отримує $${info.prize}.`);
-  } else news.push(`«${info.name}» виграла ${e.name}.`);
+    news.push(tx('{0} виграла «{1}»: клуб отримує ${2}.', e.name, info.name, info.prize));
+  } else news.push(tx('«{0}» виграла {1}.', info.name, e.name));
 }

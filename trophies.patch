@@ -1,0 +1,258 @@
+diff --git a/src/core/cups.ts b/src/core/cups.ts
+index 7730677..1394b5d 100644
+--- a/src/core/cups.ts
++++ b/src/core/cups.ts
+@@ -6,6 +6,7 @@ import { simulateFight, type FightResult } from './fight';
+ import { changeAuthority } from './authority';
+ import { cupPool } from './lineup';
+ import { sponsorCup } from './sponsors';
++import { rewardCup } from './trophies';
+ 
+ export type CupKind = 'solo' | 'team';
+ export type CupMatch = { a: number; b: number; winner?: number; score?: string }; // індекси учасників
+@@ -116,6 +117,7 @@ function finishCup(state: GameState, c: CupState, b: Bracket, winner: number) {
+   }
+   if (entry.clubId === state.playerClubId) sponsorCup(state, b.kind);
+   entry.ids.forEach((id) => changeAuthority(state.fighters[id], 10));
++  rewardCup(state, b.kind, b.season, entry.clubId, entry.ids);
+   c.past.push({ kind: b.kind, season: b.season, club: state.clubs[entry.clubId].name,
+     names: entry.ids.map((id) => state.fighters[id].name).join(', ') });
+ }
+diff --git a/src/core/trophies.ts b/src/core/trophies.ts
+new file mode 100644
+index 0000000..4ae12d0
+--- /dev/null
++++ b/src/core/trophies.ts
+@@ -0,0 +1,56 @@
++// Нагороди за перемоги: кубок ліги дістається клубу, кубок турніру кожній переможниці
++import { t as tx } from '../i18n.svelte';
++import { moveMorale } from './morale';
++import { fansOf } from './press';
++import { maxStat } from './rating';
++import type { Fighter, GameState } from './types';
++import type { CupKind } from './cups';
++
++export const LEAGUE_REWARD = { money: 30000, fans: 5, morale: 10 };
++export const CUP_REWARD: Record<CupKind, { money: number; fans: number; stat: number }> = {
++  solo: { money: 15000, fans: 15, stat: 2 },
++  team: { money: 24000, fans: 8, stat: 1 },
++};
++
++const addFans = (f: Fighter, by: number) => { f.fans = Math.min(100, fansOf(f) + by); };
++
++// Твій клуб отримує гроші, а дівчата фанатів і мораль. ШІ-клуби вже мають свої призові за місце.
++export function rewardLeague(state: GameState, championClubId: string): string | null {
++  if (championClubId !== state.playerClubId) return null;
++  const club = state.clubs[championClubId];
++  club.money += LEAGUE_REWARD.money;
++  for (const id of club.fighterIds) {
++    const f = state.fighters[id];
++    addFans(f, LEAGUE_REWARD.fans);
++    moveMorale(f, LEAGUE_REWARD.morale, tx('Клуб виграв лігу'));
++  }
++  return tx('🏆 Кубок ліги твій! +${0}, дівчатам фанати +{1} і мораль +{2}.',
++    LEAGUE_REWARD.money, LEAGUE_REWARD.fans, LEAGUE_REWARD.morale);
++}
++
++// Переможниці турніру: особистий кубок, фанати та досвід (характеристики в межах стелі)
++export function rewardCup(state: GameState, kind: CupKind, season: number, clubId: string, ids: string[]) {
++  const reward = CUP_REWARD[kind];
++  const club = state.clubs[clubId];
++  for (const id of ids) {
++    const f = state.fighters[id];
++    (f.cups ?? (f.cups = [])).push({ kind, season, club: club.name });
++    addFans(f, reward.fans);
++    for (const key of Object.keys(f.stats) as (keyof Fighter['stats'])[]) {
++      f.stats[key] = Math.max(f.stats[key], Math.min(maxStat(f, key), f.stats[key] + reward.stat));
++    }
++  }
++  if (clubId === state.playerClubId) club.money += reward.money;
++}
++
++// Кубки ліги клубу: сезони, які він виграв
++export const leagueCups = (state: GameState, clubId: string) =>
++  state.league.champions.filter((c) => c.clubId === clubId).map((c) => c.season);
++
++// Дівчата, які здобули кубки за цей клуб (навіть якщо вже пішли)
++export const cupWinners = (state: GameState, clubId: string) => {
++  const name = state.clubs[clubId].name;
++  return Object.values(state.fighters)
++    .map((f) => ({ fighter: f, cups: (f.cups ?? []).filter((c) => c.club === name) }))
++    .filter((w) => w.cups.length > 0);
++};
+diff --git a/src/core/types.ts b/src/core/types.ts
+index fbd1fa0..752380f 100644
+--- a/src/core/types.ts
++++ b/src/core/types.ts
+@@ -35,6 +35,7 @@ export type Fighter = {
+   maxStats?: Record<StatKey, number>;   // особисті максимуми; з них випливає потенціал
+   fans?: number;      // 0..100
+   titles?: string[];
++  cups?: { kind: 'solo' | 'team'; season: number; club: string }[];   // здобуті кубки турнірів
+   stress?: number;    // 0..100
+   moraleLog?: import('./morale').MoraleEntry[];   // історія змін моралі
+   mastery?: number;   // володіння стилем 0..100
+diff --git a/src/i18n.en.ts b/src/i18n.en.ts
+index 2efa9a1..35f2892 100644
+--- a/src/i18n.en.ts
++++ b/src/i18n.en.ts
+@@ -1095,4 +1095,13 @@ export const en: Record<string, string> = {
+   "програла": "lost",
+   " Чемпіон ліги: {0}.": " League champion: {0}.",
+   "Потенціал невідомий: вона не з твого клубу": "Potential unknown: she is not in your club",
++  "Клуб виграв лігу": "The club won the league",
++  "🏆 Кубок ліги твій! +${0}, дівчатам фанати +{1} і мораль +{2}.": "🏆 The league cup is yours! +${0}, the girls get fans +{1} and morale +{2}.",
++  "🏆 {0}: кубок здобуто! Клуб отримує ${1}.": "🏆 {0}: the cup is won! The club gets ${1}.",
++  "Нагорода: кубок кожній переможниці, фанати +{0}, характеристики +{1} (до стелі); клубу ${2} і +{3} моралі всій команді.": "Reward: a cup for each winner, fans +{0}, stats +{1} (up to her ceiling); ${2} to the club and +{3} morale for the whole team.",
++  "Шафа з кубками": "Trophy cabinet",
++  "Кубок ліги": "League cup",
++  "Поки порожньо. Виграй лігу або турнір.": "Empty so far. Win the league or a tournament.",
++  "Кубок чемпіонки світу": "World champion cup",
++  "Кубок командного чемпіонату 3×3": "3×3 team championship cup",
+ };
+diff --git a/src/ui/Cups.svelte b/src/ui/Cups.svelte
+index e346143..2d69f3f 100644
+--- a/src/ui/Cups.svelte
++++ b/src/ui/Cups.svelte
+@@ -5,6 +5,8 @@
+   import type { GameState, Fighter } from '../core/types';
+   import { cupsOf, roundName, CUP_NAMES, SIZE, CUP_MORALE, type CupKind } from '../core/cups';
+   import { ovrOf } from '../core/rating';
++  import { CUP_REWARD, leagueCups, cupWinners } from '../core/trophies';
++  import Portrait from './Portrait.svelte';
+ 
+   let { game, squad, onstart, onround }: {
+     game: GameState; squad: Fighter[];
+@@ -38,6 +40,9 @@
+     return `${tx(game.clubs[e.clubId].name)} (${e.ids.map((id) => game.fighters[id].name).join(', ')})`;
+   };
+   const isMine = (i: number) => b!.entries[i].clubId === game.playerClubId;
++
++  let league = $derived(leagueCups(game, game.playerClubId));
++  let winners = $derived(cupWinners(game, game.playerClubId));
+ </script>
+ 
+ <h3>{tx('Турніри')}</h3>
+@@ -47,7 +52,8 @@
+   {#each cups.pending as p (p.kind)}
+     <div class="card">
+       <b>{CUP_NAMES[p.kind]} {tr("· сезон")} {p.season}</b>
+-      <span class="hint">{tr("Нагорода: кубок і +")}{CUP_MORALE} {tr("моралі всій команді.")}</span>
++      <span class="hint">{tr('Нагорода: кубок кожній переможниці, фанати +{0}, характеристики +{1} (до стелі); клубу ${2} і +{3} моралі всій команді.',
++        CUP_REWARD[p.kind].fans, CUP_REWARD[p.kind].stat, CUP_REWARD[p.kind].money, CUP_MORALE)}</span>
+       {#each { length: SIZE[p.kind] } as _, i}
+         <select value={picks[i]} onchange={(e) => (picks[i] = e.currentTarget.value)}>
+           <option value="">{tr("Бійчиня")} {i + 1}</option>
+@@ -69,7 +75,22 @@
+   <Bracket {rounds} onfight={running ? onround : undefined} onsim={running ? () => onround() : undefined} />
+ {/if}
+ 
+-<p>{tr("🏆 Твої кубки:")} <b>{cups.past.filter((w) => w.club === game.clubs[game.playerClubId].name).length}</b></p>
++<h4>{tr('Шафа з кубками')}</h4>
++<div class="shelf">
++  {#each league as season (season)}
++    <div class="trophy gold"><span class="icon">🏆</span><b>{tr('Кубок ліги')}</b><small>{tr('Сезон')} {season}</small></div>
++  {/each}
++  {#each winners as w (w.fighter.id)}
++    {#each w.cups as c (c.kind + c.season)}
++      <div class="trophy">
++        <Portrait portrait={w.fighter.portrait} name={w.fighter.name} width={44} height={52} />
++        <b>{c.kind === 'solo' ? '🏆' : '🏅'} {w.fighter.name}</b>
++        <small>{CUP_NAMES[c.kind]} · {tr('Сезон')} {c.season}</small>
++      </div>
++    {/each}
++  {/each}
++</div>
++{#if !league.length && !winners.length}<p class="hint">{tr('Поки порожньо. Виграй лігу або турнір.')}</p>{/if}
+ 
+ {#if cups.past.length}
+   <h4>{tr("Переможці минулих турнірів")}</h4>
+@@ -80,6 +101,12 @@
+ 
+ <style>
+   .hint { opacity: 0.7; font-size: 14px; }
++  .shelf { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
++  .trophy { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 140px; padding: 12px;
++    text-align: center; background: #14141b; border: 1px solid #262632; border-radius: 10px; }
++  .trophy.gold { border-color: #d29922; background: #2a2310; }
++  .trophy small { opacity: 0.6; font-size: 12px; }
++  .icon { font-size: 44px; line-height: 1.2; }
+   .card { display: flex; flex-direction: column; gap: 8px; max-width: 360px; padding: 16px; margin-bottom: 12px;
+     background: #14141b; border: 1px solid #262632; border-top: 3px solid #d29922; border-radius: 10px; }
+   select { background: #1a1a22; color: inherit; font: inherit; border: 1px solid #363644; border-radius: 6px; padding: 8px; }
+diff --git a/src/ui/FighterProfile.svelte b/src/ui/FighterProfile.svelte
+index a00fbd8..d99073b 100644
+--- a/src/ui/FighterProfile.svelte
++++ b/src/ui/FighterProfile.svelte
+@@ -60,6 +60,9 @@
+       </div>
+     </div>
+ 
++    {#each fighter.cups ?? [] as c}
++      <p>🏆 {tr(c.kind === 'solo' ? 'Кубок чемпіонки світу' : 'Кубок командного чемпіонату 3×3')} · {tr('Сезон')} {c.season}</p>
++    {/each}
+     {#each fighter.titles ?? [] as t}
+       <p>🏆 {t}</p>
+     {/each}
+diff --git a/src/ui/Game.svelte b/src/ui/Game.svelte
+index 3396c5d..932a49c 100644
+--- a/src/ui/Game.svelte
++++ b/src/ui/Game.svelte
+@@ -17,6 +17,7 @@
+   import FightWindow from './FightWindow.svelte';
+   import FighterProfile from './FighterProfile.svelte';
+   import { potentialHidden } from '../core/scouting';
++  import { rewardLeague, CUP_REWARD } from '../core/trophies';
+   import Flag from './Flag.svelte';
+   import { styleLabels } from '../data/styles';
+   import { matchupLines, STYLE_BONUS } from '../data/styles';
+@@ -280,7 +281,13 @@
+     startCup(game, kind, ids);
+   }
+   function playRound(index?: number) {
++    const open = game.cups?.active?.champion === undefined;
+     cupQueue = playCupRound(game, index);
++    const b = game.cups?.active;
++    if (open && b && b.champion !== undefined && b.entries[b.champion].clubId === game.playerClubId) {
++      const names = b.entries[b.champion].ids.map((id) => game.fighters[id].name).join(', ');
++      notice = { text: tx('🏆 {0}: кубок здобуто! Клуб отримує ${1}.', names, CUP_REWARD[b.kind].money), ok: true };
++    }
+     nextCupFight();
+   }
+ 
+@@ -421,8 +428,10 @@
+       if (payouts) {
+       const mine = payouts.find((p) => p.clubId === game.playerClubId)!;
+       const champion = game.clubs[payouts[0].clubId].name;
++      const leagueCup = rewardLeague(game, payouts[0].clubId);
+       news.unshift(
+         tx('Сезон завершено! Чемпіон: {0}.', tx(champion)),
++        ...(leagueCup ? [leagueCup] : []),
+         tx('Твій клуб посів {0}-те місце.', mine.place),
+         ...sponsorSeason(game, mine.place),
+         ...judgeSeason(game, mine.place),
+diff --git a/src/ui/League.svelte b/src/ui/League.svelte
+index f4838be..2200101 100644
+--- a/src/ui/League.svelte
++++ b/src/ui/League.svelte
+@@ -100,7 +100,7 @@
+       {#each [...league.champions].reverse() as c}
+         <div class="champ">
+           <span>{tr("Сезон")} {c.season}</span>
+-          <span><Flag code={clubs[c.clubId].code} size={20} /> <b>{tx(clubs[c.clubId].name)}</b></span>
++          <span>🏆 <Flag code={clubs[c.clubId].code} size={20} /> <b>{tx(clubs[c.clubId].name)}</b></span>
+         </div>
+       {/each}
+     {/if}
+diff --git a/src/ui/Roster.svelte b/src/ui/Roster.svelte
+index 1a978f5..a6ba8bb 100644
+--- a/src/ui/Roster.svelte
++++ b/src/ui/Roster.svelte
+@@ -208,6 +208,7 @@
+           {/if}
+           <button class="pick" onclick={() => onrenew(selected.id)}>{tr("Продовжити контракт")}</button>
+           <p><b>{tr("Рекорд:")}</b> {selected.wins} {tr("перемог /")} {selected.losses} {tr("поразок")}</p>
++          {#each selected.cups ?? [] as c}<p>🏆 {tx(c.kind === 'solo' ? 'Кубок чемпіонки світу' : 'Кубок командного чемпіонату 3×3')} · {tx('Сезон')} {c.season}</p>{/each}
+           {#each selected.titles ?? [] as t}<p>🏆 {t}</p>{/each}
+         </div>
+       </div>

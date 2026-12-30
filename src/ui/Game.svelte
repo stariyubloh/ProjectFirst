@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import LoyaltyRequest from './LoyaltyRequest.svelte';
   import { weeklyLoyalty, answerRequest } from '../core/loyalty';
@@ -8,13 +9,20 @@
   import ChoiceScene from './ChoiceScene.svelte';
   import { createNewGame } from '../core/world';
   import { hierarchyOf, appointAlpha, resetAlpha, weeklyHierarchy, pendingChallenge, simulateChallenge, resolveChallenge } from '../core/hierarchy';
-  import { saveGame, type SaveData } from '../core/save';
+  import { saveGame, stashGame, type SaveData, type Slot } from '../core/save';
+  import SaveSlots from './SaveSlots.svelte';
+  import { disciplineRules, botStyle, bestFor, adapt, fightIn, DISCIPLINE_FROM } from '../core/discipline';
+  import type { Style } from '../data/styles';
+  import Academy from './Academy.svelte';
+  import { academyIntake, buyGraduate } from '../core/academy';
   import type { Fighter, TrainingFocus, StatKey } from '../core/types';
   import { simulateFight, applyResult, type FightResult } from '../core/fight';
   import { buildTimeline, type Frame } from '../core/timeline';
   import Dashboard, { type Fixture, type MatchRecord } from './Dashboard.svelte';
   import FightWindow from './FightWindow.svelte';
   import FighterProfile from './FighterProfile.svelte';
+  import { potentialHidden } from '../core/scouting';
+  import { rewardLeague, CUP_REWARD } from '../core/trophies';
   import Flag from './Flag.svelte';
   import { styleLabels } from '../data/styles';
   import { matchupLines, STYLE_BONUS } from '../data/styles';
@@ -65,7 +73,7 @@
   import { t, i18n, setLang } from '../i18n.svelte';
   import Calendar from './Calendar.svelte';
 
-  let { playerCode, save, onexit }: { playerCode: string; save: SaveData | null; onexit: () => void } = $props();
+  let { playerCode, save, unsaved, onexit }: { playerCode: string; save: SaveData | null; unsaved: boolean; onexit: () => void } = $props();
 
   // svelte-ignore state_referenced_locally
   let game = $state(save?.game ?? createNewGame(playerCode));
@@ -78,27 +86,28 @@
   let objective = $derived(objectiveOf(game));
   let squad = $derived(club.fighterIds.map((id) => game.fighters[id]));
 
-  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'transfers' | 'league' | 'history' | 'underground' | 'cups' | 'staff' | 'sponsors'>('home');
+  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'transfers' | 'league' | 'history' | 'underground' | 'cups' | 'staff' | 'sponsors' | 'academy'>('home');
   let leagueTab = $state<'table' | 'calendar'>('table');
   let historyTab = $state<'matches' | 'hall'>('matches');
   const groups = [
-    { title: '', tabs: [{ id: 'home', label: 'Головна' }] },
-    { title: 'Клуб', tabs: [
-      { id: 'squad', label: 'Склад' },
-      { id: 'training', label: 'Тренування' },
+    { title: '', tabs: [{ id: 'home', label: tx('Головна') }] },
+    { title: tx('Клуб'), tabs: [
+      { id: 'squad', label: tx('Склад') },
+      { id: 'training', label: tx('Тренування') },
       { id: 'facilities', label: tr("Об'єкти") },
-      { id: 'staff', label: 'Персонал' },
-      { id: 'sponsors', label: 'Спонсори' },
+      { id: 'academy', label: tx('Академія') },
+      { id: 'staff', label: tx('Персонал') },
+      { id: 'sponsors', label: tx('Спонсори') },
     ] },
-    { title: 'Люди', tabs: [
-      { id: 'relations', label: 'Відносини' },
-      { id: 'transfers', label: 'Трансфери' },
-      { id: 'underground', label: 'Підпільні бої' },
+    { title: tx('Люди'), tabs: [
+      { id: 'relations', label: tx('Відносини') },
+      { id: 'transfers', label: tx('Трансфери') },
+      { id: 'underground', label: tx('Підпільні бої') },
     ] },
-    { title: 'Змагання', tabs: [
-      { id: 'league', label: 'Ліга' },
-      { id: 'cups', label: 'Турніри' },
-      { id: 'history', label: 'Історія' },
+    { title: tx('Змагання'), tabs: [
+      { id: 'league', label: tx('Ліга') },
+      { id: 'cups', label: tx('Турніри') },
+      { id: 'history', label: tx('Історія') },
     ] },
   ] as const;
 
@@ -106,23 +115,72 @@
     const m = currentMatchOf(game, game.playerClubId)!;
     const oppClubId = m.home === game.playerClubId ? m.away : m.home;
     const healthy = lineupIds(game, oppClubId);
-    return {
+    const home = m.home === game.playerClubId;
+    const next: Fixture = {
       oppClubId,
       oppId: healthy[Math.floor(Math.random() * healthy.length)],
-      home: m.home === game.playerClubId,
+      home,
       played: false,
     };
+    // на виїзді дисципліну обирає суперник; вдома — ти, вже на головному екрані
+    if (!home && disciplineRules(game)) {
+      next.style = botStyle(game, oppClubId, game.playerClubId);
+      next.oppId = bestFor(game, oppClubId, next.style).id;
+    }
+    return next;
+  }
+
+  function chooseStyle(style: Style | null) {
+    if (fixture.played || fixture.plea || !fixture.home) return;
+    fixture.style = style ?? undefined;
+    if (!style) return;
+    fixture.oppId = bestFor(game, fixture.oppClubId, style).id;
+    selectedId = bestFor(game, game.playerClubId, style).id;
   }
   // svelte-ignore state_referenced_locally
   let fixture = $state(save?.fixture ?? newFixture());
+  // збереження, зроблене до появи дисциплін: на виїзді суперник обирає зараз
+  // svelte-ignore state_referenced_locally
+  if (disciplineRules(game) && !fixture.home && !fixture.style && !fixture.played) {
+    fixture.style = botStyle(game, fixture.oppClubId, game.playerClubId);
+    fixture.oppId = bestFor(game, fixture.oppClubId, fixture.style).id;
+  }
+
+  let rules = $derived(disciplineRules(game));
+  let choosingStyle = $derived(rules && !fixture.played && !fixture.style);
   // svelte-ignore state_referenced_locally
   let history = $state<MatchRecord[]>(save?.history ?? []);
 
-  // автозбереження після кожної зміни
   $effect(() => {
     stampMorale(game);
-    saveGame({ game, fixture, history, selectedId });
   });
+
+  // збереження лише вручну: стежимо, чи є незбережені зміни
+  const current = () => ({ game, fixture, history, selectedId });
+  // svelte-ignore state_referenced_locally
+  let savedCopy = unsaved ? '' : JSON.stringify(current());
+  let saving = $state(false);
+  let reloading = false;
+  const dirty = () => JSON.stringify(current()) !== savedCopy;
+
+  function saveTo(slot: Slot) {
+    stampMorale(game);
+    const ok = saveGame(slot, current());
+    if (ok) savedCopy = JSON.stringify(current());
+    notice = { text: ok ? t('Гру збережено в слот {0}.', slot) : t('Не вдалося зберегти гру'), ok };
+    saving = false;
+  }
+
+  function exit() {
+    if (dirty() && !confirm(t('Є незбережений прогрес. Вийти без збереження?'))) return;
+    onexit();
+  }
+
+  function toggleLang() {
+    stashGame(current(), dirty());
+    reloading = true;
+    setLang(i18n.lang === 'uk' ? 'en' : 'uk');
+  }
 
   let report = $state.raw<{
     week: number; rows: ReportRow[]; news: string[]; social: string[]; highlights: string[];
@@ -189,11 +247,11 @@
   let favorite = $derived(favoriteOf(game, game.playerClubId));
 
   // інтерв'ю буває лише перед гарячими боями
-  let hype = $derived(fixture.played ? null
+  let hype = $derived(fixture.played || choosingStyle ? null
     : interviewReason(game, game.fighters[selectedId], game.fighters[fixture.oppId]));
 
   function fight() {
-    if (fixture.played) return;
+    if (fixture.played || choosingStyle) return;
     if (pleading) return;
     if (!fixture.plea) {
       const plea = findPlea(game, selectedId);
@@ -236,8 +294,13 @@
     const a = game.fighters[selectedId];
     const b = game.fighters[fixture.oppId];
     const nervous = answer ? interview(game, a, b, answer) : b;
-    const res = simulateFight(a, nervous, kindBetween(game, a.id, b.id));
-    match = { a, b, res, codes: [club.code, opp.code], frames: buildTimeline(a, b, res), answer };
+    const kind = kindBetween(game, a.id, b.id);
+    const style = fixture.style;
+    // у чужій дисципліні на бій іде ослаблена копія
+    const x = style ? adapt(a, style) : a;
+    const y = style ? adapt(nervous, style) : nervous;
+    const res = style ? fightIn(a, b, x, y, style, kind) : simulateFight(x, y, kind);
+    match = { a: x, b: y, res, codes: [club.code, opp.code], frames: buildTimeline(x, y, res), answer };
   }
   
   let notice = $state<{ text: string; ok: boolean } | null>(null);
@@ -245,6 +308,11 @@
     tab;
     notice = null;   // повідомлення зникає при зміні вкладки
   });
+
+  function takeGraduate(id: string) {
+    const r = buyGraduate(game, id);
+    notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
+  }
 
   function upgrade(id: FacilityId) {
     const r = upgradeFacility(game, id);
@@ -278,7 +346,13 @@
     startCup(game, kind, ids);
   }
   function playRound(index?: number) {
+    const open = game.cups?.active?.champion === undefined;
     cupQueue = playCupRound(game, index);
+    const b = game.cups?.active;
+    if (open && b && b.champion !== undefined && b.entries[b.champion].clubId === game.playerClubId) {
+      const names = b.entries[b.champion].ids.map((id) => game.fighters[id].name).join(', ');
+      notice = { text: tx('🏆 {0}: кубок здобуто! Клуб отримує ${1}.', names, CUP_REWARD[b.kind].money), ok: true };
+    }
     nextCupFight();
   }
 
@@ -296,7 +370,10 @@
   function syncAfterTransfer() {
     if (!club.fighterIds.includes(selectedId)) selectedId = club.fighterIds[0];
     if (!fixture.played && !game.clubs[fixture.oppClubId].fighterIds.includes(fixture.oppId)) {
+      const style = fixture.style;
       fixture = newFixture();
+      // трансфер не переобирає вже визначену дисципліну
+      if (style) { fixture.style = style; fixture.oppId = bestFor(game, fixture.oppClubId, style).id; }
     }
   }
   function accept(offerId: number) {
@@ -320,7 +397,7 @@
     const d = deal!;
     const no = refusal(game, dealFighter!, terms);
     if (no) return no;
-    let text = `${dealFighter!.name} продовжила контракт.`;
+    let text = tx('{0} продовжила контракт.', dealFighter!.name);
     if (d.kind !== 'renew') {
       const r = d.kind === 'free' ? hireFighter(game, d.id)
         : d.kind === 'poach' ? poachFighter(game, d.id) : signBeaten(game, d.place);
@@ -362,7 +439,7 @@
       const end = match.cup ? null : settleUnderground(game);
       if (end?.dead) death = end.text;
       else if (end) notice = { text: end.text, ok: true };
-      else if (!won) notice = { text: `${a.name} програла ${b.name}.`, ok: false };
+      else if (!won) notice = { text: tx('{0} програла {1}.', a.name, b.name), ok: false };
       match = null;
       return;
     }
@@ -378,7 +455,7 @@
     }
     applyResult(game, res);
     if (fixture.plea?.choice) afterPlea(game, fixture.plea, res);
-    if (match.answer) afterInterview(a, match.answer, res);
+    if (match.answer) afterInterview(game.fighters[a.id], match.answer, res);
     const winnerClub = res.winnerId === a.id ? game.playerClubId : fixture.oppClubId;
     const loserClub = winnerClub === game.playerClubId ? fixture.oppClubId : game.playerClubId;
     recordMatch(game, winnerClub, loserClub, res);
@@ -397,7 +474,7 @@
     healWeekly(game);
 
     if (!fixture.played) {
-      resolveMatch(game, game.playerClubId, selectedId, fixture.oppClubId, fixture.oppId);
+      resolveMatch(game, game.playerClubId, selectedId, fixture.oppClubId, fixture.oppId, fixture.style);
     }
     playOtherMatches(game, game.playerClubId);
     accrueSalaries(game);
@@ -411,7 +488,7 @@
       ? game.hallOfFame[game.hallOfFame.length - 1]
       : null;
 
-    const careers = payouts ? ageSeason(game) : [];   // до відносин і трансферів нового сезону
+    const careers = payouts ? [...ageSeason(game), ...academyIntake(game)] : [];   // до відносин і трансферів нового сезону
 
     weeklyRelations(game);
     event = weeklyEvent(game);
@@ -419,9 +496,11 @@
       if (payouts) {
       const mine = payouts.find((p) => p.clubId === game.playerClubId)!;
       const champion = game.clubs[payouts[0].clubId].name;
+      const leagueCup = rewardLeague(game, payouts[0].clubId);
       news.unshift(
-        `Сезон завершено! Чемпіон: ${champion}.`,
-        `Твій клуб посів ${mine.place}-те місце.`,
+        tx('Сезон завершено! Чемпіон: {0}.', tx(champion)),
+        ...(leagueCup ? [leagueCup] : []),
+        tx('Твій клуб посів {0}-те місце.', mine.place),
         ...sponsorSeason(game, mine.place),
         ...judgeSeason(game, mine.place),
       );
@@ -444,6 +523,7 @@
     if (!club.fighterIds.includes(selectedId)) selectedId = club.fighterIds[0];
     weeklyConflict(game);
     fixture = newFixture();
+    if (fixture.style) selectedId = bestFor(game, game.playerClubId, fixture.style).id;
 
     const rows: ReportRow[] = [];
     for (const f of squad) {
@@ -456,19 +536,25 @@
     }
         const highlights: string[] = [];
     if (inducted) {
-      highlights.push(`Сезон ${inducted.season} завершено.${inducted.championClub ? ` Чемпіон ліги: ${inducted.championClub}.` : ''}`);
-      highlights.push(`У Зал слави вводиться ${inducted.name} (${inducted.clubName}): ${inducted.score} балів.`);
+      highlights.push(tx('Сезон {0} завершено.{1}', inducted.season, inducted.championClub ? tx(' Чемпіон ліги: {0}.', tx(inducted.championClub)) : ''));
+      highlights.push(tx('У Зал слави вводиться {0} ({1}): {2} балів.', inducted.name, tx(inducted.clubName), inducted.score));
     }
     highlights.push(...careers);
+    if (payouts && game.league.season === DISCIPLINE_FROM) {
+      highlights.push(tx('⚖️ Нові правила ліги: вдома дисципліну бою обираєш ти, на виїзді — суперник.'));
+    }
     report = { week: done, rows, news, social,highlights };
   }
   
 </script>
+
+<svelte:window onbeforeunload={(e) => { if (!reloading && !game.board?.fired && dirty()) e.preventDefault(); }} />
+
 <main>
   <aside>
     <div class="header">
       <Flag code={club.code} size={32} />
-      <h1>{club.name}</h1>
+      <h1>{tx(club.name)}</h1>
     </div>
     <div class="stats">
       <p><span>{t('Тиждень')}</span><b>{game.week}</b></p>
@@ -496,8 +582,9 @@
       {/each}
     </nav>
 
-    <button class="exit" onclick={() => setLang(i18n.lang === 'uk' ? 'en' : 'uk')}>{i18n.lang === 'uk' ? 'English' : tr("Українська")}</button>
-    <button class="exit" onclick={onexit}>{t('Вийти')}</button>
+    <button class="exit save" onclick={() => (saving = true)}>💾 {t('Зберегти')}</button>
+    <button class="exit second" onclick={toggleLang}>{i18n.lang === 'uk' ? 'English' : 'Українська'}</button>
+    <button class="exit second" onclick={exit}>{t('Вийти')}</button>
   </aside>
 
   <div class="content">
@@ -513,7 +600,7 @@
     <div class="relbanner" style="border-color: #f2c230">
       <b>{tr("👁 За твоїми відстежуваними полюють")}</b>
       {#each game.interest as d (d.fighterId)}
-        <span>«{game.clubs[d.buyerId].name}{tr("» хоче підписати")} {game.fighters[d.fighterId].name}.</span>
+        <span>«{tx(game.clubs[d.buyerId].name)}{tr("» хоче підписати")} {game.fighters[d.fighterId].name}.</span>
       {/each}
       <button class="hire" onclick={() => (tab = 'transfers')}>{tr("До трансферів")}</button>
     </div>
@@ -561,7 +648,7 @@
   {/if}
 
   {#if tab === 'home'}
-      {#if matchKind && matchKind !== 'acquaintances'}
+      {#if !choosingStyle && matchKind && matchKind !== 'acquaintances'}
       <div class="relbanner" style="border-color: {KIND_INFO[matchKind].color}">
         <b>{KIND_INFO[matchKind].icon} {game.fighters[selectedId].name} {tr("і")} {game.fighters[fixture.oppId].name}: {KIND_INFO[matchKind].label}</b>
         <span>{KIND_INFO[matchKind].fight}</span>
@@ -577,6 +664,7 @@
       {club} week={game.week} fighters={squad}
       opponentClub={game.clubs[fixture.oppClubId]} opponent={game.fighters[fixture.oppId]}
       {fixture} {history} bind:selectedId lineup={fightersAllowed()}
+      {rules} rivals={lineupIds(game, fixture.oppClubId).map((id) => game.fighters[id])} onstyle={chooseStyle}
       onfight={fight} onnextweek={nextWeek} onprofile={(id) => (profileId = id)}
     />
   {:else if tab === 'squad'}
@@ -616,6 +704,8 @@
     {/if}
       {:else if tab === 'facilities'}
     <Facilities levels={game.facilities} money={club.money} onupgrade={upgrade} />
+  {:else if tab === 'academy'}
+    <Academy {game} onbuy={takeGraduate} onupgrade={() => upgrade('academy')} />
   {:else if tab === 'relations'}
     <Relationships
       fighters={game.fighters}
@@ -733,8 +823,12 @@
     </div>
   {/if}
 
+  {#if saving}
+    <SaveSlots mode="save" onpick={saveTo} onclose={() => (saving = false)} />
+  {/if}
+
   {#if profile}
-    <FighterProfile fighter={profile} onclose={() => (profileId = null)} />
+    <FighterProfile fighter={profile} hidden={potentialHidden(game, profile.id)} onclose={() => (profileId = null)} />
   {/if}
 
   {#if report}
@@ -774,6 +868,8 @@
     margin-top: auto; background: none; color: inherit; font: inherit; cursor: pointer;
     padding: 8px 12px; border: 1px solid #363644; border-radius: 6px;
   }
+  .exit.save { background: #e8335d; border-color: #e8335d; color: #fff; }
+  .exit.second { margin-top: 0; }
   @media (max-width: 760px) {
     main { grid-template-columns: 1fr; }
     aside { position: static; height: auto; }

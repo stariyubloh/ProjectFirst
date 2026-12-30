@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import type { GameState, Fighter } from '../core/types';
   import { undergroundRoster } from '../data/underground';
@@ -108,7 +109,7 @@
   {/if}
   <div class="wrap">
     <table>
-      <thead><tr><th>#</th><th>{tr("Бійчиня")}</th><th>Вік</th><th>{tr("Рівень")}</th><th>OVR</th><th>{tr("Стиль")}</th><th>{tr("Стан")}</th></tr></thead>
+      <thead><tr><th>#</th><th>{tr("Бійчиня")}</th><th>{tx('Вік')}</th><th>{tr("Рівень")}</th><th>OVR</th><th>{tr("Стиль")}</th><th>{tr("Стан")}</th></tr></thead>
       <tbody>
         {#each ladder as r (r.place)}
           {@const dead = u.marks?.[r.place]?.dead}
@@ -119,7 +120,7 @@
             <td style="color: {tier(r.place)[1]}"><b>{tier(r.place)[0]}</b></td>
             <td>{ovrOf(r.f)}</td>
             <td>{styleLabels[r.f.mainStyle]}</td>
-            <td>{dead ? tr("✝ Загинула") : u.signed.includes(r.place) ? tr("У клубі") : r.f.injury ? `🩹 ${r.f.injury.weeks} тиж.` : tr("Готова")}</td>
+            <td>{dead ? tr("✝ Загинула") : u.signed.includes(r.place) ? tr("У клубі") : r.f.injury ? tx('🩹 {0} тиж.', r.f.injury.weeks) : tr("Готова")}</td>
           </tr>
         {/each}
       </tbody>

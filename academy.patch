@@ -1,0 +1,374 @@
+diff --git a/src/core/academy.ts b/src/core/academy.ts
+new file mode 100644
+index 0000000..cfcbc0e
+--- /dev/null
++++ b/src/core/academy.ts
+@@ -0,0 +1,85 @@
++// Академія: наприкінці сезону в кожному клубі з'являються 3 нові дівчата
++import { t as tx } from '../i18n.svelte';
++import { academyFighter } from './world';
++import { ovrOf } from './rating';
++import { updateContracts } from './contracts';
++import { logTransfer } from './transferLog';
++import { signFee, MAX_SQUAD, AI_MAX, AI_MIN, type TransferResult } from './transfers';
++import { FACILITIES, MAX_LEVEL } from '../data/facilities';
++import { undergroundRoster } from '../data/underground';
++import type { Club, Fighter, GameState, Potential } from './types';
++
++export const INTAKE = 3;
++const PORTRAITS = 132;
++const PREMIUM: Record<Potential, number> = { 1: 0, 2: 0, 3: 2000, 4: 8000, 5: 20000 };
++const AI_RESERVE = 20000;   // стільки ШІ-клуб залишає на зарплати
++
++export const academyPrice = (f: Fighter) => signFee(f.salary) + PREMIUM[f.potential];
++export const academyLevel = (state: GameState) => state.facilities.academy ?? 0;
++// суперники розвивають свої академії самі: +1 рівень кожні два сезони
++const botLevel = (state: GameState) => Math.min(MAX_LEVEL, Math.floor((state.league.season - 1) / 2));
++
++function rollPotential(level: number): Potential {
++  if (Math.random() * 100 < FACILITIES.academy.effects[level]) return 5;
++  const r = Math.random();   // решта: 2, 3 або 4 зірки
++  return r < 0.35 ? 2 : r < 0.75 ? 3 : 4;
++}
++
++function portraitFor(state: GameState, others: Fighter[]): string {
++  const busy = new Set([
++    ...Object.values(state.fighters).filter((f) => !f.retired).map((f) => f.portrait),
++    ...others.map((f) => f.portrait),
++    ...undergroundRoster.map((row) => `p${row[3]}.jpg`),
++  ]);
++  const all = Array.from({ length: PORTRAITS }, (_, i) => `p${i + 1}.jpg`);
++  const free = all.filter((p) => !busy.has(p));
++  const pool = free.length ? free
++    : all.filter((p) => !others.some((f) => f.portrait === p));
++  return pool[Math.floor(Math.random() * pool.length)];
++}
++
++function intake(state: GameState, level: number): Fighter[] {
++  const girls: Fighter[] = [];
++  for (let i = 0; i < INTAKE; i++) {
++    girls.push(academyFighter(state, rollPotential(level), portraitFor(state, girls), girls));
++  }
++  return girls;
++}
++
++function join(state: GameState, club: Club, f: Fighter, price: number) {
++  club.money -= price;
++  state.fighters[f.id] = f;
++  club.fighterIds.push(f.id);
++  f.fresh = false;
++  logTransfer(state, { kind: 'signing', fighterId: f.id, fighterName: f.name, fromClubId: null, toClubId: club.id, fee: price });
++}
++
++// Викликається один раз на початку нового сезону. Повертає рядки для підсумків.
++export function academyIntake(state: GameState): string[] {
++  const level = botLevel(state);
++  for (const club of Object.values(state.clubs)) {
++    if (club.id === state.playerClubId) continue;
++    const best = intake(state, level).sort((a, b) => b.potential - a.potential || ovrOf(b) - ovrOf(a))[0];
++    const size = club.fighterIds.length;
++    const wanted = best.potential >= 4 || size < AI_MIN;
++    if (wanted && size < AI_MAX && club.money - academyPrice(best) >= AI_RESERVE) {
++      join(state, club, best, academyPrice(best));
++    }
++  }
++  // минулорічні, яких ти не взяв, ідуть з академії
++  state.academy = intake(state, academyLevel(state));
++  return [tx('🎓 Академія: {0} нові дівчини чекають у вкладці «Академія».', INTAKE)];
++}
++
++export function buyGraduate(state: GameState, id: string): TransferResult {
++  const club = state.clubs[state.playerClubId];
++  const f = state.academy?.find((x) => x.id === id);
++  if (!f) return { ok: false, reason: tx('Ця дівчина вже не в академії.') };
++  if (club.fighterIds.length >= MAX_SQUAD) return { ok: false, reason: tx('Склад заповнений (максимум {0}).', MAX_SQUAD) };
++  const price = academyPrice(f);
++  if (club.money < price) return { ok: false, reason: tx('Не вистачає грошей: потрібно ${0}.', price) };
++  state.academy = state.academy!.filter((x) => x.id !== id);
++  join(state, club, f, price);
++  updateContracts(state);
++  return { ok: true, message: tx('{0} підписала контракт. Витрати: ${1}.', f.name, price) };
++}
+diff --git a/src/core/aging.ts b/src/core/aging.ts
+index 90e7010..c342501 100644
+--- a/src/core/aging.ts
++++ b/src/core/aging.ts
+@@ -115,20 +115,16 @@ export function ageSeason(state: GameState): string[] {
+     if (mine.has(f.id)) news.push(tx('👋 {0} завершила кар\'єру у {1} р. ({2} перемог, {3} поразок).', f.name, f.age, f.wins, f.losses));
+   }
+ 
+-  // 2. заміна: суперники беруть молоду одразу, твоя академія пропонує її серед вільних агенток
++  // 2. заміна: суперники беруть молоду одразу, тобі — лише якщо склад замалий
+   for (const f of leaving) {
+     const club = clubsOfLeaving.get(f.id);
+     if (!club) continue;
+-    const rookie = rookieFor(state, f, portraits);
+     if (club.id !== me.id) {
+-      club.fighterIds.push(rookie.id);
++      club.fighterIds.push(rookieFor(state, f, portraits).id);
+     } else if (club.fighterIds.length < MIN_SQUAD) {
++      const rookie = rookieFor(state, f, portraits);
+       club.fighterIds.push(rookie.id);
+       news.push(tx('🌱 Склад замалий: з академії одразу взяли {0} ({1} р.).', rookie.name, rookie.age));
+-    } else {
+-      state.freeAgents.push(rookie.id);
+-      rookie.releasedWeek = state.week;
+-      news.push(tx('🌱 Випускниця академії {0} ({1} р., OVR {2}) чекає у «Трансфери → Вільні агентки».', rookie.name, rookie.age, ovrOf(rookie)));
+     }
+   }
+ 
+diff --git a/src/core/save.ts b/src/core/save.ts
+index 4319331..e83c724 100644
+--- a/src/core/save.ts
++++ b/src/core/save.ts
+@@ -51,7 +51,8 @@ function parse(json: string | null): SaveData | null {
+     data.game.seasonStats ??= {};
+     data.game.hallOfFame ??= [];
+     data.game.league.myResults ??= {};
+-    data.game.facilities ??= { gym: 0, rehab: 0 };
++    data.game.facilities ??= { gym: 0, rehab: 0, academy: 0 };
++    data.game.facilities.academy ??= 0;
+     data.game.relations ??= {};
+     data.game.relNews ??= [];
+     data.game.training ??= { team: 5, plans: {}, last: {} };
+diff --git a/src/core/types.ts b/src/core/types.ts
+index 752380f..68854a3 100644
+--- a/src/core/types.ts
++++ b/src/core/types.ts
+@@ -82,6 +82,7 @@ export type GameState = {
+   cups?: import('./cups').CupState;
+   underground?: import('./underground').UndergroundState;
+   hallOfFame: HallEntry[];
++  academy?: Fighter[];   // випускниці твоєї академії, яких ще можна взяти
+   board?: import('./board').BoardState;
+   myFights?: import('./history').MyFight[];
+ };
+diff --git a/src/core/world.ts b/src/core/world.ts
+index 6c88d08..3ae13d5 100644
+--- a/src/core/world.ts
++++ b/src/core/world.ts
+@@ -102,7 +102,7 @@ export function createNewGame(playerCode: string): GameState {
+   const state: GameState = {
+     week: 1, clubs: {}, fighters: {},
+     playerClubId: `c_${known ? playerCode : roster[0].code}`,
+-    facilities: { gym: 0, rehab: 0 },
++    facilities: { gym: 0, rehab: 0, academy: 0 },
+     freeAgents: [],
+     nextAgentId: 0,
+     training: { team: 5, plans: {}, last: {} },
+@@ -168,6 +168,33 @@ export function rookieFighter(
+   return f;
+ }
+ 
++// Повністю випадкова випускниця академії; до складу й state.fighters її ще не додано
++export function academyFighter(
++  state: GameState, potential: Potential, portrait: string, others: Fighter[],
++): Fighter {
++  const used = new Set<string>();
++  for (const f of [...Object.values(state.fighters), ...others]) {
++    const c = countries.find((x) => x.name === f.country);
++    if (c) used.add(`${c.code}:${f.name}`);
++  }
++  const country = countries[rand(0, countries.length - 1)];
++  const name = pickName(country, used);
++  const level = rand(46, 60);
++  const stat = () => level + rand(-8, 8);
++  const stats = { strength: stat(), speed: stat(), technique: stat(), stamina: stat(), toughness: stat() };
++  const age = rand(17, 20);
++  const mainStyle: Style = allStyles[rand(0, allStyles.length - 1)];
++  const archetype = pickArchetype({ name, age, stats, potential });
++  const f: Fighter = {
++    id: `fa${state.nextAgentId++}`, name, country: country.name, portrait,
++    age, mainStyle, archetype, potential, stats,
++    fresh: true, morale: 70, fatigue: 0, wins: 0, losses: 0,
++    salary: Math.round(salaryOf(Object.values(stats)) * ARCHETYPES[archetype].fx.salary),
++  };
++  initMax(f);
++  return f;
++}
++
+ // Нова вільна агентка (для щотижневого оновлення ринку)
+ export function spawnAgent(state: GameState): Fighter {
+   const used = new Set<string>();
+diff --git a/src/data/facilities.ts b/src/data/facilities.ts
+index 2f33738..076a5ab 100644
+--- a/src/data/facilities.ts
++++ b/src/data/facilities.ts
+@@ -1,5 +1,5 @@
+ import { t as tx } from '../i18n.svelte';
+-export type FacilityId = 'gym' | 'rehab';
++export type FacilityId = 'gym' | 'rehab' | 'academy';
+ 
+ export const MAX_LEVEL = 5;
+ 
+@@ -23,6 +23,15 @@ export const FACILITIES: Record<FacilityId, FacilityDef> = {
+     costs: [6000, 12000, 20000, 32000, 50000],
+     effectLabel: (v) => (v === 0 ? tx('без бонусу') : tx('+{0}% до приросту характеристик', Math.round(v * 100))),
+   },
++  academy: {
++    name: tx('Академія'),
++    icon: '🎓',
++    color: '#3fb950',
++    description: tx('Наприкінці кожного сезону приводить 3 нових дівчат. Що вищий рівень, то частіше трапляються таланти.'),
++    effects: [5, 10, 15, 22, 30, 40],   // шанс потенціалу 5 у кожної новенької, %
++    costs: [8000, 15000, 25000, 40000, 60000],
++    effectLabel: (v) => tx('{0}% шанс на потенціал 5★', v),
++  },
+   rehab: {
+     name: tx('Центр реабілітації'),
+     icon: '💆',
+diff --git a/src/i18n.en.ts b/src/i18n.en.ts
+index dee23ad..8d65754 100644
+--- a/src/i18n.en.ts
++++ b/src/i18n.en.ts
+@@ -1113,4 +1113,13 @@ export const en: Record<string, string> = {
+   "Гру збережено в слот {0}.": "Game saved to slot {0}.",
+   "Є незбережений прогрес. Вийти без збереження?": "You have unsaved progress. Quit without saving?",
+   "Зберегти": "Save",
++  "Академія": "Academy",
++  "Наприкінці кожного сезону приводить 3 нових дівчат. Що вищий рівень, то частіше трапляються таланти.": "Brings 3 new girls at the end of each season. The higher the level, the more often talents appear.",
++  "{0}% шанс на потенціал 5★": "{0}% chance of 5★ potential",
++  "Наприкінці кожного сезону тут з’являються {0} нові дівчини. Кого не візьмеш до наступного набору, та піде.": "{0} new girls appear here at the end of each season. Anyone you don’t take before the next intake leaves.",
++  "🎓 Академія: {0} нові дівчини чекають у вкладці «Академія».": "🎓 Academy: {0} new girls are waiting in the Academy tab.",
++  "Ця дівчина вже не в академії.": "This girl is no longer in the academy.",
++  "Взяти": "Sign",
++  "Усіх цьогорічних дівчат уже забрано.": "All of this year’s girls have been signed.",
++  "Перший набір буде після закінчення сезону.": "The first intake comes after the season ends.",
+ };
+diff --git a/src/ui/Academy.svelte b/src/ui/Academy.svelte
+new file mode 100644
+index 0000000..e95fdb8
+--- /dev/null
++++ b/src/ui/Academy.svelte
+@@ -0,0 +1,71 @@
++<script lang="ts">
++  import { t as tr } from '../i18n.svelte';
++  import type { GameState } from '../core/types';
++  import { academyLevel, academyPrice, INTAKE } from '../core/academy';
++  import { FACILITIES, MAX_LEVEL } from '../data/facilities';
++  import { ARCHETYPES } from '../data/archtypes';
++  import { styleLabels } from '../data/styles';
++  import { ovrOf, ceilingFor } from '../core/rating';
++  import { MAX_SQUAD } from '../core/transfers';
++  import Portrait from './Portrait.svelte';
++  import Stars from './Stars.svelte';
++  import Appearance from './Appearance.svelte';
++
++  let { game, onbuy, onupgrade }: {
++    game: GameState; onbuy: (id: string) => void; onupgrade: () => void;
++  } = $props();
++
++  let club = $derived(game.clubs[game.playerClubId]);
++  let level = $derived(academyLevel(game));
++  let girls = $derived(game.academy ?? []);
++  let cost = $derived(level < MAX_LEVEL ? FACILITIES.academy.costs[level] : 0);
++  let full = $derived(club.fighterIds.length >= MAX_SQUAD);
++</script>
++
++<h2>{tr('Академія')}</h2>
++<p class="sub">{tr('Наприкінці кожного сезону тут з’являються {0} нові дівчини. Кого не візьмеш до наступного набору, та піде.', INTAKE)}</p>
++
++<div class="level">
++  <span>{tr('Рівень')} <b>{level}/{MAX_LEVEL}</b> · {FACILITIES.academy.effectLabel(FACILITIES.academy.effects[level])}</span>
++  {#if level < MAX_LEVEL}
++    <button class="up" disabled={club.money < cost} onclick={onupgrade}>
++      {tr('Покращити до рівня')} {level + 1} · ${cost} → {FACILITIES.academy.effects[level + 1]}%
++    </button>
++  {/if}
++</div>
++
++{#if girls.length}
++  <div class="grid">
++    {#each girls as f (f.id)}
++      {@const price = academyPrice(f)}
++      <div class="card">
++        <Portrait portrait={f.portrait} name={f.name} width={110} height={130} />
++        <h3>{f.name}</h3>
++        <p>{tr(f.country)} · {tr('Вік')} {f.age}</p>
++        <p>{styleLabels[f.mainStyle]} · {ARCHETYPES[f.archetype].label}</p>
++        <p>OVR <b>{ovrOf(f)}</b> {tr('· стеля')} <b>{ceilingFor(f)}</b></p>
++        <Stars value={f.potential} size={18} />
++        <Appearance fighter={f} />
++        <button class="buy" disabled={full || club.money < price} onclick={() => onbuy(f.id)}
++          title={full ? tr('Склад заповнений (максимум {0}).', MAX_SQUAD) : ''}>{tr('Взяти')} · ${price}</button>
++      </div>
++    {/each}
++  </div>
++{:else}
++  <p class="sub">{game.academy ? tr('Усіх цьогорічних дівчат уже забрано.') : tr('Перший набір буде після закінчення сезону.')}</p>
++{/if}
++
++<style>
++  h2 { margin: 0; color: #fff; }
++  .sub { opacity: 0.7; margin: 4px 0 16px; }
++  .level { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 16px; padding: 12px 16px;
++    background: #14141b; border: 1px solid #2c2c38; border-top: 3px solid #3fb950; border-radius: 10px; }
++  .up, .buy { background: #3fb950; color: #111; font: inherit; font-weight: bold; border: none; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
++  .up:disabled, .buy:disabled { background: #2c2c38; color: inherit; opacity: 0.6; cursor: default; }
++  .grid { display: flex; flex-wrap: wrap; gap: 14px; }
++  .card { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 220px; padding: 16px; text-align: center;
++    background: #14141b; border: 1px solid #2c2c38; border-radius: 10px; }
++  .card h3, .card p { margin: 0; }
++  .card p { font-size: 14px; }
++  .buy { margin-top: auto; }
++</style>
+diff --git a/src/ui/Game.svelte b/src/ui/Game.svelte
+index d96834a..558425f 100644
+--- a/src/ui/Game.svelte
++++ b/src/ui/Game.svelte
+@@ -11,6 +11,8 @@
+   import { hierarchyOf, appointAlpha, resetAlpha, weeklyHierarchy, pendingChallenge, simulateChallenge, resolveChallenge } from '../core/hierarchy';
+   import { saveGame, stashGame, type SaveData, type Slot } from '../core/save';
+   import SaveSlots from './SaveSlots.svelte';
++  import Academy from './Academy.svelte';
++  import { academyIntake, buyGraduate } from '../core/academy';
+   import type { Fighter, TrainingFocus, StatKey } from '../core/types';
+   import { simulateFight, applyResult, type FightResult } from '../core/fight';
+   import { buildTimeline, type Frame } from '../core/timeline';
+@@ -82,7 +84,7 @@
+   let objective = $derived(objectiveOf(game));
+   let squad = $derived(club.fighterIds.map((id) => game.fighters[id]));
+ 
+-  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'transfers' | 'league' | 'history' | 'underground' | 'cups' | 'staff' | 'sponsors'>('home');
++  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'transfers' | 'league' | 'history' | 'underground' | 'cups' | 'staff' | 'sponsors' | 'academy'>('home');
+   let leagueTab = $state<'table' | 'calendar'>('table');
+   let historyTab = $state<'matches' | 'hall'>('matches');
+   const groups = [
+@@ -91,6 +93,7 @@
+       { id: 'squad', label: tx('Склад') },
+       { id: 'training', label: tx('Тренування') },
+       { id: 'facilities', label: tr("Об'єкти") },
++      { id: 'academy', label: tx('Академія') },
+       { id: 'staff', label: tx('Персонал') },
+       { id: 'sponsors', label: tx('Спонсори') },
+     ] },
+@@ -275,6 +278,11 @@
+     notice = null;   // повідомлення зникає при зміні вкладки
+   });
+ 
++  function takeGraduate(id: string) {
++    const r = buyGraduate(game, id);
++    notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
++  }
++
+   function upgrade(id: FacilityId) {
+     const r = upgradeFacility(game, id);
+     notice = { text: r.ok ? r.message : r.reason, ok: r.ok };
+@@ -446,7 +454,7 @@
+       ? game.hallOfFame[game.hallOfFame.length - 1]
+       : null;
+ 
+-    const careers = payouts ? ageSeason(game) : [];   // до відносин і трансферів нового сезону
++    const careers = payouts ? [...ageSeason(game), ...academyIntake(game)] : [];   // до відносин і трансферів нового сезону
+ 
+     weeklyRelations(game);
+     event = weeklyEvent(game);
+@@ -657,6 +665,8 @@
+     {/if}
+       {:else if tab === 'facilities'}
+     <Facilities levels={game.facilities} money={club.money} onupgrade={upgrade} />
++  {:else if tab === 'academy'}
++    <Academy {game} onbuy={takeGraduate} onupgrade={() => upgrade('academy')} />
+   {:else if tab === 'relations'}
+     <Relationships
+       fighters={game.fighters}

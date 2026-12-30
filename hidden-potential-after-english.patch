@@ -1,0 +1,156 @@
+diff --git a/src/core/scouting.ts b/src/core/scouting.ts
+new file mode 100644
+index 0000000..7838521
+--- /dev/null
++++ b/src/core/scouting.ts
+@@ -0,0 +1,6 @@
++// Що тренер знає про чужих: потенціал дівчат з інших клубів прихований,
++// доки вона не стане твоєю (вільні агентки теж відкриті).
++import type { GameState } from './types';
++
++export const potentialHidden = (state: GameState, fighterId: string) =>
++  Object.values(state.clubs).some((c) => c.id !== state.playerClubId && c.fighterIds.includes(fighterId));
+diff --git a/src/i18n.en.ts b/src/i18n.en.ts
+index 6c1e14b..2efa9a1 100644
+--- a/src/i18n.en.ts
++++ b/src/i18n.en.ts
+@@ -1094,4 +1094,5 @@ export const en: Record<string, string> = {
+   "Вона незадоволена.": "She is not happy.",
+   "програла": "lost",
+   " Чемпіон ліги: {0}.": " League champion: {0}.",
++  "Потенціал невідомий: вона не з твого клубу": "Potential unknown: she is not in your club",
+ };
+diff --git a/src/ui/FighterProfile.svelte b/src/ui/FighterProfile.svelte
+index d5b14e5..a00fbd8 100644
+--- a/src/ui/FighterProfile.svelte
++++ b/src/ui/FighterProfile.svelte
+@@ -12,7 +12,7 @@
+   import { ceilingFor } from '../core/rating';
+   import { ARCHETYPES } from '../data/archtypes';
+ 
+-  let { fighter, onclose }: { fighter: Fighter; onclose: () => void } = $props();
++  let { fighter, hidden = false, onclose }: { fighter: Fighter; hidden?: boolean; onclose: () => void } = $props();
+ 
+   const labels: Record<string, string> = {
+     strength: tr("Сила"), speed: tr("Швидкість"), technique: tr("Техніка"),
+@@ -51,7 +51,7 @@
+       <div class="info">
+         <h2>{fighter.name}</h2>
+         <p>{tr("Вік:")} <b>{fighter.age}</b> · OVR: <b class="accent">{ovr}</b></p>
+-        <p>{tr("Потенціал:")} <Stars value={fighter.potential} size={16} /> {tr("· стеля")} <b>{ceilingFor(fighter)}</b></p>
++        <p>{tr("Потенціал:")} <Stars value={fighter.potential} size={16} {hidden} /> {tr("· стеля")} <b>{hidden ? '?' : ceilingFor(fighter)}</b></p>
+         <p>{tr("Країна:")} <b>{tx(fighter.country)}</b></p>
+         <p>{tr("Стиль:")} <b>{styleLabels[fighter.mainStyle]}</b></p>
+         <p>{tr("Архетип:")} <b>{ARCHETYPES[fighter.archetype].label}</b></p>
+diff --git a/src/ui/Game.svelte b/src/ui/Game.svelte
+index dc761fd..3396c5d 100644
+--- a/src/ui/Game.svelte
++++ b/src/ui/Game.svelte
+@@ -16,6 +16,7 @@
+   import Dashboard, { type Fixture, type MatchRecord } from './Dashboard.svelte';
+   import FightWindow from './FightWindow.svelte';
+   import FighterProfile from './FighterProfile.svelte';
++  import { potentialHidden } from '../core/scouting';
+   import Flag from './Flag.svelte';
+   import { styleLabels } from '../data/styles';
+   import { matchupLines, STYLE_BONUS } from '../data/styles';
+@@ -735,7 +736,7 @@
+   {/if}
+ 
+   {#if profile}
+-    <FighterProfile fighter={profile} onclose={() => (profileId = null)} />
++    <FighterProfile fighter={profile} hidden={potentialHidden(game, profile.id)} onclose={() => (profileId = null)} />
+   {/if}
+ 
+   {#if report}
+diff --git a/src/ui/HallOfFame.svelte b/src/ui/HallOfFame.svelte
+index 19b99bd..ada623e 100644
+--- a/src/ui/HallOfFame.svelte
++++ b/src/ui/HallOfFame.svelte
+@@ -128,7 +128,7 @@
+                 {tx(h.clubName)} · {tx(h.country)}
+               </p>
+               <p class="meta">
+-                <Stars value={h.potential} size={13} />
++                <Stars value={h.potential} size={13} hidden={!!clubOf[h.fighterId] && clubOf[h.fighterId].id !== myClubId} />
+                 {#if archLabel(h.archetype)}<span class="atag">{archLabel(h.archetype)}</span>{/if}
+               </p>
+               {#if timesIn(h.fighterId) > 1}
+diff --git a/src/ui/Stars.svelte b/src/ui/Stars.svelte
+index 8148581..958595f 100644
+--- a/src/ui/Stars.svelte
++++ b/src/ui/Stars.svelte
+@@ -1,14 +1,20 @@
+ <script lang="ts">
+   import { t as tx } from '../i18n.svelte';
+-  let { value, size = 16 }: { value: number; size?: number } = $props();
++
++  let { value, size = 16, hidden = false }: { value: number; size?: number; hidden?: boolean } = $props();
+ </script>
+ 
+-<span class="stars" style="font-size: {size}px" title="{tx('Потенціал:')} {value} {tx('з 5')}">
+-  {#each [1, 2, 3, 4, 5] as i}<span class:on={i <= value}>★</span>{/each}
+-</span>
++{#if hidden}
++  <span class="stars unknown" style="font-size: {size}px" title={tx('Потенціал невідомий: вона не з твого клубу')}>?????</span>
++{:else}
++  <span class="stars" style="font-size: {size}px" title="{tx('Потенціал:')} {value} {tx('з 5')}">
++    {#each [1, 2, 3, 4, 5] as i}<span class:on={i <= value}>★</span>{/each}
++  </span>
++{/if}
+ 
+ <style>
+   .stars { letter-spacing: 2px; white-space: nowrap; }
+   .stars > span { color: #3a3a48; }
++  .unknown { color: #6a6a7a; }
+   .stars > span.on { color: #f2c230; }
+ </style>
+\ No newline at end of file
+diff --git a/src/ui/Transfers.svelte b/src/ui/Transfers.svelte
+index 36c5be9..210df83 100644
+--- a/src/ui/Transfers.svelte
++++ b/src/ui/Transfers.svelte
+@@ -31,7 +31,7 @@
+ 
+   // ---------- переманювання ----------
+   let clubFilter = $state('all');
+-  let sortBy = $state<'ovr' | 'potential' | 'age' | 'price'>('ovr');
++  let sortBy = $state<'ovr' | 'age' | 'price'>('ovr');
+ 
+   type Row = { f: Fighter; clubId: string; price: number; block: string | null };
+   let rows = $derived.by<Row[]>(() => {
+@@ -45,7 +45,7 @@
+       }
+     }
+     const key = (r: Row) =>
+-      sortBy === 'ovr' ? ovrOf(r.f) : sortBy === 'potential' ? r.f.potential
++      sortBy === 'ovr' ? ovrOf(r.f)
+       : sortBy === 'age' ? -r.f.age : r.price;
+     return list.sort((a, b) => key(b) - key(a) || a.f.name.localeCompare(b.f.name, 'uk'));
+   });
+@@ -109,7 +109,7 @@
+             <td>{tx(r.club.name)}</td>
+             <td>{r.f.age}{#if r.f.farewell} <span title={tr("Останній сезон перед завершенням кар'єри")}>🏁</span>{/if}</td>
+             <td>{ovrOf(r.f)}</td>
+-            <td><Stars value={r.f.potential} size={14} /></td>
++            <td><Stars value={r.f.potential} size={14} hidden={!r.mine} /></td>
+             <td>${r.price}</td>
+             <td>
+               {#if r.mine}
+@@ -170,7 +170,6 @@
+     <label>{tr("Сортувати")}
+       <select bind:value={sortBy}>
+         <option value="ovr">{tr("за OVR")}</option>
+-        <option value="potential">{tr("за потенціалом")}</option>
+         <option value="age">{tr("за віком (молодші)")}</option>
+         <option value="price">{tr("за ціною")}</option>
+       </select>
+@@ -199,7 +198,7 @@
+             <td>{r.f.age}{#if r.f.farewell} <span title={tr("Останній сезон перед завершенням кар'єри")}>🏁</span>{/if}</td>
+             <td>{styleLabels[r.f.mainStyle]}</td>
+             <td><b>{ovrOf(r.f)}</b></td>
+-            <td><Stars value={r.f.potential} size={13} /></td>
++            <td><Stars value={r.f.potential} size={13} hidden /></td>
+             <td>${r.price}</td>
+             <td>
+               <button class="buy" disabled={r.block !== null} title={r.block ?? ''}

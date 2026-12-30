@@ -1,0 +1,571 @@
+diff --git a/src/App.svelte b/src/App.svelte
+index cf25a66..62cdf6a 100644
+--- a/src/App.svelte
++++ b/src/App.svelte
+@@ -1,26 +1,22 @@
+ <script lang="ts">
+   import MainMenu from './ui/MainMenu.svelte';
+   import Game from './ui/Game.svelte';
+-  import { loadGame, type SaveData } from './core/save';
++  import { loadGame, takeStash, type SaveData, type Slot } from './core/save';
+ 
+-  let session = $state.raw<{ code: string; save: SaveData | null } | null>(null);
++  let session = $state.raw<{ code: string; save: SaveData | null; unsaved: boolean } | null>(null);
+ 
+-  function continueGame() {
+-    const save = loadGame();
+-    if (save) session = { code: '', save };
++  function load(slot: Slot) {
++    const save = loadGame(slot);
++    if (save) session = { code: '', save, unsaved: false };
+   }
+ 
+   // щойно перемкнули мову з гри
+-  try {
+-    if (sessionStorage.getItem('resume')) {
+-      sessionStorage.removeItem('resume');
+-      continueGame();
+-    }
+-  } catch { /* без sessionStorage лишаємось у меню */ }
++  const resumed = takeStash();
++  if (resumed) session = { code: '', ...resumed };
+ </script>
+ 
+ {#if session}
+-  <Game playerCode={session.code} save={session.save} onexit={() => (session = null)} />
++  <Game playerCode={session.code} save={session.save} unsaved={session.unsaved} onexit={() => (session = null)} />
+ {:else}
+-  <MainMenu onstart={(code) => (session = { code, save: null })} oncontinue={continueGame} />
++  <MainMenu onstart={(code) => (session = { code, save: null, unsaved: true })} onload={load} />
+ {/if}
+diff --git a/src/core/cups.ts b/src/core/cups.ts
+index 7730677..1394b5d 100644
+--- a/src/core/cups.ts
++++ b/src/core/cups.ts
+@@ -6,6 +6,7 @@ import { simulateFight, type FightResult } from './fight';
+ import { changeAuthority } from './authority';
+ import { cupPool } from './lineup';
+ import { sponsorCup } from './sponsors';
++import { rewardCup } from './trophies';
+ 
+ export type CupKind = 'solo' | 'team';
+ export type CupMatch = { a: number; b: number; winner?: number; score?: string }; // індекси учасників
+@@ -116,6 +117,7 @@ function finishCup(state: GameState, c: CupState, b: Bracket, winner: number) {
+   }
+   if (entry.clubId === state.playerClubId) sponsorCup(state, b.kind);
+   entry.ids.forEach((id) => changeAuthority(state.fighters[id], 10));
++  rewardCup(state, b.kind, b.season, entry.clubId, entry.ids);
+   c.past.push({ kind: b.kind, season: b.season, club: state.clubs[entry.clubId].name,
+     names: entry.ids.map((id) => state.fighters[id].name).join(', ') });
+ }
+diff --git a/src/core/save.ts b/src/core/save.ts
+index 78d44c7..4319331 100644
+--- a/src/core/save.ts
++++ b/src/core/save.ts
+@@ -6,7 +6,11 @@ import { updateContracts } from './contracts';
+ import type { Fixture, MatchRecord } from '../ui/Dashboard.svelte';
+ import { undergroundRoster } from '../data/underground';
+ 
+-const KEY = 'fight-manager-save';
++export const SLOTS = [1, 2] as const;
++export type Slot = (typeof SLOTS)[number];
++const KEY = (slot: Slot) => `fight-manager-save-${slot}`;
++const OLD_KEY = 'fight-manager-save';   // єдине автозбереження з попередніх версій
++const RESUME = 'fight-manager-resume';  // тимчасова копія на час перемикання мови
+ const VERSION = 1;
+ 
+ export type SaveData = {
+@@ -15,21 +19,32 @@ export type SaveData = {
+   fixture: Fixture;
+   history: MatchRecord[];
+   selectedId: string;
++  savedAt?: number;
+ };
++type GameData = Omit<SaveData, 'version' | 'savedAt'>;
+ 
+-export function saveGame(data: Omit<SaveData, 'version'>) {
+-  // stringify поза try: Svelte має прочитати всі поля, щоб ефект стежив за змінами
+-  const json = JSON.stringify({ version: VERSION, ...data });
++// старе автозбереження переносимо в перший слот
++try {
++  const old = localStorage.getItem(OLD_KEY);
++  if (old && !localStorage.getItem(KEY(1))) localStorage.setItem(KEY(1), old);
++  if (old) localStorage.removeItem(OLD_KEY);
++} catch (e) {
++  console.error(e);
++}
++
++export function saveGame(slot: Slot, data: GameData): boolean {
+   try {
+-    localStorage.setItem(KEY, json);
++    localStorage.setItem(KEY(slot), JSON.stringify({ version: VERSION, savedAt: Date.now(), ...data }));
++    return true;
+   } catch (e) {
+     console.error(tx('Не вдалося зберегти гру'), e);
++    return false;
+   }
+ }
+ 
+-export function loadGame(): SaveData | null {
++function parse(json: string | null): SaveData | null {
+   try {
+-    const data = JSON.parse(localStorage.getItem(KEY) ?? 'null');
++    const data = JSON.parse(json ?? 'null');
+     if (data?.version !== VERSION) return null;
+     if (data.game.board?.fired) return null;   // після звільнення кар'єру не продовжити
+     // старі збереження не мають полів Залу слави
+@@ -53,3 +68,45 @@ export function loadGame(): SaveData | null {
+     return null;
+   }
+ }
++
++export function loadGame(slot: Slot): SaveData | null {
++  try {
++    return parse(localStorage.getItem(KEY(slot)));
++  } catch {
++    return null;
++  }
++}
++
++// Коротко про слот для меню; null, якщо слот порожній
++export function slotInfo(slot: Slot) {
++  const data = loadGame(slot);
++  if (!data) return null;
++  const { game } = data;
++  return {
++    code: game.clubs[game.playerClubId].code,
++    club: game.clubs[game.playerClubId].name,
++    season: game.league.season,
++    week: game.week,
++    savedAt: data.savedAt,
++  };
++}
++
++// Перемикання мови перезавантажує сторінку: незбережену партію тримаємо тимчасово
++export function stashGame(data: GameData, unsaved: boolean) {
++  try {
++    sessionStorage.setItem(RESUME, JSON.stringify({ version: VERSION, unsaved, ...data }));
++  } catch (e) {
++    console.error(e);
++  }
++}
++
++export function takeStash(): { save: SaveData; unsaved: boolean } | null {
++  try {
++    const json = sessionStorage.getItem(RESUME);
++    sessionStorage.removeItem(RESUME);
++    const save = parse(json);
++    return save && { save, unsaved: !!(save as SaveData & { unsaved?: boolean }).unsaved };
++  } catch {
++    return null;
++  }
++}
+diff --git a/src/core/types.ts b/src/core/types.ts
+index fbd1fa0..752380f 100644
+--- a/src/core/types.ts
++++ b/src/core/types.ts
+@@ -35,6 +35,7 @@ export type Fighter = {
+   maxStats?: Record<StatKey, number>;   // особисті максимуми; з них випливає потенціал
+   fans?: number;      // 0..100
+   titles?: string[];
++  cups?: { kind: 'solo' | 'team'; season: number; club: string }[];   // здобуті кубки турнірів
+   stress?: number;    // 0..100
+   moraleLog?: import('./morale').MoraleEntry[];   // історія змін моралі
+   mastery?: number;   // володіння стилем 0..100
+diff --git a/src/i18n.en.ts b/src/i18n.en.ts
+index 2efa9a1..dee23ad 100644
+--- a/src/i18n.en.ts
++++ b/src/i18n.en.ts
+@@ -1095,4 +1095,22 @@ export const en: Record<string, string> = {
+   "програла": "lost",
+   " Чемпіон ліги: {0}.": " League champion: {0}.",
+   "Потенціал невідомий: вона не з твого клубу": "Potential unknown: she is not in your club",
++  "Клуб виграв лігу": "The club won the league",
++  "🏆 Кубок ліги твій! +${0}, дівчатам фанати +{1} і мораль +{2}.": "🏆 The league cup is yours! +${0}, the girls get fans +{1} and morale +{2}.",
++  "🏆 {0}: кубок здобуто! Клуб отримує ${1}.": "🏆 {0}: the cup is won! The club gets ${1}.",
++  "Нагорода: кубок кожній переможниці, фанати +{0}, характеристики +{1} (до стелі); клубу ${2} і +{3} моралі всій команді.": "Reward: a cup for each winner, fans +{0}, stats +{1} (up to her ceiling); ${2} to the club and +{3} morale for the whole team.",
++  "Шафа з кубками": "Trophy cabinet",
++  "Кубок ліги": "League cup",
++  "Поки порожньо. Виграй лігу або турнір.": "Empty so far. Win the league or a tournament.",
++  "Кубок чемпіонки світу": "World champion cup",
++  "Кубок командного чемпіонату 3×3": "3×3 team championship cup",
++  "Зберегти гру": "Save game",
++  "Завантажити гру": "Load game",
++  "Перезаписати слот {0}?": "Overwrite slot {0}?",
++  "Слот {0}": "Slot {0}",
++  "Сезон {0}, тиждень {1}": "Season {0}, week {1}",
++  "Порожньо": "Empty",
++  "Гру збережено в слот {0}.": "Game saved to slot {0}.",
++  "Є незбережений прогрес. Вийти без збереження?": "You have unsaved progress. Quit without saving?",
++  "Зберегти": "Save",
+ };
+diff --git a/src/i18n.svelte.ts b/src/i18n.svelte.ts
+index 381e99e..4d4d247 100644
+--- a/src/i18n.svelte.ts
++++ b/src/i18n.svelte.ts
+@@ -15,11 +15,5 @@ export function setLang(lang: Lang) {
+   }
+ }
+ 
+-// з гри: після перезавантаження одразу повертаємось у ту саму партію
+-export function switchLang(lang: Lang) {
+-  try { sessionStorage.setItem('resume', '1'); } catch { /* відкриється головне меню */ }
+-  setLang(lang);
+-}
+-
+ export const t = (key: string, ...args: (string | number)[]) =>
+   ((i18n.lang === 'en' && en[key]) || key).replace(/\{(\d)\}/g, (_, i) => String(args[+i]));
+diff --git a/src/ui/Cups.svelte b/src/ui/Cups.svelte
+index e346143..2d69f3f 100644
+--- a/src/ui/Cups.svelte
++++ b/src/ui/Cups.svelte
+@@ -5,6 +5,8 @@
+   import type { GameState, Fighter } from '../core/types';
+   import { cupsOf, roundName, CUP_NAMES, SIZE, CUP_MORALE, type CupKind } from '../core/cups';
+   import { ovrOf } from '../core/rating';
++  import { CUP_REWARD, leagueCups, cupWinners } from '../core/trophies';
++  import Portrait from './Portrait.svelte';
+ 
+   let { game, squad, onstart, onround }: {
+     game: GameState; squad: Fighter[];
+@@ -38,6 +40,9 @@
+     return `${tx(game.clubs[e.clubId].name)} (${e.ids.map((id) => game.fighters[id].name).join(', ')})`;
+   };
+   const isMine = (i: number) => b!.entries[i].clubId === game.playerClubId;
++
++  let league = $derived(leagueCups(game, game.playerClubId));
++  let winners = $derived(cupWinners(game, game.playerClubId));
+ </script>
+ 
+ <h3>{tx('Турніри')}</h3>
+@@ -47,7 +52,8 @@
+   {#each cups.pending as p (p.kind)}
+     <div class="card">
+       <b>{CUP_NAMES[p.kind]} {tr("· сезон")} {p.season}</b>
+-      <span class="hint">{tr("Нагорода: кубок і +")}{CUP_MORALE} {tr("моралі всій команді.")}</span>
++      <span class="hint">{tr('Нагорода: кубок кожній переможниці, фанати +{0}, характеристики +{1} (до стелі); клубу ${2} і +{3} моралі всій команді.',
++        CUP_REWARD[p.kind].fans, CUP_REWARD[p.kind].stat, CUP_REWARD[p.kind].money, CUP_MORALE)}</span>
+       {#each { length: SIZE[p.kind] } as _, i}
+         <select value={picks[i]} onchange={(e) => (picks[i] = e.currentTarget.value)}>
+           <option value="">{tr("Бійчиня")} {i + 1}</option>
+@@ -69,7 +75,22 @@
+   <Bracket {rounds} onfight={running ? onround : undefined} onsim={running ? () => onround() : undefined} />
+ {/if}
+ 
+-<p>{tr("🏆 Твої кубки:")} <b>{cups.past.filter((w) => w.club === game.clubs[game.playerClubId].name).length}</b></p>
++<h4>{tr('Шафа з кубками')}</h4>
++<div class="shelf">
++  {#each league as season (season)}
++    <div class="trophy gold"><span class="icon">🏆</span><b>{tr('Кубок ліги')}</b><small>{tr('Сезон')} {season}</small></div>
++  {/each}
++  {#each winners as w (w.fighter.id)}
++    {#each w.cups as c (c.kind + c.season)}
++      <div class="trophy">
++        <Portrait portrait={w.fighter.portrait} name={w.fighter.name} width={44} height={52} />
++        <b>{c.kind === 'solo' ? '🏆' : '🏅'} {w.fighter.name}</b>
++        <small>{CUP_NAMES[c.kind]} · {tr('Сезон')} {c.season}</small>
++      </div>
++    {/each}
++  {/each}
++</div>
++{#if !league.length && !winners.length}<p class="hint">{tr('Поки порожньо. Виграй лігу або турнір.')}</p>{/if}
+ 
+ {#if cups.past.length}
+   <h4>{tr("Переможці минулих турнірів")}</h4>
+@@ -80,6 +101,12 @@
+ 
+ <style>
+   .hint { opacity: 0.7; font-size: 14px; }
++  .shelf { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
++  .trophy { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 140px; padding: 12px;
++    text-align: center; background: #14141b; border: 1px solid #262632; border-radius: 10px; }
++  .trophy.gold { border-color: #d29922; background: #2a2310; }
++  .trophy small { opacity: 0.6; font-size: 12px; }
++  .icon { font-size: 44px; line-height: 1.2; }
+   .card { display: flex; flex-direction: column; gap: 8px; max-width: 360px; padding: 16px; margin-bottom: 12px;
+     background: #14141b; border: 1px solid #262632; border-top: 3px solid #d29922; border-radius: 10px; }
+   select { background: #1a1a22; color: inherit; font: inherit; border: 1px solid #363644; border-radius: 6px; padding: 8px; }
+diff --git a/src/ui/FighterProfile.svelte b/src/ui/FighterProfile.svelte
+index a00fbd8..d99073b 100644
+--- a/src/ui/FighterProfile.svelte
++++ b/src/ui/FighterProfile.svelte
+@@ -60,6 +60,9 @@
+       </div>
+     </div>
+ 
++    {#each fighter.cups ?? [] as c}
++      <p>🏆 {tr(c.kind === 'solo' ? 'Кубок чемпіонки світу' : 'Кубок командного чемпіонату 3×3')} · {tr('Сезон')} {c.season}</p>
++    {/each}
+     {#each fighter.titles ?? [] as t}
+       <p>🏆 {t}</p>
+     {/each}
+diff --git a/src/ui/Game.svelte b/src/ui/Game.svelte
+index 3396c5d..d96834a 100644
+--- a/src/ui/Game.svelte
++++ b/src/ui/Game.svelte
+@@ -9,7 +9,8 @@
+   import ChoiceScene from './ChoiceScene.svelte';
+   import { createNewGame } from '../core/world';
+   import { hierarchyOf, appointAlpha, resetAlpha, weeklyHierarchy, pendingChallenge, simulateChallenge, resolveChallenge } from '../core/hierarchy';
+-  import { saveGame, type SaveData } from '../core/save';
++  import { saveGame, stashGame, type SaveData, type Slot } from '../core/save';
++  import SaveSlots from './SaveSlots.svelte';
+   import type { Fighter, TrainingFocus, StatKey } from '../core/types';
+   import { simulateFight, applyResult, type FightResult } from '../core/fight';
+   import { buildTimeline, type Frame } from '../core/timeline';
+@@ -17,6 +18,7 @@
+   import FightWindow from './FightWindow.svelte';
+   import FighterProfile from './FighterProfile.svelte';
+   import { potentialHidden } from '../core/scouting';
++  import { rewardLeague, CUP_REWARD } from '../core/trophies';
+   import Flag from './Flag.svelte';
+   import { styleLabels } from '../data/styles';
+   import { matchupLines, STYLE_BONUS } from '../data/styles';
+@@ -64,10 +66,10 @@
+   import HallOfFame from './HallOfFame.svelte';
+   import History from './History.svelte';
+   import { objectiveOf, judgeSeason, MAX_FAILS } from '../core/board';
+-  import { t, i18n, switchLang } from '../i18n.svelte';
++  import { t, i18n, setLang } from '../i18n.svelte';
+   import Calendar from './Calendar.svelte';
+ 
+-  let { playerCode, save, onexit }: { playerCode: string; save: SaveData | null; onexit: () => void } = $props();
++  let { playerCode, save, unsaved, onexit }: { playerCode: string; save: SaveData | null; unsaved: boolean; onexit: () => void } = $props();
+ 
+   // svelte-ignore state_referenced_locally
+   let game = $state(save?.game ?? createNewGame(playerCode));
+@@ -120,12 +122,37 @@
+   // svelte-ignore state_referenced_locally
+   let history = $state<MatchRecord[]>(save?.history ?? []);
+ 
+-  // автозбереження після кожної зміни
+   $effect(() => {
+     stampMorale(game);
+-    saveGame({ game, fixture, history, selectedId });
+   });
+ 
++  // збереження лише вручну: стежимо, чи є незбережені зміни
++  const current = () => ({ game, fixture, history, selectedId });
++  // svelte-ignore state_referenced_locally
++  let savedCopy = unsaved ? '' : JSON.stringify(current());
++  let saving = $state(false);
++  let reloading = false;
++  const dirty = () => JSON.stringify(current()) !== savedCopy;
++
++  function saveTo(slot: Slot) {
++    stampMorale(game);
++    const ok = saveGame(slot, current());
++    if (ok) savedCopy = JSON.stringify(current());
++    notice = { text: ok ? t('Гру збережено в слот {0}.', slot) : t('Не вдалося зберегти гру'), ok };
++    saving = false;
++  }
++
++  function exit() {
++    if (dirty() && !confirm(t('Є незбережений прогрес. Вийти без збереження?'))) return;
++    onexit();
++  }
++
++  function toggleLang() {
++    stashGame(current(), dirty());
++    reloading = true;
++    setLang(i18n.lang === 'uk' ? 'en' : 'uk');
++  }
++
+   let report = $state.raw<{
+     week: number; rows: ReportRow[]; news: string[]; social: string[]; highlights: string[];
+   } | null>(null);
+@@ -280,7 +307,13 @@
+     startCup(game, kind, ids);
+   }
+   function playRound(index?: number) {
++    const open = game.cups?.active?.champion === undefined;
+     cupQueue = playCupRound(game, index);
++    const b = game.cups?.active;
++    if (open && b && b.champion !== undefined && b.entries[b.champion].clubId === game.playerClubId) {
++      const names = b.entries[b.champion].ids.map((id) => game.fighters[id].name).join(', ');
++      notice = { text: tx('🏆 {0}: кубок здобуто! Клуб отримує ${1}.', names, CUP_REWARD[b.kind].money), ok: true };
++    }
+     nextCupFight();
+   }
+ 
+@@ -421,8 +454,10 @@
+       if (payouts) {
+       const mine = payouts.find((p) => p.clubId === game.playerClubId)!;
+       const champion = game.clubs[payouts[0].clubId].name;
++      const leagueCup = rewardLeague(game, payouts[0].clubId);
+       news.unshift(
+         tx('Сезон завершено! Чемпіон: {0}.', tx(champion)),
++        ...(leagueCup ? [leagueCup] : []),
+         tx('Твій клуб посів {0}-те місце.', mine.place),
+         ...sponsorSeason(game, mine.place),
+         ...judgeSeason(game, mine.place),
+@@ -466,6 +501,9 @@
+   }
+   
+ </script>
++
++<svelte:window onbeforeunload={(e) => { if (!reloading && !game.board?.fired && dirty()) e.preventDefault(); }} />
++
+ <main>
+   <aside>
+     <div class="header">
+@@ -498,8 +536,9 @@
+       {/each}
+     </nav>
+ 
+-    <button class="exit" onclick={() => switchLang(i18n.lang === 'uk' ? 'en' : 'uk')}>{i18n.lang === 'uk' ? 'English' : 'Українська'}</button>
+-    <button class="exit" onclick={onexit}>{t('Вийти')}</button>
++    <button class="exit save" onclick={() => (saving = true)}>💾 {t('Зберегти')}</button>
++    <button class="exit second" onclick={toggleLang}>{i18n.lang === 'uk' ? 'English' : 'Українська'}</button>
++    <button class="exit second" onclick={exit}>{t('Вийти')}</button>
+   </aside>
+ 
+   <div class="content">
+@@ -735,6 +774,10 @@
+     </div>
+   {/if}
+ 
++  {#if saving}
++    <SaveSlots mode="save" onpick={saveTo} onclose={() => (saving = false)} />
++  {/if}
++
+   {#if profile}
+     <FighterProfile fighter={profile} hidden={potentialHidden(game, profile.id)} onclose={() => (profileId = null)} />
+   {/if}
+@@ -776,6 +819,8 @@
+     margin-top: auto; background: none; color: inherit; font: inherit; cursor: pointer;
+     padding: 8px 12px; border: 1px solid #363644; border-radius: 6px;
+   }
++  .exit.save { background: #e8335d; border-color: #e8335d; color: #fff; }
++  .exit.second { margin-top: 0; }
+   @media (max-width: 760px) {
+     main { grid-template-columns: 1fr; }
+     aside { position: static; height: auto; }
+diff --git a/src/ui/League.svelte b/src/ui/League.svelte
+index f4838be..2200101 100644
+--- a/src/ui/League.svelte
++++ b/src/ui/League.svelte
+@@ -100,7 +100,7 @@
+       {#each [...league.champions].reverse() as c}
+         <div class="champ">
+           <span>{tr("Сезон")} {c.season}</span>
+-          <span><Flag code={clubs[c.clubId].code} size={20} /> <b>{tx(clubs[c.clubId].name)}</b></span>
++          <span>🏆 <Flag code={clubs[c.clubId].code} size={20} /> <b>{tx(clubs[c.clubId].name)}</b></span>
+         </div>
+       {/each}
+     {/if}
+diff --git a/src/ui/MainMenu.svelte b/src/ui/MainMenu.svelte
+index 6d0776e..8389b62 100644
+--- a/src/ui/MainMenu.svelte
++++ b/src/ui/MainMenu.svelte
+@@ -5,15 +5,13 @@
+   import { roster } from '../data/roster';
+   import Flag from './Flag.svelte';
+   import { OBJECTIVES, TIERS } from '../data/board';
+-  import { loadGame } from '../core/save';
++  import { SLOTS, slotInfo, type Slot } from '../core/save';
++  import SaveSlots from './SaveSlots.svelte';
+ 
+-  let { onstart, oncontinue }: { onstart: (code: string) => void; oncontinue: () => void } = $props();
+-  const hasSave = loadGame() !== null;
++  let { onstart, onload }: { onstart: (code: string) => void; onload: (slot: Slot) => void } = $props();
++  const hasSave = SLOTS.some((slot) => slotInfo(slot));
++  let loading = $state(false);
+ 
+-  function newGame() {
+-    if (hasSave && !confirm(t('Почати нову гру? Поточне збереження буде замінено.'))) return;
+-    step = 'select';
+-  }
+   let step = $state<'title' | 'select'>('title');
+ </script>
+ 
+@@ -31,8 +29,8 @@
+   {#if step === 'title'}
+     <h1>Fight Manager</h1>
+     <p class="sub">{t('Керуй жіночим бойовим клубом')}</p>
+-    {#if hasSave}<button class="big" onclick={oncontinue}>{t('Продовжити')}</button>{/if}
+-    <button class="big" onclick={newGame}>{t('Нова гра')}</button>
++    {#if hasSave}<button class="big" onclick={() => (loading = true)}>{t('Завантажити гру')}</button>{/if}
++    <button class="big" onclick={() => (step = 'select')}>{t('Нова гра')}</button>
+   {:else}
+     <h2>{t('Обери клуб')}</h2>
+     <div class="grid">
+@@ -50,6 +48,10 @@
+   {/if}
+ </div>
+ 
++{#if loading}
++  <SaveSlots mode="load" onpick={onload} onclose={() => (loading = false)} />
++{/if}
++
+ <style>
+   .langs { position: fixed; top: 16px; right: 16px; display: flex; gap: 10px; }
+   .langs button { background: none; border: 2px solid transparent; border-radius: 8px; padding: 4px 6px; cursor: pointer; opacity: 0.55; line-height: 0; }
+diff --git a/src/ui/Roster.svelte b/src/ui/Roster.svelte
+index 1a978f5..a6ba8bb 100644
+--- a/src/ui/Roster.svelte
++++ b/src/ui/Roster.svelte
+@@ -208,6 +208,7 @@
+           {/if}
+           <button class="pick" onclick={() => onrenew(selected.id)}>{tr("Продовжити контракт")}</button>
+           <p><b>{tr("Рекорд:")}</b> {selected.wins} {tr("перемог /")} {selected.losses} {tr("поразок")}</p>
++          {#each selected.cups ?? [] as c}<p>🏆 {tx(c.kind === 'solo' ? 'Кубок чемпіонки світу' : 'Кубок командного чемпіонату 3×3')} · {tx('Сезон')} {c.season}</p>{/each}
+           {#each selected.titles ?? [] as t}<p>🏆 {t}</p>{/each}
+         </div>
+       </div>
+diff --git a/src/ui/SaveSlots.svelte b/src/ui/SaveSlots.svelte
+new file mode 100644
+index 0000000..93d51c9
+--- /dev/null
++++ b/src/ui/SaveSlots.svelte
+@@ -0,0 +1,50 @@
++<script lang="ts">
++  import { t as tr, i18n } from '../i18n.svelte';
++  import { SLOTS, slotInfo, type Slot } from '../core/save';
++  import Flag from './Flag.svelte';
++
++  let { mode, onpick, onclose }: {
++    mode: 'save' | 'load'; onpick: (slot: Slot) => void; onclose: () => void;
++  } = $props();
++
++  const slots = SLOTS.map((slot) => ({ slot, info: slotInfo(slot) }));
++  const date = (ms: number) =>
++    new Date(ms).toLocaleString(i18n.lang === 'en' ? 'en-GB' : 'uk-UA', { dateStyle: 'short', timeStyle: 'short' });
++
++  function pick(slot: Slot, busy: boolean) {
++    if (mode === 'save' && busy && !confirm(tr('Перезаписати слот {0}?', slot))) return;
++    onpick(slot);
++  }
++</script>
++
++<svelte:window onkeydown={(e) => e.key === 'Escape' && onclose()} />
++
++<div class="backdrop" onclick={onclose} role="presentation">
++  <div class="box" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1">
++    <h3>{mode === 'save' ? tr('Зберегти гру') : tr('Завантажити гру')}</h3>
++    {#each slots as { slot, info } (slot)}
++      <button class="slot" disabled={mode === 'load' && !info} onclick={() => pick(slot, !!info)}>
++        <b>{tr('Слот {0}', slot)}</b>
++        {#if info}
++          <span><Flag code={info.code} size={22} /> {tr(info.club)} · {tr('Сезон {0}, тиждень {1}', info.season, info.week)}</span>
++          {#if info.savedAt}<small>{date(info.savedAt)}</small>{/if}
++        {:else}
++          <span class="empty">{tr('Порожньо')}</span>
++        {/if}
++      </button>
++    {/each}
++    <button class="cancel" onclick={onclose}>{tr('Скасувати')}</button>
++  </div>
++</div>
++
++<style>
++  .backdrop { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.75); }
++  .box { display: flex; flex-direction: column; gap: 12px; width: min(380px, 92vw); padding: 20px; background: #14141b; color: #e8e8ee; border: 1px solid #2c2c38; border-radius: 12px; }
++  h3 { margin: 0; }
++  .slot { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; text-align: left; font: inherit; color: inherit; background: #1a1a22; border: 2px solid #2c2c38; border-radius: 10px; cursor: pointer; }
++  .slot:hover:not(:disabled) { border-color: #e8335d; }
++  .slot:disabled { opacity: 0.5; cursor: default; }
++  .slot span { display: flex; align-items: center; gap: 8px; }
++  small, .empty { opacity: 0.6; }
++  .cancel { background: none; border: none; color: #e8335d; font: inherit; cursor: pointer; }
++</style>

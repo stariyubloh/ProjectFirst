@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 import { isStarter } from './starters';
 import type { GameState } from './types';
 import { initMax } from './rating';
@@ -5,7 +6,11 @@ import { updateContracts } from './contracts';
 import type { Fixture, MatchRecord } from '../ui/Dashboard.svelte';
 import { undergroundRoster } from '../data/underground';
 
-const KEY = 'fight-manager-save';
+export const SLOTS = [1, 2] as const;
+export type Slot = (typeof SLOTS)[number];
+const KEY = (slot: Slot) => `fight-manager-save-${slot}`;
+const OLD_KEY = 'fight-manager-save';   // єдине автозбереження з попередніх версій
+const RESUME = 'fight-manager-resume';  // тимчасова копія на час перемикання мови
 const VERSION = 1;
 
 export type SaveData = {
@@ -14,28 +19,40 @@ export type SaveData = {
   fixture: Fixture;
   history: MatchRecord[];
   selectedId: string;
+  savedAt?: number;
 };
+type GameData = Omit<SaveData, 'version' | 'savedAt'>;
 
-export function saveGame(data: Omit<SaveData, 'version'>) {
-  // stringify поза try: Svelte має прочитати всі поля, щоб ефект стежив за змінами
-  const json = JSON.stringify({ version: VERSION, ...data });
+// старе автозбереження переносимо в перший слот
+try {
+  const old = localStorage.getItem(OLD_KEY);
+  if (old && !localStorage.getItem(KEY(1))) localStorage.setItem(KEY(1), old);
+  if (old) localStorage.removeItem(OLD_KEY);
+} catch (e) {
+  console.error(e);
+}
+
+export function saveGame(slot: Slot, data: GameData): boolean {
   try {
-    localStorage.setItem(KEY, json);
+    localStorage.setItem(KEY(slot), JSON.stringify({ version: VERSION, savedAt: Date.now(), ...data }));
+    return true;
   } catch (e) {
-    console.error('Не вдалося зберегти гру', e);
+    console.error(tx('Не вдалося зберегти гру'), e);
+    return false;
   }
 }
 
-export function loadGame(): SaveData | null {
+function parse(json: string | null): SaveData | null {
   try {
-    const data = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    const data = JSON.parse(json ?? 'null');
     if (data?.version !== VERSION) return null;
     if (data.game.board?.fired) return null;   // після звільнення кар'єру не продовжити
     // старі збереження не мають полів Залу слави
     data.game.seasonStats ??= {};
     data.game.hallOfFame ??= [];
     data.game.league.myResults ??= {};
-    data.game.facilities ??= { gym: 0, rehab: 0 };
+    data.game.facilities ??= { gym: 0, rehab: 0, academy: 0 };
+    data.game.facilities.academy ??= 0;
     data.game.relations ??= {};
     data.game.relNews ??= [];
     data.game.training ??= { team: 5, plans: {}, last: {} };
@@ -48,6 +65,48 @@ export function loadGame(): SaveData | null {
     }
     updateContracts(data.game);
     return data;
+  } catch {
+    return null;
+  }
+}
+
+export function loadGame(slot: Slot): SaveData | null {
+  try {
+    return parse(localStorage.getItem(KEY(slot)));
+  } catch {
+    return null;
+  }
+}
+
+// Коротко про слот для меню; null, якщо слот порожній
+export function slotInfo(slot: Slot) {
+  const data = loadGame(slot);
+  if (!data) return null;
+  const { game } = data;
+  return {
+    code: game.clubs[game.playerClubId].code,
+    club: game.clubs[game.playerClubId].name,
+    season: game.league.season,
+    week: game.week,
+    savedAt: data.savedAt,
+  };
+}
+
+// Перемикання мови перезавантажує сторінку: незбережену партію тримаємо тимчасово
+export function stashGame(data: GameData, unsaved: boolean) {
+  try {
+    sessionStorage.setItem(RESUME, JSON.stringify({ version: VERSION, unsaved, ...data }));
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+export function takeStash(): { save: SaveData; unsaved: boolean } | null {
+  try {
+    const json = sessionStorage.getItem(RESUME);
+    sessionStorage.removeItem(RESUME);
+    const save = parse(json);
+    return save && { save, unsaved: !!(save as SaveData & { unsaved?: boolean }).unsaved };
   } catch {
     return null;
   }

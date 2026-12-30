@@ -102,7 +102,7 @@ export function createNewGame(playerCode: string): GameState {
   const state: GameState = {
     week: 1, clubs: {}, fighters: {},
     playerClubId: `c_${known ? playerCode : roster[0].code}`,
-    facilities: { gym: 0, rehab: 0 },
+    facilities: { gym: 0, rehab: 0, academy: 0 },
     freeAgents: [],
     nextAgentId: 0,
     training: { team: 5, plans: {}, last: {} },
@@ -165,6 +165,33 @@ export function rookieFighter(
   };
   initMax(f);
   state.fighters[f.id] = f;
+  return f;
+}
+
+// Повністю випадкова випускниця академії; до складу й state.fighters її ще не додано
+export function academyFighter(
+  state: GameState, potential: Potential, portrait: string, others: Fighter[],
+): Fighter {
+  const used = new Set<string>();
+  for (const f of [...Object.values(state.fighters), ...others]) {
+    const c = countries.find((x) => x.name === f.country);
+    if (c) used.add(`${c.code}:${f.name}`);
+  }
+  const country = countries[rand(0, countries.length - 1)];
+  const name = pickName(country, used);
+  const level = rand(46, 60);
+  const stat = () => level + rand(-8, 8);
+  const stats = { strength: stat(), speed: stat(), technique: stat(), stamina: stat(), toughness: stat() };
+  const age = rand(17, 20);
+  const mainStyle: Style = allStyles[rand(0, allStyles.length - 1)];
+  const archetype = pickArchetype({ name, age, stats, potential });
+  const f: Fighter = {
+    id: `fa${state.nextAgentId++}`, name, country: country.name, portrait,
+    age, mainStyle, archetype, potential, stats,
+    fresh: true, morale: 70, fatigue: 0, wins: 0, losses: 0,
+    salary: Math.round(salaryOf(Object.values(stats)) * ARCHETYPES[archetype].fx.salary),
+  };
+  initMax(f);
   return f;
 }
 

@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 // Спонсори: єдине регулярне джерело грошей твого клубу. Контракт на 2 сезони.
 import type { GameState } from './types';
 
@@ -8,18 +9,18 @@ export type Sponsor = {
 };
 // Три рівні: вищі відкриваються результатами й назавжди
 export const LEVELS = [
-  { level: 1, title: 'Стартові', unlock: 'Доступні одразу.' },
-  { level: 2, title: 'Національні', unlock: 'Виграй лігу або будь-який турнір.' },
-  { level: 3, title: 'Світові', unlock: 'Виграй за один сезон усе: лігу та всі його турніри.' },
+  { level: 1, title: tx('Стартові'), unlock: tx('Доступні одразу.') },
+  { level: 2, title: tx('Національні'), unlock: tx('Виграй лігу або будь-який турнір.') },
+  { level: 3, title: tx('Світові'), unlock: tx('Виграй за один сезон усе: лігу та всі його турніри.') },
 ] as const;
 
 export const SPONSORS: Sponsor[] = [
-  { id: 'nova',  level: 1, name: 'Nova Bank',  tag: 'Збалансований',  sign: 6000,  weekly: 4000, top8: 6000,  champion: 8000,  solo: 4000,  team: 6000 },
-  { id: 'iron',  level: 1, name: 'Iron Gym',   tag: 'Щедрий щотижня', sign: 3000,  weekly: 4250, top8: 4000,  champion: 4000,  solo: 2000,  team: 3000 },
-  { id: 'fuel',  level: 2, name: 'FitFuel',    tag: 'Великий аванс',  sign: 50000, weekly: 5500, top8: 10000, champion: 15000, solo: 8000,  team: 12000 },
-  { id: 'titan', level: 2, name: 'Titan Wear', tag: 'За чемпіонство', sign: 15000, weekly: 5400, top8: 12000, champion: 40000, solo: 10000, team: 14000 },
-  { id: 'arena', level: 3, name: 'Arena TV',   tag: 'За турніри',     sign: 60000, weekly: 8000, top8: 20000, champion: 40000, solo: 60000, team: 80000 },
-  { id: 'apex',  level: 3, name: 'Apex Global', tag: 'Щедрий щотижня', sign: 80000, weekly: 9500, top8: 20000, champion: 50000, solo: 30000, team: 40000 },
+  { id: 'nova',  level: 1, name: 'Nova Bank',  tag: tx('Збалансований'),  sign: 6000,  weekly: 4000, top8: 6000,  champion: 8000,  solo: 4000,  team: 6000 },
+  { id: 'iron',  level: 1, name: 'Iron Gym',   tag: tx('Щедрий щотижня'), sign: 3000,  weekly: 4250, top8: 4000,  champion: 4000,  solo: 2000,  team: 3000 },
+  { id: 'fuel',  level: 2, name: 'FitFuel',    tag: tx('Великий аванс'),  sign: 50000, weekly: 5500, top8: 10000, champion: 15000, solo: 8000,  team: 12000 },
+  { id: 'titan', level: 2, name: 'Titan Wear', tag: tx('За чемпіонство'), sign: 15000, weekly: 5400, top8: 12000, champion: 40000, solo: 10000, team: 14000 },
+  { id: 'arena', level: 3, name: 'Arena TV',   tag: tx('За турніри'),     sign: 60000, weekly: 8000, top8: 20000, champion: 40000, solo: 60000, team: 80000 },
+  { id: 'apex',  level: 3, name: 'Apex Global', tag: tx('Щедрий щотижня'), sign: 80000, weekly: 9500, top8: 20000, champion: 50000, solo: 30000, team: 40000 },
 ];
 
 // Відкритий рівень рахується з історії перемог, тому працює й зі старими збереженнями
@@ -38,10 +39,10 @@ const pay = (state: GameState, sum: number) => { state.clubs[state.playerClubId]
 
 export function signSponsor(state: GameState, id: string): string {
   const s = SPONSORS.find((x) => x.id === id);
-  if (!s || state.sponsor || s.level > sponsorLevel(state)) return 'Зараз не можна підписати спонсора.';
+  if (!s || state.sponsor || s.level > sponsorLevel(state)) return tx('Зараз не можна підписати спонсора.');
   state.sponsor = { id, until: state.league.season + SPONSOR_SEASONS - 1 };
   pay(state, s.sign);
-  return `Підписано контракт зі спонсором ${s.name}: +$${s.sign}.`;
+  return tx('Підписано контракт зі спонсором {0}: +${1}.', s.name, s.sign);
 }
 
 export function sponsorWeekly(state: GameState) {
@@ -58,10 +59,10 @@ export function sponsorSeason(state: GameState, place: number): string[] {
   if (!s) return [];
   const news: string[] = [];
   const sum = (place <= 8 ? s.top8 : 0) + (place === 1 ? s.champion : 0);
-  if (sum) { pay(state, sum); news.push(`${s.name} платить за підсумки сезону: +$${sum}.`); }
+  if (sum) { pay(state, sum); news.push(tx('{0} платить за підсумки сезону: +${1}.', s.name, sum)); }
   if (state.league.season > state.sponsor!.until) {
     delete state.sponsor;
-    news.push(`Контракт зі спонсором ${s.name} закінчився. Обери нового.`);
+    news.push(tx('Контракт зі спонсором {0} закінчився. Обери нового.', s.name));
   }
   return news;
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import type { Fighter } from '../core/types';
   import { ARCHETYPES } from '../data/archtypes';
@@ -18,7 +19,7 @@
       <button onclick={onclose} aria-label={tr("Закрити")}>×</button>
     </header>
     <p class="intro">
-      {tr("Виступає за:")} {fighter.country}{tr(". Рекорд")} {fighter.wins}–{fighter.losses}.
+      {tr("Виступає за:")} {tx(fighter.country)}{tr(". Рекорд")} {fighter.wins}–{fighter.losses}.
       {ARCHETYPES[fighter.archetype].tagline}{tr(". Зараз мораль")} <b>{fighter.morale}%</b>.
     </p>
     <div class="filters">
@@ -31,7 +32,7 @@
         <li>
           <b class={e.d > 0 ? 'up' : 'down'}>{e.d > 0 ? '+' : ''}{e.d}</b>
           <span>{e.why}</span>
-          <small>{e.w === undefined ? '' : `С${e.s} · Т${e.w}`} · {e.v}%</small>
+          <small>{e.w === undefined ? '' : tx('С{0} · Т{1}', e.s ?? 0, e.w)} · {e.v}%</small>
         </li>
       {:else}
         <li class="empty">{tr("Поки що нічого не зачепило її за живе.")}</li>

@@ -1,0 +1,56 @@
+// Нагороди за перемоги: кубок ліги дістається клубу, кубок турніру кожній переможниці
+import { t as tx } from '../i18n.svelte';
+import { moveMorale } from './morale';
+import { fansOf } from './press';
+import { maxStat } from './rating';
+import type { Fighter, GameState } from './types';
+import type { CupKind } from './cups';
+
+export const LEAGUE_REWARD = { money: 30000, fans: 5, morale: 10 };
+export const CUP_REWARD: Record<CupKind, { money: number; fans: number; stat: number }> = {
+  solo: { money: 15000, fans: 15, stat: 2 },
+  team: { money: 24000, fans: 8, stat: 1 },
+};
+
+const addFans = (f: Fighter, by: number) => { f.fans = Math.min(100, fansOf(f) + by); };
+
+// Твій клуб отримує гроші, а дівчата фанатів і мораль. ШІ-клуби вже мають свої призові за місце.
+export function rewardLeague(state: GameState, championClubId: string): string | null {
+  if (championClubId !== state.playerClubId) return null;
+  const club = state.clubs[championClubId];
+  club.money += LEAGUE_REWARD.money;
+  for (const id of club.fighterIds) {
+    const f = state.fighters[id];
+    addFans(f, LEAGUE_REWARD.fans);
+    moveMorale(f, LEAGUE_REWARD.morale, tx('Клуб виграв лігу'));
+  }
+  return tx('🏆 Кубок ліги твій! +${0}, дівчатам фанати +{1} і мораль +{2}.',
+    LEAGUE_REWARD.money, LEAGUE_REWARD.fans, LEAGUE_REWARD.morale);
+}
+
+// Переможниці турніру: особистий кубок, фанати та досвід (характеристики в межах стелі)
+export function rewardCup(state: GameState, kind: CupKind, season: number, clubId: string, ids: string[]) {
+  const reward = CUP_REWARD[kind];
+  const club = state.clubs[clubId];
+  for (const id of ids) {
+    const f = state.fighters[id];
+    (f.cups ?? (f.cups = [])).push({ kind, season, club: club.name });
+    addFans(f, reward.fans);
+    for (const key of Object.keys(f.stats) as (keyof Fighter['stats'])[]) {
+      f.stats[key] = Math.max(f.stats[key], Math.min(maxStat(f, key), f.stats[key] + reward.stat));
+    }
+  }
+  if (clubId === state.playerClubId) club.money += reward.money;
+}
+
+// Кубки ліги клубу: сезони, які він виграв
+export const leagueCups = (state: GameState, clubId: string) =>
+  state.league.champions.filter((c) => c.clubId === clubId).map((c) => c.season);
+
+// Дівчата, які здобули кубки за цей клуб (навіть якщо вже пішли)
+export const cupWinners = (state: GameState, clubId: string) => {
+  const name = state.clubs[clubId].name;
+  return Object.values(state.fighters)
+    .map((f) => ({ fighter: f, cups: (f.cups ?? []).filter((c) => c.club === name) }))
+    .filter((w) => w.cups.length > 0);
+};

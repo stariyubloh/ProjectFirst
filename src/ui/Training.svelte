@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import type { Fighter, StatKey, TrainingFocus, TrainingPlan, TrainingReport } from '../core/types';
   import { DECLINE_AGE } from '../core/ages';
@@ -40,21 +41,21 @@
   const planOf = (id: string): TrainingPlan => plans[id] ?? { focus: 'general', intensity: null };
 
   function describe(i: number): string {
-    return `Шанс росту ×${gainFactor(i).toFixed(2)} · точність фокусу ${Math.round(focusAccuracy(i) * 100)}%`
-      + ` · подвійний приріст ${Math.round(doubleChance(i) * 100)}%`
-      + ` · втома +${Math.round(fatigueGain(i))} за тиждень (відновлення −10)`;
+    return tx('Шанс росту ×{0} · точність фокусу {1}%', gainFactor(i).toFixed(2), Math.round(focusAccuracy(i) * 100))
+      + tx(' · подвійний приріст {0}%', Math.round(doubleChance(i) * 100))
+      + tx(' · втома +{0} за тиждень (відновлення −10)', Math.round(fatigueGain(i)));
   }
 
   function report(id: string): string {
     const r = last[id];
     if (!r) return tr("Немає даних");
     const parts = (Object.entries(r.gains) as [StatKey, number][]).map(([k, v]) => `+${v} ${statLabels[k]}`);
-    const fat = r.fatigue === 0 ? tr("втома 0") : `втома ${r.fatigue > 0 ? '+' : ''}${r.fatigue}`;
-    return `${parts.length ? parts.join(', ') : tr("без росту")} · ${fat}`;
+    const fat = r.fatigue === 0 ? tr("втома 0") : tx('втома {0}{1}', r.fatigue > 0 ? '+' : '', r.fatigue);
+    return tx('{0} · {1}', parts.length ? parts.join(', ') : tr("без росту"), fat);
   }
 </script>
 
-<h2>Тренування</h2>
+<h2>{tx('Тренування')}</h2>
 <p class="sub">{tr("Налаштуй навантаження для команди й для кожної бійчині окремо.")}</p>
 
 <section class="team">
@@ -83,7 +84,7 @@
   <table>
     <thead>
       <tr>
-        <th>{tr("Бійчиня")}</th><th>{tr("Потенціал")}</th><th>Втома</th>
+        <th>{tr("Бійчиня")}</th><th>{tr("Потенціал")}</th><th>{tx('Втома')}</th>
         <th>{tr("Фокус тренування")}</th><th>{tr("Інтенсивність")}</th><th>{tr("Минулий тиждень")}</th>
       </tr>
     </thead>
@@ -92,7 +93,7 @@
         <tr>
           <td>
             <b>{f.name}</b>
-            <small>Вік {f.age} · {ARCHETYPES[f.archetype].label}{f.age >= DECLINE_AGE ? tr(" · лише техніка") : ''}</small>
+            <small>{tx('Вік')} {f.age} · {ARCHETYPES[f.archetype].label}{f.age >= DECLINE_AGE ? tr(" · лише техніка") : ''}</small>
           </td>
           <td class="c">
             <Stars value={f.potential} size={13} />

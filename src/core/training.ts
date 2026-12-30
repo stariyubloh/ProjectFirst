@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 import { moveMorale } from './morale';
 import { trainingBoost } from './motives';
 import type { GameState, Fighter, StatKey, TrainingFocus, TrainingPlan, TrainingReport } from './types';
@@ -46,7 +47,7 @@ export function trainWeekly(state: GameState) {
 
     if (plan.focus === 'rest' || f.injury) {
       f.fatigue = clamp(f.fatigue - 22);
-      moveMorale(f, 2, f.injury ? 'Спокійно відновлюється після травми' : 'Тиждень відпочинку');
+      moveMorale(f, 2, f.injury ? tx('Спокійно відновлюється після травми') : tx('Тиждень відпочинку'));
     } else {
         // ветеранки шліфують лише техніку, і повільніше
         const base = f.age <= 22 ? 0.5 : f.age <= 26 ? 0.3 : f.age < DECLINE_AGE ? 0.15 : 0.05;

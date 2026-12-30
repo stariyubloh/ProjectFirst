@@ -6,8 +6,13 @@ const read = (): Lang => { try { return localStorage.getItem('lang') === 'en' ? 
 export const i18n = $state({ lang: read() });
 
 export function setLang(lang: Lang) {
-  i18n.lang = lang;
-  try { localStorage.setItem('lang', lang); } catch { /* лише до перезавантаження */ }
+  if (lang === i18n.lang) return;
+  try {
+    localStorage.setItem('lang', lang);
+    location.reload();   // тексти в даних (архетипи, стилі, стосунки) обчислюються один раз при завантаженні
+  } catch {
+    i18n.lang = lang;
+  }
 }
 
 export const t = (key: string, ...args: (string | number)[]) =>

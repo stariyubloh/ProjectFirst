@@ -1,15 +1,16 @@
+import { t as tx } from '../i18n.svelte';
 export type Style =
   | 'boxing' | 'wrestling' | 'taekwondo' | 'jiujitsu'
   | 'muaitai' | 'karate' | 'judo';
 
 export const styleLabels: Record<Style, string> = {
-  boxing: 'Бокс',
-  wrestling: 'Боротьба',
-  taekwondo: 'Тхеквондо',
-  jiujitsu: 'Джиу-джитсу',
-  muaitai: 'Муай-тай',
-  karate: 'Карате',
-  judo: 'Дзюдо',
+  boxing: tx('Бокс'),
+  wrestling: tx('Боротьба'),
+  taekwondo: tx('Тхеквондо'),
+  jiujitsu: tx('Джиу-джитсу'),
+  muaitai: tx('Муай-тай'),
+  karate: tx('Карате'),
+  judo: tx('Дзюдо'),
 };
 
 export const allStyles = Object.keys(styleLabels) as Style[];
@@ -36,6 +37,6 @@ export function styleModifier(mine: Style, theirs: Style): number {
 // Підказка в інтерфейсі будується сама зі списку beats
 export const matchupLines: string[] = allStyles.flatMap((s) =>
   beats[s].length
-    ? [`${styleLabels[s]} сильніший за: ${beats[s].map((x) => styleLabels[x]).join(', ')}`]
+    ? [tx('{0} сильніший за: {1}', styleLabels[s], beats[s].map((x) => styleLabels[x]).join(', '))]
     : [],
 );

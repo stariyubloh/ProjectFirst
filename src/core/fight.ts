@@ -1,3 +1,4 @@
+import { t as tx } from '../i18n.svelte';
 import { moveMorale } from './morale';
 import { kindBetween } from './relations';
 import { motiveBonus, furious, motivesAfterFight } from './motives';
@@ -37,7 +38,7 @@ export const power = (f: Fighter) =>
 const pct = (m: number) => `${m > 0 ? '+' : ''}${Math.round(m * 100)}%`;
 
 function styleLine(f: Fighter, style: Style, mod: number): string {
-  return `${f.name}: ${styleLabels[style]}, вплив стилю ${pct(mod)}`;
+  return tx('{0}: {1}, вплив стилю {2}', f.name, styleLabels[style], pct(mod));
 }
 
 export function simulateFight(a: Fighter, b: Fighter, kind: RelationKind | null = null, big = false): FightResult {
@@ -67,19 +68,19 @@ for (let r = 1; scoreA < WIN_ROUNDS && scoreB < WIN_ROUNDS; r++) {
   rounds.push({ winner: pa > pb ? 0 : 1, gap, ko });
 
   if (ko) {
-    log.push(`Раунд ${r}: ${roundWinner.name} нокаутує ${roundLoser.name}!`);
-    return { winnerId: roundWinner.id, loserId: roundLoser.id, method: `нокаут у раунді ${r}`, log, styles, rounds };
+    log.push(tx('Раунд {0}: {1} нокаутує {2}!', r, roundWinner.name, roundLoser.name));
+    return { winnerId: roundWinner.id, loserId: roundLoser.id, method: tx('нокаут у раунді {0}', r), log, styles, rounds };
   }
 
   if (pa > pb) scoreA++; else scoreB++;
-  log.push(`Раунд ${r}: перемагає ${roundWinner.name}`);
+  log.push(tx('Раунд {0}: перемагає {1}', r, roundWinner.name));
 }
 
   const winner = scoreA > scoreB ? a : b;
   const loser = winner === a ? b : a;
   return {
     winnerId: winner.id, loserId: loser.id,
-    method: `рішення суддів ${Math.max(scoreA, scoreB)}:${Math.min(scoreA, scoreB)}`, log,
+    method: tx('рішення суддів {0}:{1}', Math.max(scoreA, scoreB), Math.min(scoreA, scoreB)), log,
     styles, rounds,
   };
 }
@@ -106,8 +107,8 @@ export function applyResult(state: GameState, res: FightResult) {
   const rl = mine.has(l.id) ? rehabFactor(state) : 1;
   w.fatigue = Math.min(100, w.fatigue + Math.round(15 * fw.fatigue * rw));
   l.fatigue = Math.min(100, l.fatigue + Math.round(25 * fl.fatigue * rl));
-  moveMorale(w, Math.round(8 * fw.moraleWin), `Перемога над ${l.name} (${res.method})`);
-  moveMorale(l, -Math.round(10 * fl.moraleLoss), `Поразка від ${w.name} (${res.method})`);
+  moveMorale(w, Math.round(8 * fw.moraleWin), tx('Перемога над {0} ({1})', l.name, res.method));
+  moveMorale(l, -Math.round(10 * fl.moraleLoss), tx('Поразка від {0} ({1})', w.name, res.method));
   recordFight(state, res);
   recordSeasonStats(state, res);
   recordMyFight(state, res);
