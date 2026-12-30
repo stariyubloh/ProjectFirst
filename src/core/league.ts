@@ -142,6 +142,28 @@ export function tableOf(league: LeagueState): TableRow[] {
       a.clubId.localeCompare(b.clubId));
 }
 
+// Топ за всі завершені сезони: очки, далі перемоги й різниця раундів
+export function allTimeTableOf(league: LeagueState): TableRow[] {
+  return Object.keys(league.standings)
+    .map((clubId) => {
+      const s = league.allTime?.[clubId] ?? emptyStanding();
+      return { ...s, clubId, diff: s.roundsWon - s.roundsLost };
+    })
+    .sort((a, b) =>
+      b.points - a.points || b.wins - a.wins || b.diff - a.diff || a.clubId.localeCompare(b.clubId));
+}
+
+// Додати підсумки сезону до загального топу
+function addToAllTime(lg: LeagueState) {
+  lg.allTime ??= {};
+  for (const [clubId, s] of Object.entries(lg.standings)) {
+    lg.allTime[clubId] ??= emptyStanding();
+    const total = lg.allTime[clubId];
+    for (const key of Object.keys(s) as (keyof Standing)[]) total[key] += s[key];
+  }
+  lg.allTimeSeasons = (lg.allTimeSeasons ?? 0) + 1;
+}
+
 export type SeasonPayout = { clubId: string; place: number; prize: number };
 
 // Перейти до наступного туру; після останнього починається новий сезон.
@@ -161,7 +183,8 @@ export function finishRound(state: GameState): SeasonPayout[] | null {
   lg.champions.push({ season: lg.season, clubId: table[0].clubId });
    }
       inductSeason(state, lg.season, tableOf(lg)[0].clubId);
-    state.seasonStats = {};    
+    state.seasonStats = {};
+  addToAllTime(lg);
   lg.season++;
   lg.round = 0;
   lg.myResults = {};

@@ -159,4 +159,9 @@
     .stats { gap: 8px; }
     .panel { padding: 10px; }
   }
+  .fighter img {
+  width: 90px; height: 90px; border-radius: 50%; object-fit: cover;
+  object-position: top;   /* додати */
+  border: 3px solid #ffcc00; box-shadow: 0 0 16px #ffcc0066;
+} 
 </style>

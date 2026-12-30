@@ -12,7 +12,7 @@ import type { Club, Fighter, GameState, Potential } from './types';
 export const INTAKE = 3;
 const PORTRAITS = 132;
 const PREMIUM: Record<Potential, number> = { 1: 0, 2: 0, 3: 2000, 4: 8000, 5: 20000 };
-const AI_RESERVE = 20000;   // стільки ШІ-клуб залишає на зарплати
+const AI_RESERVE = 20000;
 
 export const academyPrice = (f: Fighter) => signFee(f.salary) + PREMIUM[f.potential];
 export const academyLevel = (state: GameState) => state.facilities.academy ?? 0;

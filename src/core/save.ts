@@ -1,3 +1,4 @@
+import { restoreCups } from './trophies';
 import { t as tx } from '../i18n.svelte';
 import { isStarter } from './starters';
 import type { GameState } from './types';
@@ -63,6 +64,7 @@ function parse(json: string | null): SaveData | null {
       const place = Number(f.id.slice(2));                  // 'ug7' → 7
       f.portrait = `p${undergroundRoster[place - 1][3]}.jpg`; // [3] — номер портрета
     }
+    restoreCups(data.game);
     updateContracts(data.game);
     return data;
   } catch {

@@ -110,6 +110,8 @@ export type LeagueState = {
   schedule: LeagueMatch[][];
   standings: Record<string, Standing>;
   champions: { season: number; clubId: string }[];
+  allTime?: Record<string, Standing>;   // сума за завершені сезони
+  allTimeSeasons?: number;              // скільки сезонів у цій сумі
   myResults: Record<number, 'W' | 'L'>;   // результати матчів твого клубу за номером туру
 };
 

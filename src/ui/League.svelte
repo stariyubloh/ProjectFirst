@@ -6,7 +6,7 @@
   import { styleLabels } from '../data/styles';
   import Flag from './Flag.svelte';
   import Portrait from './Portrait.svelte';
-  import { tableOf, prizeFor } from '../core/league';
+  import { tableOf, allTimeTableOf, prizeFor } from '../core/league';
 
   let { league, clubs, playerClubId, fighters, onprofile }: {
     league: LeagueState;
@@ -16,6 +16,10 @@
     onprofile: (id: string) => void;
   } = $props();
 
+
+  let view = $state<'season' | 'top'>('season');
+  let top = $derived(allTimeTableOf(league));
+  const titles = (clubId: string) => league.champions.filter((c) => c.clubId === clubId).length;
 
   let openClubId = $state<string | null>(null);
   let openClub = $derived(openClubId ? clubs[openClubId] : null);
@@ -30,6 +34,12 @@
 </script>
 
 <h2>{tr("Таблиця ліги")}</h2>
+<div class="tabs">
+  <button class:active={view === 'season'} onclick={() => (view = 'season')}>{tr("Поточний сезон")}</button>
+  <button class:active={view === 'top'} onclick={() => (view = 'top')}>🏅 {tr("Топ за всі сезони")}</button>
+</div>
+
+{#if view === 'season'}
 <p class="sub">
   {tr("Сезон")} {league.season} {tr("· тур")} {league.round + 1} {tr("з")} {league.schedule.length}{tr(". Усі клуби грають між собою, перемога дає 3 очки.")}
 </p>
@@ -106,6 +116,50 @@
     {/if}
   </section>
 </div>
+{:else}
+<section class="box">
+  <h3>{tr("Топ за всі сезони")}</h3>
+  {#if !league.allTimeSeasons}
+    <p class="empty">{tr("Топ з’явиться після завершення сезону.")}</p>
+  {:else}
+    <p class="sub">{tr("Враховано сезонів: {0}", league.allTimeSeasons)}</p>
+    <div class="wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="l">{tr("Поз.")}</th>
+            <th class="l">{tx('Клуб')}</th>
+            <th title={tr("Перемоги")}>{tx('В')}</th>
+            <th title={tr("Поразки")}>{tx('П')}</th>
+            <th title={tr("Титули")}>🏆</th>
+            <th>{tr("Очки")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each top as r, i (r.clubId)}
+            <tr class:me={r.clubId === playerClubId} class:leader={i === 0}>
+              <td class="l pos">{i + 1}</td>
+              <td class="l">
+                <span class="club">
+                  <Flag code={clubs[r.clubId].code} size={22} />
+                  <button class="clublink" onclick={() => (openClubId = r.clubId)}
+                    title={tr("Показати склад")}>{tx(clubs[r.clubId].name)}</button>
+                  {#if r.clubId === playerClubId}<em>{tr("твій клуб")}</em>{/if}
+                </span>
+              </td>
+              <td>{r.wins}</td>
+              <td>{r.losses}</td>
+              <td>{titles(r.clubId)}</td>
+              <td class="pts">{r.points}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+  {/if}
+</section>
+{/if}
+
 {#if openClub}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="backdrop" onclick={() => (openClubId = null)} role="presentation">
@@ -135,6 +189,12 @@
 {/if}
 <style>
   h2 { margin: 0; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .tabs button {
+    background: #14141b; border: 1px solid #2c2c38; border-radius: 8px;
+    color: inherit; font: inherit; padding: 8px 14px; cursor: pointer;
+  }
+  .tabs button.active { border-color: #e8335d; background: #25141b; }
   h3 { margin: 0 0 12px; color: #f2c230; font-size: 18px; }
   .sub { opacity: 0.7; margin: 4px 0 16px; }
 

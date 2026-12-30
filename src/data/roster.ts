@@ -34,7 +34,7 @@ export const roster: RosterClub[] = [
     ],
   },
   {
-    code: 'es', club: 'Іспанія', country: 'Іспанія',
+    code: 'fr', club: 'Франція', country: 'Франція',
     fighters: [
       ['Lucía', 31, 64, 68, 56, 70, 54, 13,'wrestling' ,  3,'showboat'],
       ['Martina', 31, 76, 48, 66, 58, 74, 14,'wrestling' , 3,'iceQueen'],
@@ -45,7 +45,7 @@ export const roster: RosterClub[] = [
     ],
   },
   {
-    code: 'fr', club: 'Франція', country: 'Франція',
+    code: 'es', club: 'Іспанія', country: 'Іспанія',
     fighters: [
       ['Camille', 23, 58, 74, 68, 60, 52, 19,'boxing' ,3,'berserker'],
       ['Manon', 42, 66, 56, 72, 62, 60, 20,'wrestling' , 3, 'veteran'],
@@ -78,7 +78,7 @@ export const roster: RosterClub[] = [
     ],
   },
   {
-    code: 'se', club: 'Швеція', country: 'Швеція',
+    code: 'ru', club: 'Росія', country: 'Росія',
     fighters: [
       ['Astrid', 30, 68, 62, 64, 66, 58, 37,'jiujitsu' ,2,'rebel'],
       ['Saga', 28, 56, 74, 58, 70, 50, 38,'boxing' , 3,'iceQueen'],
@@ -122,7 +122,7 @@ export const roster: RosterClub[] = [
     ],
   },
   {
-    code: 'br', club: 'Бразилія', country: 'Бразилія',
+    code: 'cn', club: 'Китай', country: 'Китай',
     fighters: [
       ['Camila', 23, 62, 68, 66, 64, 56, 61, 'jiujitsu', 4],
       ['Beatriz', 27, 72, 54, 70, 60, 68, 62, 'judo', 3],
@@ -133,7 +133,7 @@ export const roster: RosterClub[] = [
     ],
   },
   {
-    code: 'ro', club: 'Румунія', country: 'Румунія',
+    code: 'kr', club: 'Південна Корея', country: 'Південна Корея',
     fighters: [
       ['Andreea', 25, 66, 60, 68, 62, 62, 67, 'karate', 3],
       ['Ioana', 21, 56, 72, 58, 68, 50, 68, 'muaitai', 4],
@@ -155,7 +155,7 @@ export const roster: RosterClub[] = [
     ],
   },
   {
-    code: 'cn', club: 'Китай', country: 'Китай',
+    code: 'br', club: 'Бразилія', country: 'Бразилія',
     fighters: [
       ['Mei', 22, 58, 74, 68, 62, 50, 79, 'wrestling', 4],
       ['Lan', 26, 64, 62, 72, 60, 58, 80, 'judo', 3],
@@ -166,7 +166,7 @@ export const roster: RosterClub[] = [
     ],
   },
   {
-    code: 'tr', club: 'Туреччина', country: 'Туреччина',
+    code: 'nl', club: 'Нідерланди', country: 'Нідерланди',
     fighters: [
       ['Elif', 24, 66, 62, 66, 62, 62, 85, 'karate', 3],
       ['Zeynep', 20, 54, 74, 58, 68, 48, 86, 'wrestling', 5],
@@ -177,7 +177,7 @@ export const roster: RosterClub[] = [
     ],
   },  
   {
-    code: 'pt', club: 'Португалія', country: 'Португалія',
+    code: 'ro', club: 'Румунія', country: 'Румунія',
     fighters: [
       ['Inês', 23, 60, 70, 66, 64, 54, 91, 'boxing', 4],
       ['Matilde', 20, 52, 76, 56, 68, 46, 92, 'taekwondo', 5],

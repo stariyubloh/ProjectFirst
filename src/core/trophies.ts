@@ -34,13 +34,27 @@ export function rewardCup(state: GameState, kind: CupKind, season: number, clubI
   const club = state.clubs[clubId];
   for (const id of ids) {
     const f = state.fighters[id];
-    (f.cups ?? (f.cups = [])).push({ kind, season, club: club.name });
+    // новий масив, а не push: у $state перший запис у щойно створений масив губиться
+    f.cups = [...(f.cups ?? []), { kind, season, club: club.name }];
     addFans(f, reward.fans);
     for (const key of Object.keys(f.stats) as (keyof Fighter['stats'])[]) {
       f.stats[key] = Math.max(f.stats[key], Math.min(maxStat(f, key), f.stats[key] + reward.stat));
     }
   }
   if (clubId === state.playerClubId) club.money += reward.money;
+}
+
+// Повертає кубки, які попередня версія не записала: історія турнірів їх пам'ятає
+export function restoreCups(state: GameState) {
+  for (const { kind, season, club, names } of state.cups?.past ?? []) {
+    const squad = Object.values(state.clubs).find((c) => c.name === club)?.fighterIds ?? [];
+    for (const name of names.split(', ')) {
+      const same = Object.values(state.fighters).filter((f) => f.name === name);
+      const f = same.find((x) => squad.includes(x.id)) ?? same[0];
+      if (!f || f.cups?.some((c) => c.kind === kind && c.season === season)) continue;
+      f.cups = [...(f.cups ?? []), { kind, season, club }];
+    }
+  }
 }
 
 // Кубки ліги клубу: сезони, які він виграв

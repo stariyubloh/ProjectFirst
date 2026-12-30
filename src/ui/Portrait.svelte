@@ -26,5 +26,11 @@
     border-radius: 8px; border: 2px solid #e8335d; overflow: hidden; flex-shrink: 0;
     display: flex; align-items: center; justify-content: center; color: #fff;
   }
-  img { width: 100%; height: 100%; object-fit: cover; }
+  img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.3);          
+  transform-origin: 50% 15%;      
+}
 </style>

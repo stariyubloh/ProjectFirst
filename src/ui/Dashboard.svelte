@@ -13,9 +13,10 @@
 <script lang="ts">
   import { t } from '../i18n.svelte';
   import type { Fighter, Club } from '../core/types';
-  import { allStyles, styleLabels, type Style } from '../data/styles';
+  import { styleLabels, type Style } from '../data/styles';
   import { PENALTY_MIN, PENALTY_MAX } from '../core/discipline';
   import Flag from '../ui/Flag.svelte';
+  import DisciplinePicker from './DisciplinePicker.svelte';
 
   let { club, week, fighters, opponentClub, opponent, fixture, history,
         selectedId = $bindable(), lineup, rules, rivals, onstyle, onfight, onnextweek, onprofile }: {
@@ -39,8 +40,6 @@
   let wins = $derived(history.filter((m) => m.won).length);
 
   let choosing = $derived(rules && !fixture.played && !fixture.style);
-  const power = (list: Fighter[], style: Style) =>
-    list.filter((f) => f.mainStyle === style && !f.injury).sort((a, b) => ovr(b) - ovr(a))[0];
   let mine = $derived(fighters.filter((f) => lineup.includes(f.id)));
   let offStyle = $derived(rules && !!fixture.style && selected.mainStyle !== fixture.style);
   const statNames: Record<string, string> = {
@@ -73,18 +72,7 @@
   {/if}
 
   {#if choosing}
-    <div class="styles">
-      {#each allStyles as s (s)}
-        {@const me = power(mine, s)}
-        {@const them = power(rivals, s)}
-        <button class="style" onclick={() => onstyle(s)}>
-          <b>{t(styleLabels[s])}</b>
-          <span class:none={!me}>{t('Твоя:')} {me ? `${me.name} (${ovr(me)})` : t('немає')}</span>
-          <span class:none={!them}>{t('Суперниця:')} {them ? `${them.name} (${ovr(them)})` : t('немає')}</span>
-        </button>
-      {/each}
-    </div>
-    <p class="opp-club">{t('Суперник:')} {t(opponentClub.name)}</p>
+    <DisciplinePicker {mine} {rivals} opponentName={opponentClub.name} onpick={onstyle} />
   {:else}
   <div class="faceoff">
     {@render corner(selected, club.code)}
@@ -204,12 +192,6 @@
   .opp-club { opacity: 0.6; margin-bottom: 12px; }
   .rule { margin: 8px 0 0; color: #f2c230; font-weight: 700; }
   .change { background: none; border: none; color: #e8335d; margin-left: 8px; }
-  .styles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 14px 0; }
-  .style { display: flex; flex-direction: column; gap: 6px; width: 200px; padding: 14px 10px; background: #1a1a22; border: 2px solid #2c2c38; border-radius: 10px; }
-  .style:hover { border-color: #e8335d; }
-  .style b { font-size: 17px; }
-  .style span { font-size: 13px; }
-  .style .none { color: #e5534b; }
   .intel { display: flex; justify-content: center; flex-wrap: wrap; gap: 18px; margin-bottom: 12px; font-size: 12px; opacity: 0.85; }
   .intel b { display: block; font-size: 16px; }
   .bad { color: #e5534b; margin: 10px 0 0; }
@@ -249,4 +231,9 @@
     .top, .bottom { grid-template-columns: 1fr; }
     .corner img { width: 80px; height: 80px; }
   }
+  .corner img {
+  width: 120px; height: 120px; border-radius: 50%; object-fit: cover;
+  object-position: top;   /* додати */
+  border: 3px solid #e8335d; margin-bottom: 8px;
+}
 </style>
