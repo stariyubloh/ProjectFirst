@@ -209,6 +209,7 @@
           <button class="pick" onclick={() => onrenew(selected.id)}>{tr("Продовжити контракт")}</button>
           <p><b>{tr("Рекорд:")}</b> {selected.wins} {tr("перемог /")} {selected.losses} {tr("поразок")}</p>
           {#each selected.cups ?? [] as c}<p>🏆 {tx(c.kind === 'solo' ? 'Кубок чемпіонки світу' : 'Кубок командного чемпіонату 3×3')} · {tx('Сезон')} {c.season}</p>{/each}
+          {#each selected.pitWins ?? [] as w}<p>🩸 {tx('Підпільний турнір «{0}»', tx(w.size === 8 ? 'Випробування' : 'М’ясорубка'))} · {tx('Сезон')} {w.season}</p>{/each}
           {#each selected.titles ?? [] as t}<p>🏆 {t}</p>{/each}
         </div>
       </div>

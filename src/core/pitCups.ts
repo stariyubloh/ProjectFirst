@@ -7,6 +7,7 @@ import { simulateFight, type FightResult } from './fight';
 import { injureAfterFight } from './injuries';
 import { moveMorale } from './morale';
 import { changeAuthority } from './authority';
+import { enterPit, climbPit } from './pitRank';
 
 export type PitSize = 8 | 16;
 export const PIT_CUPS: Record<PitSize, { name: string; mine: number; prize: number }> = {
@@ -58,7 +59,8 @@ export function startPitCup(state: GameState, size: PitSize, ids: string[]): boo
   const first = Array.from({ length: size / 2 }, (_, i) => ({ a: i * 2, b: i * 2 + 1 }));
 
   state.pitCup = { size, season: state.league.season, entries, rounds: [first] };
-  const u = (state.underground ??= undergroundOf(state));
+  if (!state.underground) state.underground = undergroundOf(state);
+  const u = state.underground;
   u.lastWeek = state.week;
   (u.cupSeason ??= {})[size] = state.league.season;
   return true;
@@ -98,6 +100,10 @@ export function playPitRound(state: GameState, only?: number): { fights: PitFigh
       text: tx('{0}: {1} перемогла {2}', PIT_CUPS[cup.size].name, (aWon ? ea : eb).name, (aWon ? eb : ea).name) });
 
     const [win, lose] = aWon ? [ea, eb] : [eb, ea];
+    // рейтинг: обидві твої учасниці потрапляють у нього, переможниця піднімається
+    const idOf = (e: PitEntry) => ('me' in e ? e.me : `ug${e.place}`);
+    for (const e of [ea, eb]) if ('me' in e) enterPit(state, e.me);
+    if ('me' in win) climbPit(state, win.me, idOf(lose));
     const friendly = 'me' in ea && 'me' in eb;   // свої між собою не гинуть
     if ('me' in win) {
       const f = state.fighters[win.me];
@@ -135,6 +141,9 @@ function finish(state: GameState, cup: PitCup, winner: number, news: string[]) {
   const info = PIT_CUPS[cup.size];
   if ('me' in e) {
     state.clubs[state.playerClubId].money += info.prize;
+    const f = state.fighters[e.me];
+    // новий масив, а не push: у $state перший запис у щойно створений масив губиться
+    f.pitWins = [...(f.pitWins ?? []), { size: cup.size, season: cup.season }];
     news.push(tx('{0} виграла «{1}»: клуб отримує ${2}.', e.name, info.name, info.prize));
   } else news.push(tx('«{0}» виграла {1}.', info.name, e.name));
 }

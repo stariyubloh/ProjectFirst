@@ -63,6 +63,9 @@
     {#each fighter.cups ?? [] as c}
       <p>🏆 {tr(c.kind === 'solo' ? 'Кубок чемпіонки світу' : 'Кубок командного чемпіонату 3×3')} · {tr('Сезон')} {c.season}</p>
     {/each}
+    {#each fighter.pitWins ?? [] as w}
+      <p>🩸 {tr('Підпільний турнір «{0}»', tr(w.size === 8 ? 'Випробування' : 'М’ясорубка'))} · {tr('Сезон')} {w.season}</p>
+    {/each}
     {#each fighter.titles ?? [] as t}
       <p>🏆 {t}</p>
     {/each}
@@ -129,7 +132,7 @@
     display: flex; align-items: center; justify-content: center;
     overflow: hidden; flex-shrink: 0; font-size: 48px; color: #fff;
   }
-  .photo img { width: 100%; height: 100%; object-fit: cover; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
   .info h2 { margin: 0 0 8px; }
   .info p { margin: 4px 0; }
   .accent { color: #e8335d; }

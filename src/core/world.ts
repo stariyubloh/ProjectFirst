@@ -182,7 +182,7 @@ export function academyFighter(
   const level = rand(46, 60);
   const stat = () => level + rand(-8, 8);
   const stats = { strength: stat(), speed: stat(), technique: stat(), stamina: stat(), toughness: stat() };
-  const age = rand(17, 20);
+  const age = rand(18, 20);
   const mainStyle: Style = allStyles[rand(0, allStyles.length - 1)];
   const archetype = pickArchetype({ name, age, stats, potential });
   const f: Fighter = {

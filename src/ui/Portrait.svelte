@@ -30,7 +30,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scale(1.3);          
-  transform-origin: 50% 15%;      
+  object-position: top;   /* фото 600×800: обрізаємо знизу, щоб голова лишалася в кадрі */
 }
 </style>

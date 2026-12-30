@@ -1,0 +1,144 @@
+diff --git a/src/i18n.en.ts b/src/i18n.en.ts
+index 02c60e5..2d8900e 100644
+--- a/src/i18n.en.ts
++++ b/src/i18n.en.ts
+@@ -1145,4 +1145,7 @@ export const en: Record<string, string> = {
+   "Суперниця не володіє цим стилем: вона б’ється зі штрафом −{0}…{1}.": "The opponent doesn’t know this style: she fights with a −{0}…{1} penalty.",
+   "⚠ {0} не володіє цим стилем: штраф −{1}…{2} до всіх характеристик.": "⚠ {0} doesn’t know this style: −{1}…{2} to all stats.",
+   "⚖️ Нові правила ліги: вдома дисципліну бою обираєш ти, на виїзді — суперник.": "⚖️ New league rules: at home you choose the discipline, away your opponent does.",
++  "НАЙСИЛЬНІША ДИСЦИПЛІНА": "YOUR STRONGEST",
++  "Перейти до матчу": "Go to match",
++  "Бій заплановано. Перейди до матчу й обери стиль.": "The fight is scheduled. Go to the match and choose a style.",
+ };
+diff --git a/src/ui/Dashboard.svelte b/src/ui/Dashboard.svelte
+index ac165a6..6d15176 100644
+--- a/src/ui/Dashboard.svelte
++++ b/src/ui/Dashboard.svelte
+@@ -40,6 +40,16 @@
+   let wins = $derived(history.filter((m) => m.won).length);
+ 
+   let choosing = $derived(rules && !fixture.played && !fixture.style);
++  let arenaOpen = $state(false);   // вікно вибору стилю
++
++  function pickStyle(style: Style) {
++    arenaOpen = false;
++    onstyle(style);
++  }
++  function changeStyle() {
++    onstyle(null);
++    arenaOpen = true;
++  }
+   let mine = $derived(fighters.filter((f) => lineup.includes(f.id)));
+   let offStyle = $derived(rules && !!fixture.style && selected.mainStyle !== fixture.style);
+   const statNames: Record<string, string> = {
+@@ -66,13 +76,14 @@
+     <p class="rule">
+       {#if choosing}{t('Ти господарка: обери дисципліну бою.')}
+       {:else}{t('Дисципліна: {0}', t(styleLabels[fixture.style!]))} · {fixture.home ? t('обрав ти') : t('обрав суперник')}
+-        {#if fixture.home && !fixture.plea}<button class="change" onclick={() => onstyle(null)}>{t('← Змінити')}</button>{/if}
++        {#if fixture.home && !fixture.plea}<button class="change" onclick={changeStyle}>{t('← Змінити')}</button>{/if}
+       {/if}
+     </p>
+   {/if}
+ 
+   {#if choosing}
+-    <DisciplinePicker {mine} {rivals} opponentName={opponentClub.name} onpick={onstyle} />
++    <p class="versus">VS <Flag code={opponentClub.code} size={22} /> <b>{t(opponentClub.name)}</b></p>
++    <button class="primary" onclick={() => (arenaOpen = true)}>{t('Перейти до матчу')}</button>
+   {:else}
+   <div class="faceoff">
+     {@render corner(selected, club.code)}
+@@ -118,7 +129,7 @@
+   {:else if tired.length}
+     {t('Втомлені бійчині:')} {tired.map((f) => f.name).join(', ')}
+   {:else}
+-    {t('Бій заплановано. Обери бійчиню.')}
++    {choosing ? t('Бій заплановано. Перейди до матчу й обери стиль.') : t('Бій заплановано. Обери бійчиню.')}
+   {/if}
+ </div>
+ 
+@@ -172,6 +183,15 @@
+   </section>
+ </div>
+ 
++<svelte:window onkeydown={(e) => e.key === 'Escape' && (arenaOpen = false)} />
++
++{#if choosing && arenaOpen}
++  <div class="window" role="dialog" aria-modal="true">
++    <button class="change back" onclick={() => (arenaOpen = false)}>{t('← Назад')}</button>
++    <DisciplinePicker {mine} opponentName={opponentClub.name} onpick={pickStyle} />
++  </div>
++{/if}
++
+ <style>
+   button { font: inherit; color: inherit; cursor: pointer; }
+   h3 { margin: 24px 0 10px; font-size: 14px; text-transform: uppercase; opacity: 0.6; }
+@@ -189,6 +209,9 @@
+     border: 3px solid #e8335d; margin-bottom: 8px;
+   }
+   .vs { font-size: 36px; font-weight: 800; color: #e8335d; }
++  .window { position: fixed; inset: 0; z-index: 800; overflow-y: auto; padding: 24px clamp(16px, 3vw, 48px); background: #08080b; }
++  .back { margin: 0; padding: 0; }
++  .versus { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 18px; margin: 16px 0; }
+   .opp-club { opacity: 0.6; margin-bottom: 12px; }
+   .rule { margin: 8px 0 0; color: #f2c230; font-weight: 700; }
+   .change { background: none; border: none; color: #e8335d; margin-left: 8px; }
+diff --git a/src/ui/DisciplinePicker.svelte b/src/ui/DisciplinePicker.svelte
+index f7bff0f..9ea4b12 100644
+--- a/src/ui/DisciplinePicker.svelte
++++ b/src/ui/DisciplinePicker.svelte
+@@ -5,8 +5,9 @@
+   import { allStyles, styleLabels, type Style } from '../data/styles';
+   import { PENALTY_MIN, PENALTY_MAX } from '../core/discipline';
+ 
+-  let { mine, rivals, opponentName, onpick }: {
+-    mine: Fighter[]; rivals: Fighter[]; opponentName: string; onpick: (style: Style) => void;
++  // показуємо лише твоїх дівчат: суперницю видно вже після вибору стилю
++  let { mine, opponentName, onpick }: {
++    mine: Fighter[]; opponentName: string; onpick: (style: Style) => void;
+   } = $props();
+ 
+   const looks: Record<Style, [string, string]> = {
+@@ -22,12 +23,11 @@
+ 
+   let cards = $derived(allStyles.map((s) => {
+     const me = bestIn(mine, s);
+-    const them = bestIn(rivals, s);
+     const healthy = mine.filter((f) => !f.injury);
+     const avg = healthy.length ? Math.round(healthy.reduce((sum, f) => sum + rating(f, s), 0) / healthy.length) : 0;
+-    return { s, me, them, avg, edge: (me ? rating(me, s) : 0) - (them ? rating(them, s) : 0) };
++    return { s, me, avg, score: me ? rating(me, s) : 0 };
+   }));
+-  let bestEdge = $derived(Math.max(...cards.map((c) => c.edge)));
++  let top = $derived(Math.max(...cards.map((c) => c.score)));
+ </script>
+ 
+ <div class="arena">
+@@ -36,16 +36,15 @@
+ 
+   <div class="grid">
+     {#each cards as c (c.s)}
+-      <button class="pick" class:best={c.edge === bestEdge} style="--accent: {looks[c.s][1]}" onclick={() => onpick(c.s)}>
++      <button class="pick" class:best={c.score === top} style="--accent: {looks[c.s][1]}" onclick={() => onpick(c.s)}>
+         <span class="icon">{looks[c.s][0]}</span>
+         <b class="name">{t(styleLabels[c.s])}</b>
+-        <span class="badge">{c.edge === bestEdge ? t('НАЙБІЛЬША ПЕРЕВАГА') : ''}</span>
++        <span class="badge">{c.score === top ? t('НАЙСИЛЬНІША ДИСЦИПЛІНА') : ''}</span>
+         <span class="bar"><span style="width: {Math.min(100, c.avg)}%"></span></span>
+         <small>{t('Середній OVR складу: {0}', c.avg)}</small>
+         {#if c.me}
+           <span>{t('Найкраща:')} <b>{c.me.name}</b> ({rating(c.me, c.s)}){c.me.mainStyle !== c.s ? ' ⚠' : ''}</span>
+         {/if}
+-        <small>{t('Суперниця:')} {c.them ? `${c.them.name} (${rating(c.them, c.s)})${c.them.mainStyle !== c.s ? ' ⚠' : ''}` : t('немає')}</small>
+       </button>
+     {/each}
+   </div>
+@@ -54,7 +53,7 @@
+ 
+ <style>
+   .arena { text-align: left; margin-top: 16px; }
+-  h2 { margin: 0; font-size: 26px; }
++  h2 { margin: 0; font-size: 26px; color: #fff; }
+   .sub { opacity: 0.6; margin: 6px 0; }
+   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin: 20px 0 10px; }
+   .pick {

@@ -5,8 +5,9 @@
   import { allStyles, styleLabels, type Style } from '../data/styles';
   import { PENALTY_MIN, PENALTY_MAX } from '../core/discipline';
 
-  let { mine, rivals, opponentName, onpick }: {
-    mine: Fighter[]; rivals: Fighter[]; opponentName: string; onpick: (style: Style) => void;
+  // показуємо лише твоїх дівчат: суперницю видно вже після вибору стилю
+  let { mine, opponentName, onpick }: {
+    mine: Fighter[]; opponentName: string; onpick: (style: Style) => void;
   } = $props();
 
   const looks: Record<Style, [string, string]> = {
@@ -22,12 +23,11 @@
 
   let cards = $derived(allStyles.map((s) => {
     const me = bestIn(mine, s);
-    const them = bestIn(rivals, s);
     const healthy = mine.filter((f) => !f.injury);
     const avg = healthy.length ? Math.round(healthy.reduce((sum, f) => sum + rating(f, s), 0) / healthy.length) : 0;
-    return { s, me, them, avg, edge: (me ? rating(me, s) : 0) - (them ? rating(them, s) : 0) };
+    return { s, me, avg, score: me ? rating(me, s) : 0 };
   }));
-  let bestEdge = $derived(Math.max(...cards.map((c) => c.edge)));
+  let top = $derived(Math.max(...cards.map((c) => c.score)));
 </script>
 
 <div class="arena">
@@ -36,16 +36,15 @@
 
   <div class="grid">
     {#each cards as c (c.s)}
-      <button class="pick" class:best={c.edge === bestEdge} style="--accent: {looks[c.s][1]}" onclick={() => onpick(c.s)}>
+      <button class="pick" class:best={c.score === top} style="--accent: {looks[c.s][1]}" onclick={() => onpick(c.s)}>
         <span class="icon">{looks[c.s][0]}</span>
         <b class="name">{t(styleLabels[c.s])}</b>
-        <span class="badge">{c.edge === bestEdge ? t('НАЙБІЛЬША ПЕРЕВАГА') : ''}</span>
+        <span class="badge">{c.score === top ? t('НАЙСИЛЬНІША ДИСЦИПЛІНА') : ''}</span>
         <span class="bar"><span style="width: {Math.min(100, c.avg)}%"></span></span>
         <small>{t('Середній OVR складу: {0}', c.avg)}</small>
         {#if c.me}
           <span>{t('Найкраща:')} <b>{c.me.name}</b> ({rating(c.me, c.s)}){c.me.mainStyle !== c.s ? ' ⚠' : ''}</span>
         {/if}
-        <small>{t('Суперниця:')} {c.them ? `${c.them.name} (${rating(c.them, c.s)})${c.them.mainStyle !== c.s ? ' ⚠' : ''}` : t('немає')}</small>
       </button>
     {/each}
   </div>
@@ -54,7 +53,7 @@
 
 <style>
   .arena { text-align: left; margin-top: 16px; }
-  h2 { margin: 0; font-size: 26px; }
+  h2 { margin: 0; font-size: 26px; color: #fff; }
   .sub { opacity: 0.6; margin: 6px 0; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin: 20px 0 10px; }
   .pick {

@@ -40,6 +40,16 @@
   let wins = $derived(history.filter((m) => m.won).length);
 
   let choosing = $derived(rules && !fixture.played && !fixture.style);
+  let arenaOpen = $state(false);   // вікно вибору стилю
+
+  function pickStyle(style: Style) {
+    arenaOpen = false;
+    onstyle(style);
+  }
+  function changeStyle() {
+    onstyle(null);
+    arenaOpen = true;
+  }
   let mine = $derived(fighters.filter((f) => lineup.includes(f.id)));
   let offStyle = $derived(rules && !!fixture.style && selected.mainStyle !== fixture.style);
   const statNames: Record<string, string> = {
@@ -66,13 +76,14 @@
     <p class="rule">
       {#if choosing}{t('Ти господарка: обери дисципліну бою.')}
       {:else}{t('Дисципліна: {0}', t(styleLabels[fixture.style!]))} · {fixture.home ? t('обрав ти') : t('обрав суперник')}
-        {#if fixture.home && !fixture.plea}<button class="change" onclick={() => onstyle(null)}>{t('← Змінити')}</button>{/if}
+        {#if fixture.home && !fixture.plea}<button class="change" onclick={changeStyle}>{t('← Змінити')}</button>{/if}
       {/if}
     </p>
   {/if}
 
   {#if choosing}
-    <DisciplinePicker {mine} {rivals} opponentName={opponentClub.name} onpick={onstyle} />
+    <p class="versus">VS <Flag code={opponentClub.code} size={22} /> <b>{t(opponentClub.name)}</b></p>
+    <button class="primary" onclick={() => (arenaOpen = true)}>{t('Перейти до матчу')}</button>
   {:else}
   <div class="faceoff">
     {@render corner(selected, club.code)}
@@ -118,7 +129,7 @@
   {:else if tired.length}
     {t('Втомлені бійчині:')} {tired.map((f) => f.name).join(', ')}
   {:else}
-    {t('Бій заплановано. Обери бійчиню.')}
+    {choosing ? t('Бій заплановано. Перейди до матчу й обери стиль.') : t('Бій заплановано. Обери бійчиню.')}
   {/if}
 </div>
 
@@ -172,6 +183,15 @@
   </section>
 </div>
 
+<svelte:window onkeydown={(e) => e.key === 'Escape' && (arenaOpen = false)} />
+
+{#if choosing && arenaOpen}
+  <div class="window" role="dialog" aria-modal="true">
+    <button class="change back" onclick={() => (arenaOpen = false)}>{t('← Назад')}</button>
+    <DisciplinePicker {mine} opponentName={opponentClub.name} onpick={pickStyle} />
+  </div>
+{/if}
+
 <style>
   button { font: inherit; color: inherit; cursor: pointer; }
   h3 { margin: 24px 0 10px; font-size: 14px; text-transform: uppercase; opacity: 0.6; }
@@ -189,6 +209,9 @@
     border: 3px solid #e8335d; margin-bottom: 8px;
   }
   .vs { font-size: 36px; font-weight: 800; color: #e8335d; }
+  .window { position: fixed; inset: 0; z-index: 800; overflow-y: auto; padding: 24px clamp(16px, 3vw, 48px); background: #08080b; }
+  .back { margin: 0; padding: 0; }
+  .versus { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 18px; margin: 16px 0; }
   .opp-club { opacity: 0.6; margin-bottom: 12px; }
   .rule { margin: 8px 0 0; color: #f2c230; font-weight: 700; }
   .change { background: none; border: none; color: #e8335d; margin-left: 8px; }
@@ -210,7 +233,7 @@
   .fighter { text-align: left; border-top: 3px solid #ffcc00; }
   .fighter:hover { border-color: #e8335d; }
   .head { display: flex; gap: 12px; align-items: center; }
-  .head img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
+  .head img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; object-position: top; }
   .numbers { display: flex; justify-content: space-between; margin: 12px 0; text-align: center; }
   .numbers span { font-size: 12px; text-transform: uppercase; opacity: 0.8; }
   .numbers b { display: block; font-size: 18px; }

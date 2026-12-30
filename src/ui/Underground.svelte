@@ -3,6 +3,7 @@
   import { t as tr } from '../i18n.svelte';
   import type { GameState, Fighter } from '../core/types';
   import { undergroundRoster } from '../data/underground';
+  import { pitLadder } from '../core/pitRank';
   import { undergroundOf, ladderFighter, challengeBlock, reachOf, prizeOf } from '../core/underground';
   import type { PitSize } from '../core/pitCups';
   import { signFee, MAX_SQUAD } from '../core/transfers';
@@ -29,10 +30,11 @@
   let picked = $state('');
   let me = $derived(squad.find((f) => f.id === picked && !f.injury) ?? null);
   let u = $derived(undergroundOf(game));
-  let ladder = $derived(undergroundRoster.map((_, i) => ({ place: i + 1, f: ladderFighter(i + 1, game) })));
-  let alive = $derived(ladder.filter((r) => !u.marks?.[r.place]?.dead && !u.signed.includes(r.place)));
-  let targets = $derived(me ? alive.filter((r) => r.place >= reachOf(game, me.id)) : []);
-  let recruits = $derived(alive.filter((r) => u.beaten.includes(r.place)));
+  let ladder = $derived(pitLadder(game).map((r, i) => ({ ...r, pos: i + 1 })));
+  let dead = $derived(undergroundRoster.map((_, i) => i + 1).filter((p) => u.marks?.[p]?.dead)
+    .map((p) => ladderFighter(p, game)));
+  let targets = $derived(me ? ladder.filter((r) => !r.mine && r.pos >= reachOf(game, me.id)) : []);
+  let recruits = $derived(ladder.filter((r) => !r.mine && u.beaten.includes(r.place!)));
   let full = $derived(squad.length >= MAX_SQUAD);
   let money = $derived(game.clubs[game.playerClubId].money);
   let free = $derived(u.lastWeek !== game.week);
@@ -66,14 +68,14 @@
         <p class="center">{tr("Обери бійчиню зі свого складу.")}</p>
       {:else}
         <p class="muted">{me.name} {tr("може кинути виклик до місця №")}{reachOf(game, me.id)}.</p>
-        {#each targets as r (r.place)}
-          {@const block = challengeBlock(game, me.id, r.place)}
+        {#each targets as r (r.id)}
+          {@const block = challengeBlock(game, me.id, r.place!)}
           <div class="row">
-            <span class="num">#{r.place}</span>
+            <span class="num">#{r.pos}</span>
             <img src={`/portraits/${r.f.portrait}`} alt={r.f.name} />
             <span class="who"><b>{r.f.name}</b><small>OVR {ovrOf(r.f)} · {styleLabels[r.f.mainStyle]}{r.f.injury ? ' · 🩹' : ''}</small></span>
-            <span class="money">${prizeOf(game, r.place)}</span>
-            <button class="go" disabled={!!block} title={block ?? ''} onclick={() => onfight(me!.id, r.place)}>{tr("Викликати")}</button>
+            <span class="money">${prizeOf(game, r.place!)}</span>
+            <button class="go" disabled={!!block} title={block ?? ''} onclick={() => onfight(me!.id, r.place!)}>{tr("Викликати")}</button>
           </div>
         {/each}
       {/if}
@@ -89,38 +91,48 @@
   {#if recruits.length === 0}
     <div class="empty"><p>{tr("Поки нікого вербувати.")}</p><p>{tr("Перемагай у Кривавій ямі, щоб список поповнився.")}</p></div>
   {:else}
-    {#each recruits as r (r.place)}
+    {#each recruits as r (r.id)}
       {@const fee = signFee(r.f.salary)}
       <div class="row">
         <img src={`/portraits/${r.f.portrait}`} alt={r.f.name} />
         <span class="who"><b>{r.f.name}</b><small>OVR {ovrOf(r.f)} · {styleLabels[r.f.mainStyle]} · {r.f.age} {tr("р.")}</small></span>
         <button class="go" disabled={full || money < fee} title={full ? tr("Склад заповнений") : money < fee ? tr("Не вистачає грошей") : ''}
-          onclick={() => onsign(r.place)}>{tr("Контракт · $")}{fee}</button>
+          onclick={() => onsign(r.place!)}>{tr("Контракт · $")}{fee}</button>
       </div>
     {/each}
   {/if}
 {:else if section === 'circuit'}
-  {#if alive[0]}
+  {#if ladder[0]}
     <div class="champ">
       <small>{tr("ТРИМАЄ ЯМУ")}</small>
-      <h3>{alive[0].f.name}</h3>
-      <span>OVR {ovrOf(alive[0].f)} · {styleLabels[alive[0].f.mainStyle]} · {alive[0].f.age} {tr("р.")}</span>
+      <h3>{ladder[0].f.name}</h3>
+      <span>OVR {ovrOf(ladder[0].f)} · {styleLabels[ladder[0].f.mainStyle]} · {ladder[0].f.age} {tr("р.")}</span>
     </div>
   {/if}
   <div class="wrap">
     <table>
       <thead><tr><th>#</th><th>{tr("Бійчиня")}</th><th>{tx('Вік')}</th><th>{tr("Рівень")}</th><th>OVR</th><th>{tr("Стиль")}</th><th>{tr("Стан")}</th></tr></thead>
       <tbody>
-        {#each ladder as r (r.place)}
-          {@const dead = u.marks?.[r.place]?.dead}
-          <tr class={{ gone: dead }}>
-            <td>{r.place}</td>
+        {#each ladder as r (r.id)}
+          <tr class={{ mine: r.mine }}>
+            <td>{r.pos}</td>
             <td><Flag code={r.f.code} size={16} /> <b>{r.f.name}</b></td>
             <td>{r.f.age}</td>
-            <td style="color: {tier(r.place)[1]}"><b>{tier(r.place)[0]}</b></td>
+            <td style="color: {tier(r.pos)[1]}"><b>{tier(r.pos)[0]}</b></td>
             <td>{ovrOf(r.f)}</td>
             <td>{styleLabels[r.f.mainStyle]}</td>
-            <td>{dead ? tr("✝ Загинула") : u.signed.includes(r.place) ? tr("У клубі") : r.f.injury ? tx('🩹 {0} тиж.', r.f.injury.weeks) : tr("Готова")}</td>
+            <td>{r.mine ? tr('Твоя бійчиня') : r.f.injury ? tx('🩹 {0} тиж.', r.f.injury.weeks) : tr("Готова")}</td>
+          </tr>
+        {/each}
+        {#each dead as f (f.id)}
+          <tr class="gone">
+            <td>—</td>
+            <td><Flag code={f.code} size={16} /> <b>{f.name}</b></td>
+            <td>{f.age}</td>
+            <td></td>
+            <td>{ovrOf(f)}</td>
+            <td>{styleLabels[f.mainStyle]}</td>
+            <td>{tr("✝ Загинула")}</td>
           </tr>
         {/each}
       </tbody>
@@ -167,5 +179,6 @@
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid #22222c; }
   .gone { opacity: 0.45; }
+  .mine td { background: #2a2310; color: #f2c230; }
   .log { border-left: 3px solid; padding-left: 10px; margin: 8px 0; }
 </style>

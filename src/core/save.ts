@@ -50,6 +50,10 @@ function parse(json: string | null): SaveData | null {
     if (data.game.board?.fired) return null;   // після звільнення кар'єру не продовжити
     // старі збереження не мають полів Залу слави
     data.game.seasonStats ??= {};
+    // усі дівчата в грі повнолітні: у старих збереженнях були 17-річні з академії
+    for (const f of [...Object.values(data.game.fighters as GameState['fighters']), ...(data.game.academy ?? [])]) {
+      f.age = Math.max(18, f.age);
+    }
     data.game.hallOfFame ??= [];
     data.game.league.myResults ??= {};
     data.game.facilities ??= { gym: 0, rehab: 0, academy: 0 };

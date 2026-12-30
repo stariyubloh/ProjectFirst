@@ -11,6 +11,7 @@ import { signFee, MAX_SQUAD, MIN_SQUAD, type TransferResult } from './transfers'
 import { retire, addAcademyRookie } from './aging';
 import { kindBetween } from './relations';
 import { logTransfer } from './transferLog';
+import { pitPosition, enterPit, climbPit } from './pitRank';
 
 export const REACH = 6;   // на скільки місць вище можна кинути виклик
 
@@ -18,7 +19,9 @@ export type UndergroundState = {
   lastWeek: number | null;          // тиждень останнього бою
   beaten: number[];                 // місця переможених
   signed: number[];                 // місця тих, хто вже підписав контракт
-  best: Record<string, number>;     // найвище місце, яке здобула твоя дівчина
+  best: Record<string, number>;     // старі збереження: найвище місце, яке здобула твоя дівчина
+  rank?: string[];                  // порядок рейтингу: суперниці (ug1…) і твої бійчині
+  fought?: string[];                // твої бійчині, які вже билися в підпіллі
   cupSeason?: Partial<Record<8 | 16, number>>; // коли востаннє брав участь у турнірі
   log?: { season: number; week: number; text: string; won: boolean }[]; // історія боїв
   marks?: Record<number, Mark>;     // наслідки для суперниць, за місцем
@@ -73,14 +76,15 @@ export function ladderFighter(place: number, state?: GameState): Fighter & { cod
 // Приз за перемогу: що вище місце, то більше
 export function prizeOf(state: GameState, place: number): number {
   const last = undergroundRoster.length;
-  const full = PRIZE_MIN + (PRIZE_MAX - PRIZE_MIN) * (last - place) / (last - 1);
+  const pos = Math.min(last, pitPosition(state, `ug${place}`));
+  const full = PRIZE_MIN + (PRIZE_MAX - PRIZE_MIN) * (last - pos) / (last - 1);
   const share = undergroundOf(state).beaten.includes(place) ? REPEAT_SHARE : 1;
   return Math.round((full * share) / 50) * 50;
 }
 
 // Найвище місце (найменше число), яке може викликати дівчина
 export const reachOf = (state: GameState, fighterId: string) =>
-  Math.max(1, (undergroundOf(state).best[fighterId] ?? undergroundRoster.length + 1) - REACH);
+  Math.max(1, pitPosition(state, fighterId) - REACH);
 
 export function challengeBlock(state: GameState, fighterId: string, place: number): string | null {
   const u = undergroundOf(state);
@@ -90,7 +94,7 @@ export function challengeBlock(state: GameState, fighterId: string, place: numbe
   if (u.marks?.[place]?.dead) return tx('Вона загинула.');
   if (ladderFighter(place, state).injury) return tx('Суперниця травмована.');
   if (u.pending) return tx('Спершу виріши долю переможеної.');
-  if (place < reachOf(state, fighterId)) return tx('Зависоко: спершу піднімись у рейтингу.');
+  if (pitPosition(state, `ug${place}`) < reachOf(state, fighterId)) return tx('Зависоко: спершу піднімись у рейтингу.');
   return null;
 }
 
@@ -102,7 +106,9 @@ export function fightUnderground(state: GameState, fighterId: string, place: num
   const res: FightResult = simulateFight(me, opp);
   const won = res.winnerId === me.id;
   res.method = res.method.replace(tx('рішення суддів'), tx('за раундами'));   // суддів тут немає
-  const u = (state.underground ??= empty());
+  // не `??=`: у $state перші записи в щойно створений об'єкт губляться
+  if (!state.underground) state.underground = empty();
+  const u = state.underground;
   // гроші та загибель застосовуються після перегляду бою, але зберігаються одразу
   u.aftermath = {
     fighterId: me.id, oppName: opp.name,
@@ -110,14 +116,15 @@ export function fightUnderground(state: GameState, fighterId: string, place: num
     dead: !won && Math.random() < DEATH_CHANCE,
   };
   u.lastWeek = state.week;
-  (u.log ??= []).push({ season: state.league.season, week: state.week, won,
-    text: tx('{0} {1} {2}', me.name, won ? tx('перемогла') : tx('програла'), opp.name) });
+  u.log = [...(u.log ?? []), { season: state.league.season, week: state.week, won,
+    text: tx('{0} {1} {2}', me.name, won ? tx('перемогла') : tx('програла'), opp.name) }];
+  enterPit(state, me.id);
   // випадкова травма зачіпає лише твою: долю суперниці вирішуєш ти після бою
   injureAfterFight(won ? me : opp, won ? { ...opp } : me, res.method);
   if (won) {
     me.wins++;
     if (!u.beaten.includes(place)) u.beaten.push(place);
-    u.best[me.id] = Math.min(place, u.best[me.id] ?? place);
+    climbPit(state, me.id, opp.id);
     u.pending = { place, fighterId: me.id };
   } else me.losses++;
   me.fatigue = Math.min(100, me.fatigue + (won ? 20 : 30));
@@ -161,7 +168,6 @@ function die(state: GameState, f: Fighter, oppName: string): string {
   retire(state, f);
   f.retired = state.league.season;
   f.dead = true;
-  delete state.underground!.best[f.id];
 
   const fine = Math.min(DEATH_FINE, club.money);
   club.money -= fine;

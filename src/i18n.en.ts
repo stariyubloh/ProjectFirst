@@ -10,6 +10,7 @@ export const en: Record<string, string> = {
   'Бюджет': 'Budget',
   'Зарплати за сезон': 'Season salaries',
   'Бійчинь': 'Fighters',
+  'Твоя бійчиня': 'Your fighter',
   '⭐ Улюблениця': '⭐ Fan favourite',
   '🎯 Задача': '🎯 Goal',
   'Провали': 'Failures',
@@ -219,6 +220,7 @@ export const en: Record<string, string> = {
   "рази. «": "times. “",
   "До головного меню": "Main menu",
   "Підпільний турнір": "Underground tournament",
+  "Підпільний турнір «{0}»": "Underground tournament “{0}”",
   "Підпільний бій": "Underground fight",
   "Зал слави": "Hall of Fame",
   "Статистика бійчинь за сезон і найкращі дівчата за всі сезони.": "Season statistics and the best fighters of all seasons.",
@@ -1145,4 +1147,7 @@ export const en: Record<string, string> = {
   "Суперниця не володіє цим стилем: вона б’ється зі штрафом −{0}…{1}.": "The opponent doesn’t know this style: she fights with a −{0}…{1} penalty.",
   "⚠ {0} не володіє цим стилем: штраф −{1}…{2} до всіх характеристик.": "⚠ {0} doesn’t know this style: −{1}…{2} to all stats.",
   "⚖️ Нові правила ліги: вдома дисципліну бою обираєш ти, на виїзді — суперник.": "⚖️ New league rules: at home you choose the discipline, away your opponent does.",
+  "НАЙСИЛЬНІША ДИСЦИПЛІНА": "YOUR STRONGEST",
+  "Перейти до матчу": "Go to match",
+  "Бій заплановано. Перейди до матчу й обери стиль.": "The fight is scheduled. Go to the match and choose a style.",
 };

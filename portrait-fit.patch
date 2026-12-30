@@ -1,0 +1,68 @@
+diff --git a/src/core/save.ts b/src/core/save.ts
+index c33114e..731eed9 100644
+--- a/src/core/save.ts
++++ b/src/core/save.ts
+@@ -50,6 +50,10 @@ function parse(json: string | null): SaveData | null {
+     if (data.game.board?.fired) return null;   // після звільнення кар'єру не продовжити
+     // старі збереження не мають полів Залу слави
+     data.game.seasonStats ??= {};
++    // усі дівчата в грі повнолітні: у старих збереженнях були 17-річні з академії
++    for (const f of [...Object.values(data.game.fighters as GameState['fighters']), ...(data.game.academy ?? [])]) {
++      f.age = Math.max(18, f.age);
++    }
+     data.game.hallOfFame ??= [];
+     data.game.league.myResults ??= {};
+     data.game.facilities ??= { gym: 0, rehab: 0, academy: 0 };
+diff --git a/src/core/world.ts b/src/core/world.ts
+index 3ae13d5..c90c52f 100644
+--- a/src/core/world.ts
++++ b/src/core/world.ts
+@@ -182,7 +182,7 @@ export function academyFighter(
+   const level = rand(46, 60);
+   const stat = () => level + rand(-8, 8);
+   const stats = { strength: stat(), speed: stat(), technique: stat(), stamina: stat(), toughness: stat() };
+-  const age = rand(17, 20);
++  const age = rand(18, 20);
+   const mainStyle: Style = allStyles[rand(0, allStyles.length - 1)];
+   const archetype = pickArchetype({ name, age, stats, potential });
+   const f: Fighter = {
+diff --git a/src/ui/Dashboard.svelte b/src/ui/Dashboard.svelte
+index ac165a6..903f175 100644
+--- a/src/ui/Dashboard.svelte
++++ b/src/ui/Dashboard.svelte
+@@ -210,7 +210,7 @@
+   .fighter { text-align: left; border-top: 3px solid #ffcc00; }
+   .fighter:hover { border-color: #e8335d; }
+   .head { display: flex; gap: 12px; align-items: center; }
+-  .head img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
++  .head img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; object-position: top; }
+   .numbers { display: flex; justify-content: space-between; margin: 12px 0; text-align: center; }
+   .numbers span { font-size: 12px; text-transform: uppercase; opacity: 0.8; }
+   .numbers b { display: block; font-size: 18px; }
+diff --git a/src/ui/FighterProfile.svelte b/src/ui/FighterProfile.svelte
+index d99073b..79eff71 100644
+--- a/src/ui/FighterProfile.svelte
++++ b/src/ui/FighterProfile.svelte
+@@ -129,7 +129,7 @@
+     display: flex; align-items: center; justify-content: center;
+     overflow: hidden; flex-shrink: 0; font-size: 48px; color: #fff;
+   }
+-  .photo img { width: 100%; height: 100%; object-fit: cover; }
++  .photo img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+   .info h2 { margin: 0 0 8px; }
+   .info p { margin: 4px 0; }
+   .accent { color: #e8335d; }
+diff --git a/src/ui/Portrait.svelte b/src/ui/Portrait.svelte
+index 3deed7a..4b8e0ee 100644
+--- a/src/ui/Portrait.svelte
++++ b/src/ui/Portrait.svelte
+@@ -30,7 +30,6 @@
+   width: 100%;
+   height: 100%;
+   object-fit: cover;
+-  transform: scale(1.3);          
+-  transform-origin: 50% 15%;      
++  object-position: top;   /* фото 600×800: обрізаємо знизу, щоб голова лишалася в кадрі */
+ }
+ </style>
+\ No newline at end of file

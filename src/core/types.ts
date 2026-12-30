@@ -36,6 +36,7 @@ export type Fighter = {
   fans?: number;      // 0..100
   titles?: string[];
   cups?: { kind: 'solo' | 'team'; season: number; club: string }[];   // здобуті кубки турнірів
+  pitWins?: { size: 8 | 16; season: number }[];                      // виграні підпільні турніри
   stress?: number;    // 0..100
   moraleLog?: import('./morale').MoraleEntry[];   // історія змін моралі
   mastery?: number;   // володіння стилем 0..100

@@ -2,74 +2,69 @@
   import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import LoyaltyRequest from './LoyaltyRequest.svelte';
-  import { weeklyLoyalty, answerRequest } from '../core/loyalty';
-  import { weeklyMotives } from '../core/motives';
+  import { answerRequest } from '../core/loyalty';
   import { stampMorale } from '../core/morale';
-  import { weeklyConflict, pendingConflict, conflictScene, resolveConflict, findPlea, pleaScene, resolvePlea, afterPlea } from '../core/scenes';
+  import { pendingConflict, conflictScene, resolveConflict, findPlea, pleaScene, resolvePlea, afterPlea } from '../core/scenes';
   import ChoiceScene from './ChoiceScene.svelte';
   import { createNewGame } from '../core/world';
-  import { hierarchyOf, appointAlpha, resetAlpha, weeklyHierarchy, pendingChallenge, simulateChallenge, resolveChallenge } from '../core/hierarchy';
+  import { advanceWeek } from '../core/week';
+  import { newFixture } from '../core/fixture';
+  import { hierarchyOf, appointAlpha, resetAlpha, pendingChallenge, simulateChallenge, resolveChallenge } from '../core/hierarchy';
   import { saveGame, stashGame, type SaveData, type Slot } from '../core/save';
   import SaveSlots from './SaveSlots.svelte';
-  import { disciplineRules, botStyle, bestFor, adapt, fightIn, DISCIPLINE_FROM } from '../core/discipline';
+  import { disciplineRules, botStyle, bestFor, adapt, fightIn } from '../core/discipline';
   import type { Style } from '../data/styles';
   import Academy from './Academy.svelte';
-  import { academyIntake, buyGraduate } from '../core/academy';
-  import type { Fighter, TrainingFocus, StatKey } from '../core/types';
+  import { buyGraduate } from '../core/academy';
+  import type { Fighter, TrainingFocus } from '../core/types';
   import { simulateFight, applyResult, type FightResult } from '../core/fight';
   import { buildTimeline, type Frame } from '../core/timeline';
-  import Dashboard, { type Fixture, type MatchRecord } from './Dashboard.svelte';
+  import Dashboard, { type MatchRecord } from './Dashboard.svelte';
   import FightWindow from './FightWindow.svelte';
   import FighterProfile from './FighterProfile.svelte';
   import { potentialHidden } from '../core/scouting';
-  import { rewardLeague, CUP_REWARD } from '../core/trophies';
+  import { CUP_REWARD } from '../core/trophies';
   import Flag from './Flag.svelte';
   import { styleLabels } from '../data/styles';
   import { matchupLines, STYLE_BONUS } from '../data/styles';
   import Roster from './Roster.svelte';
-  import { developWeekly } from '../core/growth';
   import Underground from './Underground.svelte';
   import { fightUnderground, signBeaten, applyVerdict, settleUnderground, ladderFighter, type Verdict } from '../core/underground';
   import Mercy from './Mercy.svelte';
   import { startPitCup, playPitRound, type PitSize } from '../core/pitCups';
-  import { trainWeekly } from '../core/training';
   import Training from './Training.svelte';
   import WeekReport, { type ReportRow } from './WeekReport.svelte';
   import League from './League.svelte';
-  import { resolveMatch, recordMatch, playOtherMatches, finishRound, currentMatchOf } from '../core/league';
-  import { hireFighter, aiTransfers, weeklyIncome, accrueSalaries, payDueSalaries, payBotSalaries, payrollOf, seasonSalary, PAY_EVERY, MIN_SQUAD, MAX_SQUAD } from '../core/transfers';
-  import { ovrOf } from '../core/rating';
+  import { recordMatch } from '../core/league';
+  import { hireFighter, payrollOf, seasonSalary, PAY_EVERY, MIN_SQUAD, MAX_SQUAD } from '../core/transfers';
   import Activities from './Activities.svelte';
-  import { weeklyEvent } from '../core/events';
   import EventWindow from './EventWindow.svelte';
   import Cups from './Cups.svelte';
   import Staff from './Staff.svelte';
   import Sponsors from './Sponsors.svelte';
-  import { signSponsor, sponsorWeekly, sponsorSeason } from '../core/sponsors';
-  import { healWeekly } from '../core/injuries';
-  import { ageSeason } from '../core/aging';
+  import { signSponsor } from '../core/sponsors';
   import ContractOffer from './ContractOffer.svelte';
-  import { refusal, applyContract, updateContracts, type Terms } from '../core/contracts';
+  import { refusal, applyContract, type Terms } from '../core/contracts';
   import { priceFor } from '../core/transferMarket';
   import { signFee } from '../core/transfers';
   import { lineupIds, mainIds, cupPool, setMain, lockMains } from '../core/lineup';
-  import { weeklyLineupFights, pendingLineupFight, simulateLineupFight, resolveLineupFight, refuseLineupFight, wantsMain } from '../core/lineupFights';
+  import { pendingLineupFight, simulateLineupFight, resolveLineupFight, refuseLineupFight, wantsMain } from '../core/lineupFights';
   import Interview from './Interview.svelte';
-  import { interview, interviewReason, afterInterview, weeklyPress, favoriteOf, fansOf, type Answer } from '../core/press';
-  import { hireCoach, fireCoach, weeklyStaff } from '../core/staff';
-  import { cupsOf, scheduleCups, startCup, playCupRound, type CupKind, type CupFight } from '../core/cups';
+  import { interview, interviewReason, afterInterview, favoriteOf, fansOf, type Answer } from '../core/press';
+  import { hireCoach, fireCoach } from '../core/staff';
+  import { cupsOf, startCup, playCupRound, type CupKind, type CupFight } from '../core/cups';
   import { doActivity } from '../core/activities';
   import Relationships from './Relationships.svelte';
-  import { weeklyRelations, kindBetween, relationsOf } from '../core/relations';
+  import { kindBetween, relationsOf } from '../core/relations';
   import { KIND_INFO } from '../data/relationKinds';
   import Facilities from './Facilities.svelte';
   import { upgradeFacility } from '../core/facilities';
   import Transfers from './Transfers.svelte';
-  import { poachFighter, acceptOffer, rejectOffer, weeklyTransferMarket, listFighter, unlistFighter, askingPrice, maxListPrice } from '../core/transferMarket';
+  import { poachFighter, acceptOffer, rejectOffer, listFighter, unlistFighter, askingPrice, maxListPrice } from '../core/transferMarket';
   import type { FacilityId } from '../data/facilities';
   import HallOfFame from './HallOfFame.svelte';
   import History from './History.svelte';
-  import { objectiveOf, judgeSeason, MAX_FAILS } from '../core/board';
+  import { objectiveOf, MAX_FAILS } from '../core/board';
   import { t, i18n, setLang } from '../i18n.svelte';
   import Calendar from './Calendar.svelte';
 
@@ -111,24 +106,6 @@
     ] },
   ] as const;
 
-  function newFixture(): Fixture {
-    const m = currentMatchOf(game, game.playerClubId)!;
-    const oppClubId = m.home === game.playerClubId ? m.away : m.home;
-    const healthy = lineupIds(game, oppClubId);
-    const home = m.home === game.playerClubId;
-    const next: Fixture = {
-      oppClubId,
-      oppId: healthy[Math.floor(Math.random() * healthy.length)],
-      home,
-      played: false,
-    };
-    // на виїзді дисципліну обирає суперник; вдома — ти, вже на головному екрані
-    if (!home && disciplineRules(game)) {
-      next.style = botStyle(game, oppClubId, game.playerClubId);
-      next.oppId = bestFor(game, oppClubId, next.style).id;
-    }
-    return next;
-  }
 
   function chooseStyle(style: Style | null) {
     if (fixture.played || fixture.plea || !fixture.home) return;
@@ -138,7 +115,7 @@
     selectedId = bestFor(game, game.playerClubId, style).id;
   }
   // svelte-ignore state_referenced_locally
-  let fixture = $state(save?.fixture ?? newFixture());
+  let fixture = $state(save?.fixture ?? newFixture(game));
   // збереження, зроблене до появи дисциплін: на виїзді суперник обирає зараз
   // svelte-ignore state_referenced_locally
   if (disciplineRules(game) && !fixture.home && !fixture.style && !fixture.played) {
@@ -371,7 +348,7 @@
     if (!club.fighterIds.includes(selectedId)) selectedId = club.fighterIds[0];
     if (!fixture.played && !game.clubs[fixture.oppClubId].fighterIds.includes(fixture.oppId)) {
       const style = fixture.style;
-      fixture = newFixture();
+      fixture = newFixture(game);
       // трансфер не переобирає вже визначену дисципліну
       if (style) { fixture.style = style; fixture.oppId = bestFor(game, fixture.oppClubId, style).id; }
     }
@@ -467,83 +444,14 @@
     match = null;
   }
 
-    function nextWeek() {
-    const done = game.week;
-    const ready = lineupIds(game, game.playerClubId);
-    if (!ready.includes(selectedId)) selectedId = ready[0];
-    healWeekly(game);
-
-    if (!fixture.played) {
-      resolveMatch(game, game.playerClubId, selectedId, fixture.oppClubId, fixture.oppId, fixture.style);
-    }
-    playOtherMatches(game, game.playerClubId);
-    accrueSalaries(game);
-
-    stampMorale(game);   // поки сезон і тиждень ще старі
-    const hallBefore = game.hallOfFame.length;
-    if (game.league.round === game.league.schedule.length - 1) sponsorWeekly(game);   // останній тиждень сезону
-    const payouts = finishRound(game);   // один виклик
-    if (payouts) scheduleCups(game, game.league.season - 1);
-    const inducted = game.hallOfFame.length > hallBefore
-      ? game.hallOfFame[game.hallOfFame.length - 1]
-      : null;
-
-    const careers = payouts ? [...ageSeason(game), ...academyIntake(game)] : [];   // до відносин і трансферів нового сезону
-
-    weeklyRelations(game);
-    event = weeklyEvent(game);
-    const news = [...weeklyHierarchy(game), ...weeklyLineupFights(game), ...weeklyTransferMarket(game), ...aiTransfers(game), ];
-      if (payouts) {
-      const mine = payouts.find((p) => p.clubId === game.playerClubId)!;
-      const champion = game.clubs[payouts[0].clubId].name;
-      const leagueCup = rewardLeague(game, payouts[0].clubId);
-      news.unshift(
-        tx('Сезон завершено! Чемпіон: {0}.', tx(champion)),
-        ...(leagueCup ? [leagueCup] : []),
-        tx('Твій клуб посів {0}-те місце.', mine.place),
-        ...sponsorSeason(game, mine.place),
-        ...judgeSeason(game, mine.place),
-      );
-    }
-    news.push(...updateContracts(game));
-    const social = game.relNews.splice(0);
-    if (!payouts) sponsorWeekly(game);
-    weeklyIncome(game);
-    payBotSalaries(game);
-    if (game.league.round % PAY_EVERY === 0) news.push(...payDueSalaries(game));   // після 30-го туру round = 0
-
-    stampMorale(game);
-    game.week++;
-    trainWeekly(game);
-    weeklyPress(game);
-    weeklyMotives(game);
-    weeklyLoyalty(game);
-    const staffNews = weeklyStaff(game);
-    if (staffNews.length) notice = { text: staffNews.join(' '), ok: false };
-    if (!club.fighterIds.includes(selectedId)) selectedId = club.fighterIds[0];
-    weeklyConflict(game);
-    fixture = newFixture();
-    if (fixture.style) selectedId = bestFor(game, game.playerClubId, fixture.style).id;
-
-    const rows: ReportRow[] = [];
-    for (const f of squad) {
-      const gains = Object.entries(game.training.last[f.id]?.gains ?? {}).map(([key, delta]) => ({
-        key: key as StatKey,
-        delta: delta as number,
-        value: f.stats[key as StatKey],
-      }));
-      if (gains.length) rows.push({ name: f.name, gains });
-    }
-        const highlights: string[] = [];
-    if (inducted) {
-      highlights.push(tx('Сезон {0} завершено.{1}', inducted.season, inducted.championClub ? tx(' Чемпіон ліги: {0}.', tx(inducted.championClub)) : ''));
-      highlights.push(tx('У Зал слави вводиться {0} ({1}): {2} балів.', inducted.name, tx(inducted.clubName), inducted.score));
-    }
-    highlights.push(...careers);
-    if (payouts && game.league.season === DISCIPLINE_FROM) {
-      highlights.push(tx('⚖️ Нові правила ліги: вдома дисципліну бою обираєш ти, на виїзді — суперник.'));
-    }
-    report = { week: done, rows, news, social,highlights };
+  // сама послідовність тижня живе в core/week.ts; тут лише стан інтерфейсу
+  function nextWeek() {
+    const next = advanceWeek(game, fixture, selectedId);
+    event = next.event;
+    if (next.staffNews.length) notice = { text: next.staffNews.join(' '), ok: false };
+    fixture = next.fixture;
+    selectedId = next.selectedId;
+    report = next.report;
   }
   
 </script>
