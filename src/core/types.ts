@@ -29,6 +29,8 @@ export type Fighter = {
   releasedWeek?: number;
   loyalty?: number;      // 0..100
   loyaltyClub?: string;
+  trust?: number;        // довіра до менеджера 0..100
+  talk?: { when: string; topics: string[] };   // теми, обговорені цього тижня
   bouts?: number;
   idle?: number;         // тижнів без бою
   injury?: import('./injuries').Injury;
@@ -49,9 +51,13 @@ export type Club = {
   money: number;
   salaryDue?: number;   // нараховані за сезон, але ще не виплачені зарплати
   fighterIds: string[];
+  facilities?: Record<FacilityId, number>;   // об'єкти клубу-суперника (твої — у GameState)
+  facilityFund?: number;                     // гроші суперника на прокачку
   alphaId?: string;
   starters?: Partial<Record<Style, string>>;   // основна бійчиня стилю
 };
+
+export type CareerStat = SeasonStat & { name: string; portrait: string };
 
 export type GameState = {
   week: number;
@@ -75,6 +81,7 @@ export type GameState = {
   conflictAfter?: number;                    // тиждень, з якого можливий наступний
   pleaAfter?: number;                        // те саме для прохань запасних перед боєм
   seasonStats: Record<string, SeasonStat>;
+  career?: Record<string, CareerStat>;   // статистика за всю гру
   activityWeek?: number;
   loyaltyRequest?: string;
   watched?: string[];                                        // за ким стежиш

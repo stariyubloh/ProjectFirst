@@ -184,7 +184,7 @@ export const roster: RosterClub[] = [
       ['Joana', 27, 68, 56, 70, 60, 66, 93, 'muaitai', 3],
       ['Rita', 25, 64, 62, 68, 58, 60, 94, 'jiujitsu', 3],
       ['Sofia', 29, 70, 50, 72, 54, 70, 95, 'judo', 2],
-      ['Marta', 22, 58, 72, 60, 66, 52, 96, 'wrestling', 4],
+      ['Marta', 22, 58, 72, 60, 66, 52, 96, 'wrestling', 4], 
     ],
   },
 ];

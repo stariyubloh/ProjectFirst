@@ -14,13 +14,13 @@
 
   // затримка між кадрами, мс
   const speeds = [
-    { label: tr("▶ Старт"), delay: 1200 },
-    { label: tr("⏩ Швидко"), delay: 500 },
+    { label: tr("▶ Старт"), delay: 1500 },
+    { label: tr("⏩ Швидко"), delay: 1000 },
     { label: tr("⏭ Миттєво"), delay: 100 },
   ];
 
   let step = $state(0);
-  let delay = $state(1200);
+  let delay = $state(1500);
   let playing = $state(false);
 
   let frame = $derived(frames[step]);

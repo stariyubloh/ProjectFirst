@@ -54,7 +54,7 @@ export function trainWeekly(state: GameState) {
         const tired = f.fatigue > 50 ? 1 - (f.fatigue - 50) / 100 : 1;
         const chance =
           base * (0.7 + 0.1 * f.potential) * effectsOf(f.archetype).growth * gainFactor(i) * tired
-          * (own ? gymMultiplier(state) : 1) * trainingBoost(state, f);
+          * gymMultiplier(state, f.id) * trainingBoost(state, f);
 
         if (Math.random() < chance) {
           let points = Math.random() < doubleChance(i) ? 2 : 1;
@@ -67,7 +67,7 @@ export function trainWeekly(state: GameState) {
           }
         }
     const load = Math.round(
-        fatigueGain(i) * effectsOf(f.archetype).fatigue * (own ? rehabFactor(state) : 1),
+        fatigueGain(i) * effectsOf(f.archetype).fatigue * rehabFactor(state, f.id),
       );
       f.fatigue = clamp(f.fatigue - 10 + load);
     }

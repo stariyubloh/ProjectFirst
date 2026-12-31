@@ -1,0 +1,496 @@
+diff --git a/src/core/loyalty.ts b/src/core/loyalty.ts
+index 5d15cba..868d1b0 100644
+--- a/src/core/loyalty.ts
++++ b/src/core/loyalty.ts
+@@ -23,6 +23,7 @@ export function weeklyLoyalty(state: GameState) {
+     // у новому клубі лояльність починається заново
+     if (f.loyaltyClub !== club.id) {
+       Object.assign(f, { loyaltyClub: club.id, loyalty: base(f), bouts: f.wins + f.losses, idle: 0 });
++      delete f.trust;
+       continue;
+     }
+     const bouts = f.wins + f.losses;
+@@ -36,6 +37,9 @@ export function weeklyLoyalty(state: GameState) {
+     if (f.morale >= 70) d += 1;
+     else if (f.morale < 40) d -= 3;
+     if (hasDrive(f, 'money') && f.salary < top) d -= 1;
++    // довіра, здобута в розмовах
++    if ((f.trust ?? 40) >= 70) { moveMorale(f, 1, tx('Довіряє менеджеру')); d += 1; }
++    else if ((f.trust ?? 40) <= 20) moveMorale(f, -1, tx('Не довіряє менеджеру'));
+     change(f, d);
+   }
+ 
+diff --git a/src/core/talk.ts b/src/core/talk.ts
+new file mode 100644
+index 0000000..0b0206c
+--- /dev/null
++++ b/src/core/talk.ts
+@@ -0,0 +1,206 @@
++// Особиста розмова з дівчиною: раз на тиждень, не більше двох тем
++import { t as tx } from '../i18n.svelte';
++import { moveMorale } from './morale';
++import { nudge, relationsOf } from './relations';
++import { loyaltyOf } from './loyalty';
++import { stressOf } from './staff';
++import { mainIds } from './lineup';
++import { ceilingFor, ovrOf } from './rating';
++import type { Fighter, GameState } from './types';
++
++export const TOPICS_PER_TALK = 2;
++export type Topic = 'how' | 'gym' | 'mate';
++export type Reply = { label: string; apply: () => string };          // apply повертає її реакцію
++export type Scene = { line: string; replies: Reply[] };
++
++export const trustOf = (f: Fighter) => f.trust ?? 40;
++export const trustLabel = (v: number) =>
++  v < 30 ? tx('Насторожена') : v < 60 ? tx('Стримана') : v < 80 ? tx('Довіряє') : tx('Відкрита з тобою');
++
++export function moodOf(f: Fighter): { label: string; color: string } {
++  if (f.injury) return { label: tx('Пригнічена травмою'), color: '#e5534b' };
++  if (f.fatigue >= 60) return { label: tx('Виснажена'), color: '#d29922' };
++  if (stressOf(f) >= 60) return { label: tx('На взводі'), color: '#d29922' };
++  if (f.morale < 40) return { label: tx('Засмучена'), color: '#e5534b' };
++  if (f.morale >= 80) return { label: tx('Окрилена'), color: '#3fb950' };
++  return { label: tx('Спокійна'), color: '#7fb4ff' };
++}
++
++export function opening(f: Fighter): string {
++  if (trustOf(f) < 30) return tx('{0} сідає на край стільця й схрещує руки. «Викликали? Я слухаю».', f.name);
++  if (f.morale < 40) return tx('{0} мовчки сідає навпроти й довго дивиться в підлогу. «Що?»', f.name);
++  if (trustOf(f) >= 70) return tx('{0} зручно вмощується й усміхається. «Добре, що покликали. Про що поговоримо?»', f.name);
++  return tx('{0} заходить і сідає навпроти. «Привіт. Щось сталося?»', f.name);
++}
++
++const stamp = (state: GameState) => `${state.league.season}:${state.week}`;
++export const usedTopics = (state: GameState, f: Fighter): Topic[] =>
++  f.talk?.when === stamp(state) ? (f.talk.topics as Topic[]) : [];
++
++// Подруга чи суперниця по клубу, про яку є що сказати
++export function mateOf(state: GameState, id: string) {
++  const squad = state.clubs[state.playerClubId].fighterIds;
++  return relationsOf(state, id).find((r) => squad.includes(r.otherId)) ?? null;
++}
++
++export function topicsFor(state: GameState, f: Fighter): { id: Topic; label: string }[] {
++  const used = usedTopics(state, f);
++  if (used.length >= TOPICS_PER_TALK) return [];
++  const mate = mateOf(state, f.id);
++  const list: { id: Topic; label: string }[] = [
++    { id: 'how', label: tx('🗣 Запитати, як вона насправді') },
++    { id: 'gym', label: tx('📈 Поговорити про форму в залі') },
++  ];
++  if (mate) list.push({ id: 'mate', label: tx('👥 Запитати про {0}', mate.name) });
++  return list.filter((t) => !used.includes(t.id));
++}
++
++const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
++const trust = (f: Fighter, d: number) => { f.trust = clamp(trustOf(f) + d); };
++const stress = (f: Fighter, d: number) => { f.stress = clamp(stressOf(f) + d); };
++const morale = (f: Fighter, d: number) => moveMorale(f, d, tx('Розмова з менеджером'));
++const loyalty = (f: Fighter, d: number) => { f.loyalty = clamp(loyaltyOf(f) + d); };
++
++// бійцівські натури люблять жорсткість, вразливі сприймають її болісно
++const tough = (f: Fighter) => ['alpha', 'brawler', 'ironWall', 'berserker', 'veteran'].includes(f.archetype);
++const tender = (f: Fighter) => ['prodigy', 'iceQueen', 'rebel', 'glassCannon'].includes(f.archetype);
++
++function how(state: GameState, f: Fighter): Scene {
++  if (f.injury) return {
++    line: tx('«Болить. Але найгірше сидіти й дивитися, як інші тренуються».'),
++    replies: [
++      { label: tx('Лікуйся спокійно, місце за тобою'), apply: () => { trust(f, 8); morale(f, 5); return tx('«Дякую. Мені це треба було почути».'); } },
++      { label: tx('Ти потрібна якнайшвидше'), apply: () => { trust(f, -6); stress(f, 10); return tx('«Зрозуміла…» Вона відводить погляд.'); } },
++    ],
++  };
++  if (f.fatigue >= 55) return {
++    line: tx('«Чесно? Ноги як ватяні. Я вже не пам’ятаю, коли висипалась».'),
++    replies: [
++      { label: tx('Візьми кілька днів відпочинку'), apply: () => { f.fatigue = clamp(f.fatigue - 15); trust(f, 6); return tx('«Серйозно? Добре. Повернусь свіжою».'); } },
++      { label: tx('Терпи, зараз не час'), apply: () => {
++        if (tough(f)) { trust(f, 3); morale(f, 3); return tx('«Та я й не просилася. Витримаю».'); }
++        trust(f, -5); stress(f, 8); return tx('«Як скажете». Голос у неї холодний.');
++      } },
++    ],
++  };
++  if (stressOf(f) >= 55) return {
++    line: tx('«Усе дратує. Перед боєм кручуся пів ночі й прокручую помилки».'),
++    replies: [
++      { label: tx('Давай розберемося, що тисне'), apply: () => { stress(f, -15); trust(f, 6); return tx('Ви довго говорите. Наприкінці вона видихає: «Стало легше».'); } },
++      { label: tx('Випусти це на рингу'), apply: () => {
++        if (tough(f)) { morale(f, 6); stress(f, -5); return tx('«Оце розмова. Дайте мені суперницю».'); }
++        stress(f, 6); trust(f, -3); return tx('«Легко сказати…»');
++      } },
++    ],
++  };
++  if (f.morale < 45) return {
++    line: tx('«Не знаю. Здається, я тут уже нікому нічого не доведу».'),
++    replies: [
++      { label: tx('Я в тебе вірю'), apply: () => { morale(f, trustOf(f) >= 60 ? 10 : 6); trust(f, 4); return tx('«Гаразд. Спробую ще раз».'); } },
++      { label: tx('Зберися, клубу потрібен результат'), apply: () => {
++        if (tough(f)) { morale(f, 6); return tx('Вона стискає кулаки: «Буде вам результат».'); }
++        morale(f, -5); trust(f, -6); return tx('«Дякую за підтримку». Двері грюкають трохи гучніше, ніж треба.');
++      } },
++    ],
++  };
++  if (f.contract && f.contract.until <= state.league.season) return {
++    line: tx('«Контракт закінчується. Хочу знати, чи ви на мене розраховуєте».'),
++    replies: [
++      { label: tx('Хочу, щоб ти лишилася'), apply: () => { trust(f, 6); loyalty(f, 6); return tx('«Тоді обговоримо умови. Я не проти залишитися».'); } },
++      { label: tx('Подивимось на результати'), apply: () => { trust(f, -5); loyalty(f, -5); return tx('«Тоді і я подивлюся на пропозиції».'); } },
++    ],
++  };
++  if (!mainIds(state, state.playerClubId).includes(f.id)) return {
++    line: tx('«Набридло сидіти в запасі. Я готова виходити».'),
++    replies: [
++      { label: tx('Доведи на тренуваннях, і місце твоє'), apply: () => { trust(f, 4); morale(f, 3); return tx('«Домовились. Стежте за мною».'); } },
++      { label: tx('Основу вже визначено'), apply: () => { trust(f, -6); morale(f, -6); return tx('«Тобто старатися нема сенсу?»'); } },
++    ],
++  };
++  return {
++    line: tx('«Усе добре. Форма є, голова на місці».'),
++    replies: [
++      { label: tx('Добре чути, тримай темп'), apply: () => { trust(f, 4); return tx('«Триматиму».'); } },
++      { label: tx('Тільки не розслабляйся'), apply: () => {
++        if (tough(f)) { morale(f, 3); return tx('«Я? Ніколи».'); }
++        stress(f, 5); return tx('«Та я й не збиралася…»');
++      } },
++    ],
++  };
++}
++
++function gym(f: Fighter): Scene {
++  const peak = ovrOf(f) >= ceilingFor(f);
++  return {
++    line: peak ? tx('«Здається, я вичавила із себе все. Далі тільки тримати рівень».')
++      : f.fatigue >= 45 ? tx('«Працюю, але під кінець тренування техніка сиплеться».')
++      : tx('«Відчуваю, що ще можу додати. Що думаєте ви?»'),
++    replies: [
++      { label: tx('Похвалити за роботу'), apply: () => { morale(f, tender(f) ? 6 : 4); trust(f, 3); return tx('«Приємно, що це помічають».'); } },
++      { label: tx('Вимагати більше'), apply: () => {
++        if (tough(f)) { trust(f, 5); stress(f, 3); return tx('«Нарешті хтось не гладить по голові».'); }
++        if (tender(f)) { morale(f, -5); trust(f, -4); return tx('«Я й так стараюся з усіх сил».'); }
++        stress(f, 6); return tx('«Гаразд. Додам».');
++      } },
++    ],
++  };
++}
++
++function mate(state: GameState, f: Fighter): Scene {
++  const r = mateOf(state, f.id)!;
++  const other = state.fighters[r.otherId];
++  const hostile = ['rivals', 'enemies', 'dislike'].includes(r.kind);
++  if (!hostile) return {
++    line: r.kind === 'lovers' ? tx('Вона трохи червоніє. «{0}? З нею мені спокійно».', other.name)
++      : r.kind === 'friendlyRivals' ? tx('«{0}? Хочу її перемогти. Але без злості».', other.name)
++      : tx('«{0}? З нею легко. Тренуватися разом саме задоволення».', other.name),
++    replies: [
++      { label: tx('Тримайтеся разом'), apply: () => { nudge(state, f.id, other.id, { bond: 8, rivalry: 0, romance: 0 }); trust(f, 3); return tx('«Так і буде».'); } },
++      { label: tx('Дружба не повинна заважати боротьбі за основу'), apply: () => {
++        nudge(state, f.id, other.id, { bond: -3, rivalry: 10, romance: 0 });
++        if (tough(f)) { morale(f, 4); return tx('«Не хвилюйтеся, на килимі подруг немає».'); }
++        trust(f, -4); return tx('«Навіщо ви нас зіштовхуєте?»');
++      } },
++    ],
++  };
++  return {
++    line: tx('«{0}? Не починайте. Вона мене дратує самою присутністю».', other.name),
++    replies: [
++      { label: tx('Спробуйте помиритися'), apply: () => {
++        // що більше довіри, то охочіше вона прислухається
++        if (Math.random() < 0.2 + trustOf(f) / 125) {
++          nudge(state, f.id, other.id, { bond: 10, rivalry: -20, romance: 0 }, tx('{0} і {1} поговорили після втручання менеджера.', f.name, other.name));
++          return tx('«Добре. Заради команди спробую».');
++        }
++        stress(f, 8); trust(f, -3); return tx('«Ні. І не просіть».');
++      } },
++      { label: tx('Я на твоєму боці'), apply: () => {
++        trust(f, 8); trust(other, -8); nudge(state, f.id, other.id, { bond: -5, rivalry: 8, romance: 0 });
++        return tx('«Я це запам’ятаю». {0} навряд чи зрадіє, коли дізнається.', other.name);
++      } },
++      { label: tx('Доведи все на килимі'), apply: () => {
++        nudge(state, f.id, other.id, { bond: 0, rivalry: 12, romance: 0 }); morale(f, 4);
++        return tx('«Із задоволенням».');
++      } },
++    ],
++  };
++}
++
++// Тема вважається використаною, щойно її відкрили: перезавантаження вікна не дає переграти
++export function startTopic(state: GameState, f: Fighter, topic: Topic): Scene {
++  const used = usedTopics(state, f);
++  f.talk = { when: stamp(state), topics: [...used, topic] };
++  return topic === 'how' ? how(state, f) : topic === 'gym' ? gym(f) : mate(state, f);
++}
++
++// Виконує відповідь і повертає реакцію та що змінилося
++export function answer(f: Fighter, reply: Reply): { text: string; changes: { label: string; d: number }[] } {
++  const snap = () => [
++    [tx('Довіра'), trustOf(f)], [tx('Мораль'), f.morale], [tx('Стрес'), stressOf(f)],
++    [tx('Втома'), f.fatigue], [tx('Лояльність'), loyaltyOf(f)],
++  ] as const;
++  const before = snap();
++  const text = reply.apply();
++  const changes = snap().map(([label, v], i) => ({ label, d: v - before[i][1] })).filter((c) => c.d);
++  return { text, changes };
++}
+diff --git a/src/core/types.ts b/src/core/types.ts
+index b34b33f..cec05c7 100644
+--- a/src/core/types.ts
++++ b/src/core/types.ts
+@@ -29,6 +29,8 @@ export type Fighter = {
+   releasedWeek?: number;
+   loyalty?: number;      // 0..100
+   loyaltyClub?: string;
++  trust?: number;        // довіра до менеджера 0..100
++  talk?: { when: string; topics: string[] };   // теми, обговорені цього тижня
+   bouts?: number;
+   idle?: number;         // тижнів без бою
+   injury?: import('./injuries').Injury;
+diff --git a/src/i18n.en.ts b/src/i18n.en.ts
+index b0804ff..5c0de1e 100644
+--- a/src/i18n.en.ts
++++ b/src/i18n.en.ts
+@@ -315,6 +315,99 @@ export const en: Record<string, string> = {
+   "«Я не бачу тут свого майбутнього. Виставіть мене на трансфер».": "“I see no future here. Put me up for transfer.”",
+   "Виставити на трансфер": "List for transfer",
+   "Поговорити": "Talk",
++  "Насторожена": "Guarded",
++  "Стримана": "Reserved",
++  "Довіряє": "Trusts you",
++  "Відкрита з тобою": "Open with you",
++  "Пригнічена травмою": "Down because of the injury",
++  "Виснажена": "Exhausted",
++  "На взводі": "On edge",
++  "Засмучена": "Upset",
++  "Окрилена": "On top of the world",
++  "Спокійна": "Settled",
++  "{0} сідає на край стільця й схрещує руки. «Викликали? Я слухаю».": "{0} sits on the edge of the chair and folds her arms. “You asked for me? I’m listening.”",
++  "{0} мовчки сідає навпроти й довго дивиться в підлогу. «Що?»": "{0} sits down without a word and stares at the floor for a long while. “What?”",
++  "{0} зручно вмощується й усміхається. «Добре, що покликали. Про що поговоримо?»": "{0} makes herself comfortable and smiles. “Glad you called. What shall we talk about?”",
++  "{0} заходить і сідає навпроти. «Привіт. Щось сталося?»": "{0} comes in and sits across from you. “Hi. Did something happen?”",
++  "🗣 Запитати, як вона насправді": "🗣 Ask how she is really doing",
++  "📈 Поговорити про форму в залі": "📈 Talk about her form in the gym",
++  "👥 Запитати про {0}": "👥 Ask about {0}",
++  "Розмова з менеджером": "A talk with the manager",
++  "«Болить. Але найгірше сидіти й дивитися, як інші тренуються».": "“It hurts. But the worst part is sitting and watching the others train.”",
++  "Лікуйся спокійно, місце за тобою": "Take your time, your spot is waiting",
++  "«Дякую. Мені це треба було почути».": "“Thank you. I needed to hear that.”",
++  "Ти потрібна якнайшвидше": "I need you back as soon as possible",
++  "«Зрозуміла…» Вона відводить погляд.": "“Got it…” She looks away.",
++  "«Чесно? Ноги як ватяні. Я вже не пам’ятаю, коли висипалась».": "“Honestly? My legs are like jelly. I can’t remember when I last slept properly.”",
++  "Візьми кілька днів відпочинку": "Take a few days off",
++  "«Серйозно? Добре. Повернусь свіжою».": "“Really? Okay. I’ll come back fresh.”",
++  "Терпи, зараз не час": "Tough it out, not now",
++  "«Та я й не просилася. Витримаю».": "“I wasn’t asking anyway. I’ll manage.”",
++  "«Як скажете». Голос у неї холодний.": "“Whatever you say.” Her voice is cold.",
++  "«Усе дратує. Перед боєм кручуся пів ночі й прокручую помилки».": "“Everything gets on my nerves. Before a fight I lie awake replaying my mistakes.”",
++  "Давай розберемося, що тисне": "Let’s work out what is weighing on you",
++  "Ви довго говорите. Наприкінці вона видихає: «Стало легше».": "You talk for a long time. At the end she breathes out: “That helped.”",
++  "Випусти це на рингу": "Take it out in the ring",
++  "«Оце розмова. Дайте мені суперницю».": "“Now you’re talking. Give me an opponent.”",
++  "«Легко сказати…»": "“Easy for you to say…”",
++  "«Не знаю. Здається, я тут уже нікому нічого не доведу».": "“I don’t know. It feels like I have nothing left to prove here.”",
++  "Я в тебе вірю": "I believe in you",
++  "«Гаразд. Спробую ще раз».": "“Alright. I’ll try again.”",
++  "Зберися, клубу потрібен результат": "Pull yourself together, the club needs results",
++  "Вона стискає кулаки: «Буде вам результат».": "She clenches her fists: “You’ll get your results.”",
++  "«Дякую за підтримку». Двері грюкають трохи гучніше, ніж треба.": "“Thanks for the support.” The door slams a bit harder than needed.",
++  "«Контракт закінчується. Хочу знати, чи ви на мене розраховуєте».": "“My contract is running out. I want to know whether you are counting on me.”",
++  "Хочу, щоб ти лишилася": "I want you to stay",
++  "«Тоді обговоримо умови. Я не проти залишитися».": "“Then let’s discuss terms. I wouldn’t mind staying.”",
++  "Подивимось на результати": "We’ll see how you perform",
++  "«Тоді і я подивлюся на пропозиції».": "“Then I’ll see what other offers there are.”",
++  "«Набридло сидіти в запасі. Я готова виходити».": "“I’m sick of sitting on the bench. I’m ready to fight.”",
++  "Доведи на тренуваннях, і місце твоє": "Prove it in training and the spot is yours",
++  "«Домовились. Стежте за мною».": "“Deal. Watch me.”",
++  "Основу вже визначено": "The first team is already decided",
++  "«Тобто старатися нема сенсу?»": "“So there’s no point trying?”",
++  "«Усе добре. Форма є, голова на місці».": "“All good. I’m in shape and my head is clear.”",
++  "Добре чути, тримай темп": "Good to hear, keep it up",
++  "«Триматиму».": "“I will.”",
++  "Тільки не розслабляйся": "Just don’t get comfortable",
++  "«Я? Ніколи».": "“Me? Never.”",
++  "«Та я й не збиралася…»": "“I wasn’t going to…”",
++  "«Здається, я вичавила із себе все. Далі тільки тримати рівень».": "“I think I’ve squeezed out everything I have. Now it’s about holding the level.”",
++  "«Працюю, але під кінець тренування техніка сиплеться».": "“I’m working, but by the end of a session my technique falls apart.”",
++  "«Відчуваю, що ще можу додати. Що думаєте ви?»": "“I feel I can still add more. What do you think?”",
++  "Похвалити за роботу": "Praise her work",
++  "«Приємно, що це помічають».": "“Nice that someone notices.”",
++  "Вимагати більше": "Demand more",
++  "«Нарешті хтось не гладить по голові».": "“Finally someone who doesn’t just pat me on the head.”",
++  "«Я й так стараюся з усіх сил».": "“I’m already doing all I can.”",
++  "«Гаразд. Додам».": "“Fine. I’ll step it up.”",
++  "Вона трохи червоніє. «{0}? З нею мені спокійно».": "She blushes a little. “{0}? I feel at ease with her.”",
++  "«{0}? Хочу її перемогти. Але без злості».": "“{0}? I want to beat her. No hard feelings, though.”",
++  "«{0}? З нею легко. Тренуватися разом саме задоволення».": "“{0}? She’s easy to be around. Training together is a pleasure.”",
++  "Тримайтеся разом": "Stick together",
++  "«Так і буде».": "“We will.”",
++  "Дружба не повинна заважати боротьбі за основу": "Don’t let friendship get in the way of the fight for a spot",
++  "«Не хвилюйтеся, на килимі подруг немає».": "“Don’t worry, there are no friends on the mat.”",
++  "«Навіщо ви нас зіштовхуєте?»": "“Why are you setting us against each other?”",
++  "«{0}? Не починайте. Вона мене дратує самою присутністю».": "“{0}? Don’t start. Just having her around annoys me.”",
++  "Спробуйте помиритися": "Try to make peace",
++  "{0} і {1} поговорили після втручання менеджера.": "{0} and {1} talked things over after the manager stepped in.",
++  "«Добре. Заради команди спробую».": "“Okay. For the team, I’ll try.”",
++  "«Ні. І не просіть».": "“No. Don’t even ask.”",
++  "Я на твоєму боці": "I’m on your side",
++  "«Я це запам’ятаю». {0} навряд чи зрадіє, коли дізнається.": "“I’ll remember that.” {0} will hardly be pleased when she finds out.",
++  "Доведи все на килимі": "Settle it on the mat",
++  "«Із задоволенням».": "“With pleasure.”",
++  "Довіра": "Trust",
++  "Лояльність": "Loyalty",
++  "Розмова": "Conversation",
++  "Зараз вона": "Right now she is",
++  "Довіра до тебе": "Her trust in you",
++  "Цього тижня ви вже наговорилися.": "You’ve talked enough for this week.",
++  "Завершити розмову": "End the conversation",
++  "Довіряє менеджеру": "Trusts the manager",
++  "Не довіряє менеджеру": "Doesn’t trust the manager",
++  "💬 Поговорити": "💬 Talk to her",
+   "перемогла": "won",
+   "лежить на арені. Що далі?": "is lying in the arena. What now?",
+   "🚶 Просто піти": "🚶 Just walk away",
+diff --git a/src/ui/Game.svelte b/src/ui/Game.svelte
+index af96185..9cb804b 100644
+--- a/src/ui/Game.svelte
++++ b/src/ui/Game.svelte
+@@ -576,7 +576,7 @@
+       onfight={fight} onnextweek={nextWeek} onprofile={(id) => (profileId = id)}
+     />
+   {:else if tab === 'squad'}
+-    <Roster fighters={squad} fightingId={selectedId}
++    <Roster {game} fighters={squad} fightingId={selectedId}
+       season={game.league.season} onrenew={(id) => (deal = { kind: 'renew', id })}
+       mains={mainIds(game, club.id)} lineup={lineupIds(game, club.id)} wants={(id) => wantsMain(game, id)}
+       onmain={(id) => (notice = { text: setMain(game, id), ok: true })}
+diff --git a/src/ui/Roster.svelte b/src/ui/Roster.svelte
+index 1836a66..60e9874 100644
+--- a/src/ui/Roster.svelte
++++ b/src/ui/Roster.svelte
+@@ -4,7 +4,7 @@
+   import Appearance from './Appearance.svelte';
+   import Motives from './Motives.svelte';
+   import { seasonSalary } from '../core/transfers';
+-  import type { Fighter } from '../core/types';
++  import type { Fighter, GameState } from '../core/types';
+   import type { Hierarchy } from '../core/hierarchy';
+   import { authorityOf } from '../core/authority';
+   import { styleLabels } from '../data/styles';
+@@ -20,9 +20,11 @@
+ 
+   import { fansOf } from '../core/press';
+   import HerStory from './HerStory.svelte';
++  import TalkWindow from './TalkWindow.svelte';
+   import { stressOf, masteryOf } from '../core/staff';
+ 
+-  let { season, onrenew, fighters, fightingId, mains, lineup, wants, onmain, onpick, onlist, onunlist, listed, marketPrice, maxPrice, minSquad, hierarchy, onalpha, onresetalpha, relationsFor }: {
++  let { game, season, onrenew, fighters, fightingId, mains, lineup, wants, onmain, onpick, onlist, onunlist, listed, marketPrice, maxPrice, minSquad, hierarchy, onalpha, onresetalpha, relationsFor }: {
++    game: GameState;
+     fighters: Fighter[];
+     fightingId: string;
+     season: number;
+@@ -48,6 +50,7 @@
+   let selected = $derived(fighters.find((f) => f.id === selectedId) ?? fighters[0]);
+ 
+   let storyOpen = $state(false);
++  let talkId = $state<string | null>(null);
+   let sellId = $state<string | null>(null);
+   let price = $state<number | null>(null);
+   let valid = $derived(
+@@ -183,6 +186,8 @@
+         <button class="pick" onclick={() => onalpha(selected.id)} disabled={selected.id === hierarchy.alphaId}>
+           {selected.id === hierarchy.alphaId ? tr("👑 Альфа роздягальні") : tr("Зробити альфою")}
+         </button>
++        <button class="pick" onclick={() => (talkId = selected.id)}>{tr("💬 Поговорити")}</button>
++        {#if talkId === selected.id}<TalkWindow {game} fighter={selected} onclose={() => (talkId = null)} />{/if}
+         <button class="pick" onclick={() => (storyOpen = true)}>{tr("📖 Її історія")}</button>
+         {#if storyOpen}<HerStory fighter={selected} onclose={() => (storyOpen = false)} />{/if}
+         <div class="release">
+diff --git a/src/ui/TalkWindow.svelte b/src/ui/TalkWindow.svelte
+new file mode 100644
+index 0000000..e3befd9
+--- /dev/null
++++ b/src/ui/TalkWindow.svelte
+@@ -0,0 +1,83 @@
++<script lang="ts">
++  import { t as tr } from '../i18n.svelte';
++  import { ARCHETYPES } from '../data/archtypes';
++  import { answer, moodOf, opening, startTopic, topicsFor, trustLabel, trustOf, type Reply, type Scene } from '../core/talk';
++  import type { Fighter, GameState } from '../core/types';
++  import Portrait from './Portrait.svelte';
++
++  let { game, fighter, onclose }: { game: GameState; fighter: Fighter; onclose: () => void } = $props();
++
++  let scene = $state.raw<Scene | null>(null);
++  let result = $state.raw<ReturnType<typeof answer> | null>(null);
++  let mood = $derived(moodOf(fighter));
++  let topics = $derived(topicsFor(game, fighter));
++
++  const choose = (reply: Reply) => { result = answer(fighter, reply); };
++  const back = () => { scene = null; result = null; };
++</script>
++
++<svelte:window onkeydown={(e) => e.key === 'Escape' && onclose()} />
++
++<div class="overlay">
++  <div class="modal" role="dialog" aria-modal="true" aria-label={tr('Розмова')}>
++    <header>
++      <div class="who">
++        <Portrait portrait={fighter.portrait} name={fighter.name} width={60} height={80} />
++        <div>
++          <h3>{fighter.name}</h3>
++          <small>{ARCHETYPES[fighter.archetype].label} · {ARCHETYPES[fighter.archetype].tagline}</small>
++        </div>
++      </div>
++      <div class="mood"><small>{tr('Зараз вона')}</small><b style="color: {mood.color}">{mood.label}</b></div>
++    </header>
++
++    <div class="trust">
++      <div><span>{tr('Довіра до тебе')}</span><span>{trustLabel(trustOf(fighter))} · {trustOf(fighter)}</span></div>
++      <div class="bar"><div style="width: {trustOf(fighter)}%"></div></div>
++    </div>
++
++    <p class="line">{result ? result.text : scene ? scene.line : opening(fighter)}</p>
++
++    {#if result}
++      {#if result.changes.length}
++        <p class="changes">{result.changes.map((c) => `${c.label} ${c.d > 0 ? '+' : ''}${c.d}`).join(' · ')}</p>
++      {/if}
++      <button class="choice" onclick={back}>{tr('Далі')}</button>
++    {:else if scene}
++      {#each scene.replies as r}
++        <button class="choice" onclick={() => choose(r)}>{r.label}</button>
++      {/each}
++    {:else}
++      {#each topics as t (t.id)}
++        <button class="choice" onclick={() => (scene = startTopic(game, fighter, t.id))}>{t.label}</button>
++      {:else}
++        <p class="done">{tr('Цього тижня ви вже наговорилися.')}</p>
++      {/each}
++    {/if}
++
++    <button class="end" onclick={onclose}>{tr('Завершити розмову')}</button>
++  </div>
++</div>
++
++<style>
++  .overlay { position: fixed; inset: 0; background: #000b; display: grid; place-items: center; z-index: 96; padding: 16px; }
++  .modal { display: flex; flex-direction: column; gap: 10px; width: min(520px, 100%); max-height: 90svh; overflow-y: auto;
++    box-sizing: border-box; padding: 22px; background: #14141b; border-top: 4px solid #e8335d; border-radius: 12px;
++    text-align: left; color: #e8e8ee; }
++  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
++  .who { display: flex; gap: 12px; align-items: center; }
++  h3, p { margin: 0; }
++  h3 { color: #fff; }
++  small { opacity: 0.6; display: block; }
++  .mood { text-align: right; }
++  .trust > div:first-child { display: flex; justify-content: space-between; font-size: 13px; opacity: 0.8; margin-bottom: 4px; }
++  .bar { height: 6px; background: #2c2c38; border-radius: 3px; overflow: hidden; }
++  .bar div { height: 100%; background: #3fb950; }
++  .line { padding: 14px; background: #0f0f14; border-left: 3px solid #3fb950; border-radius: 8px; line-height: 1.5; }
++  .changes { font-size: 13px; opacity: 0.75; }
++  .done { opacity: 0.6; font-style: italic; }
++  button { font: inherit; color: inherit; border: none; border-radius: 8px; cursor: pointer; }
++  .choice { background: #1f1f28; border-left: 3px solid #e8335d; padding: 11px 14px; text-align: left; font-weight: 600; }
++  .choice:hover { background: #2a2a36; }
++  .end { align-self: flex-end; background: #2c2c38; padding: 8px 16px; }
++</style>

@@ -24,6 +24,7 @@ import { sponsorSeason, sponsorWeekly } from './sponsors';
 import { weeklyStaff } from './staff';
 import { trainWeekly } from './training';
 import { rewardLeague } from './trophies';
+import { upgradeBotFacilities } from './facilities';
 import { weeklyTransferMarket } from './transferMarket';
 import { accrueSalaries, aiTransfers, payBotSalaries, payDueSalaries, weeklyIncome, PAY_EVERY } from './transfers';
 import type { GameState, StatKey } from './types';
@@ -84,6 +85,7 @@ function clubLife(state: GameState, payouts: SeasonPayout[] | null) {
   const social = state.relNews.splice(0);
   if (!payouts) sponsorWeekly(state);
   weeklyIncome(state);
+  upgradeBotFacilities(state);
   payBotSalaries(state);
   if (state.league.round % PAY_EVERY === 0) news.push(...payDueSalaries(state));   // після 30-го туру round = 0
   return { event, news, social };

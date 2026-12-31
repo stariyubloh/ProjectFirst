@@ -63,6 +63,8 @@
   import { poachFighter, acceptOffer, rejectOffer, listFighter, unlistFighter, askingPrice, maxListPrice } from '../core/transferMarket';
   import type { FacilityId } from '../data/facilities';
   import HallOfFame from './HallOfFame.svelte';
+  import AllTime from './AllTime.svelte';
+  import RivalFacilities from './RivalFacilities.svelte';
   import History from './History.svelte';
   import { objectiveOf, MAX_FAILS } from '../core/board';
   import { t, i18n, setLang } from '../i18n.svelte';
@@ -81,7 +83,7 @@
   let objective = $derived(objectiveOf(game));
   let squad = $derived(club.fighterIds.map((id) => game.fighters[id]));
 
-  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'transfers' | 'league' | 'history' | 'underground' | 'cups' | 'staff' | 'sponsors' | 'academy'>('home');
+  let tab = $state<'home' | 'squad' | 'training' | 'facilities' | 'relations' | 'transfers' | 'league' | 'history' | 'top' | 'underground' | 'cups' | 'staff' | 'sponsors' | 'academy'>('home');
   let leagueTab = $state<'table' | 'calendar'>('table');
   let historyTab = $state<'matches' | 'hall'>('matches');
   const groups = [
@@ -103,6 +105,7 @@
       { id: 'league', label: tx('Ліга') },
       { id: 'cups', label: tx('Турніри') },
       { id: 'history', label: tx('Історія') },
+      { id: 'top', label: tx('Топ за всю гру') },
     ] },
   ] as const;
 
@@ -576,7 +579,7 @@
       onfight={fight} onnextweek={nextWeek} onprofile={(id) => (profileId = id)}
     />
   {:else if tab === 'squad'}
-    <Roster fighters={squad} fightingId={selectedId}
+    <Roster {game} fighters={squad} fightingId={selectedId}
       season={game.league.season} onrenew={(id) => (deal = { kind: 'renew', id })}
       mains={mainIds(game, club.id)} lineup={lineupIds(game, club.id)} wants={(id) => wantsMain(game, id)}
       onmain={(id) => (notice = { text: setMain(game, id), ok: true })}
@@ -612,6 +615,7 @@
     {/if}
       {:else if tab === 'facilities'}
     <Facilities levels={game.facilities} money={club.money} onupgrade={upgrade} />
+    <RivalFacilities {game} />
   {:else if tab === 'academy'}
     <Academy {game} onbuy={takeGraduate} onupgrade={() => upgrade('academy')} />
   {:else if tab === 'relations'}
@@ -652,6 +656,9 @@
       onprofile={(id) => (profileId = id)}
     />
     {/if}
+  {:else if tab === 'top'}
+    <AllTime career={game.career ?? {}} fighters={game.fighters} clubs={game.clubs} myClubId={game.playerClubId}
+      onprofile={(id) => (profileId = id)} />
   {:else if tab === 'transfers'}
     <Transfers {game} minSquad={MIN_SQUAD} onpoach={(id) => (deal = { kind: 'poach', id })} onaccept={accept} onreject={reject}
       onunlist={(id) => unlistFighter(game, id)}

@@ -1,6 +1,7 @@
 import { restoreCups } from './trophies';
 import { t as tx } from '../i18n.svelte';
 import { isStarter } from './starters';
+import { seedCareer } from './hall';
 import type { GameState } from './types';
 import { initMax } from './rating';
 import { updateContracts } from './contracts';
@@ -50,6 +51,7 @@ function parse(json: string | null): SaveData | null {
     if (data.game.board?.fired) return null;   // після звільнення кар'єру не продовжити
     // старі збереження не мають полів Залу слави
     data.game.seasonStats ??= {};
+    seedCareer(data.game);
     // усі дівчата в грі повнолітні: у старих збереженнях були 17-річні з академії
     for (const f of [...Object.values(data.game.fighters as GameState['fighters']), ...(data.game.academy ?? [])]) {
       f.age = Math.max(18, f.age);

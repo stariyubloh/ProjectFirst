@@ -24,9 +24,6 @@ const moves: Record<Style, string[]> = {
   judo: [tx('іппон-сеой-наге'), tx('підсічка'), tx('утримання на татамі'), tx('больовий на руку')],
 };
 
-const EXCHANGES = 6; // обмінів ударами в раунді
-const DAMAGE_SCALE = 0.6; // бій буває до 9 раундів, тож удари знімають менше здоров'я
-
 const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
@@ -58,46 +55,33 @@ export function buildTimeline(a: Fighter, b: Fighter, result: FightResult): Fram
 
   push(tx('Бій починається!'));
 
+  // один кадр на раунд: здоров'я кожної зменшується щонайбільше один раз
   result.rounds.forEach((r, i) => {
     round = i + 1;
     const w = r.winner;
     const l = w === 0 ? 1 : 0;
+    if (i > 0) for (const s of [0, 1]) stamina[s] = Math.min(100, stamina[s] + 3);
 
-    // відпочинок між раундами
-    if (i > 0) {
-      for (const s of [0, 1]) stamina[s] = Math.min(100, stamina[s] + 8);
-    }
-    push(tx('Раунд {0}', round));
-
-    // переможниця раунду влучає частіше: 4 або 5 разів із 6
-    const hits = r.gap > 14 ? 5 : 4;
-    const order = Array.from({ length: EXCHANGES }, (_, n) => (n < hits ? w : l))
-      .sort(() => Math.random() - 0.5);
-
-    for (const att of order) {
+    const lines = [tx('Раунд {0}', round) + '.'];
+    for (const att of [w, l] as const) {
       const def = att === 0 ? 1 : 0;
-      const fighter = att === 0 ? a : b;
-      const damage = ((att === w ? 5 : 3) + Math.random() * 4) * DAMAGE_SCALE;
-
-      // без нокауту здоров'я не опускається до нуля
-      health[def] = Math.max(8, health[def] - damage);
-      stamina[att] -= 2 + (100 - fighter.stats.stamina) / 25;
-      stamina[def] -= 1;
+      const damage = r.damage[def];
+      stamina[att] -= 2 + (100 - (att === 0 ? a : b).stats.stamina) / 10;
+      if (!damage) continue;
+      health[def] -= damage;
       landed[att] += damage;
-      energy += damage * 0.8 - 2;
-
-      push(tx('{0}: {1}. {2} пропускає (−{3}).', names[att], pick(moves[result.styles[att]]), names[def], Math.round(damage)));
+      energy += damage * 0.6 - 1;
+      lines.push(tx('{0}: {1}. {2} пропускає (−{3}).', names[att], pick(moves[result.styles[att]]), names[def], damage));
     }
 
     score[w]++;
     if (r.ko) {
-      health[l] = 0;
-      landed[w] += 25;
       energy = 100;
-      push(tx('{0}: {1}! {2} падає. НОКАУТ!', names[w], pick(moves[result.styles[w]]), names[l]));
+      lines.push(tx('{0}: {1}! {2} падає. НОКАУТ!', names[w], pick(moves[result.styles[w]]), names[l]));
     } else {
-      push(tx('Гонг. Раунд {0} за бійчинею {1}.', round, names[w]));
+      lines.push(tx('Гонг. Раунд {0} за бійчинею {1}.', round, names[w]));
     }
+    push(lines.join(' '));
   });
 
   push(tx('Переможниця: {0} ({1})', names[result.winnerId === a.id ? 0 : 1], result.method));

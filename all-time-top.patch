@@ -1,0 +1,339 @@
+diff --git a/src/core/hall.ts b/src/core/hall.ts
+index 759a3e9..45b62aa 100644
+--- a/src/core/hall.ts
++++ b/src/core/hall.ts
+@@ -1,5 +1,6 @@
+ import { t as tx } from '../i18n.svelte';
+-import type { Fighter, GameState, HallEntry, SeasonStat } from './types';
++import type { CareerStat, Fighter, GameState, HallEntry, SeasonStat } from './types';
++import { girlsOf } from './history';
+ import type { FightResult } from './fight';
+ import { ovrOf } from './rating';
+ 
+@@ -21,6 +22,13 @@ function statOf(state: GameState, id: string): SeasonStat {
+   return state.seasonStats[id];
+ }
+ 
++function careerOf(state: GameState, id: string): CareerStat {
++  if (!state.careerStats) state.careerStats = {};
++  const f = state.fighters[id];
++  if (!state.careerStats[id]) state.careerStats[id] = { ...emptyStat(), name: f.name, portrait: f.portrait, country: f.country };
++  return state.careerStats[id];
++}
++
+ // Викликається після кожного бою в applyResult
+ export function recordSeasonStats(state: GameState, res: FightResult) {
+   const knockout = /нокаут|knockout/i.test(res.method);
+@@ -28,13 +36,44 @@ export function recordSeasonStats(state: GameState, res: FightResult) {
+   const won = knockout || !m ? 5 : Number(m[1]);    // нокаут вважається рахунком 5:0
+   const lost = knockout || !m ? 0 : Number(m[2]);
+ 
+-  const w = statOf(state, res.winnerId);
+-  const l = statOf(state, res.loserId);
+-  w.fights++; w.wins++; w.roundsWon += won; w.roundsLost += lost;
+-  if (knockout) w.knockouts++;
+-  l.fights++; l.losses++; l.roundsWon += lost; l.roundsLost += won;
++  for (const w of [statOf(state, res.winnerId), careerOf(state, res.winnerId)]) {
++    w.fights++; w.wins++; w.roundsWon += won; w.roundsLost += lost;
++    if (knockout) w.knockouts++;
++  }
++  for (const l of [statOf(state, res.loserId), careerOf(state, res.loserId)]) {
++    l.fights++; l.losses++; l.roundsWon += lost; l.roundsLost += won;
++  }
++}
++
++// Старі збереження: збираємо все, що гра ще пам’ятає (поточний сезон, Зал слави, бої твого клубу)
++export function backfillCareer(state: GameState) {
++  if (state.careerStats) return;
++  const career: Record<string, CareerStat> = {};
++  const add = (id: string, s: SeasonStat) => {
++    const f = state.fighters[id];
++    if (!f) return;
++    const c = (career[id] ??= { ...emptyStat(), name: f.name, portrait: f.portrait, country: f.country });
++    for (const k of Object.keys(emptyStat()) as (keyof SeasonStat)[]) c[k] += s[k];
++  };
++  for (const [id, s] of Object.entries(state.seasonStats ?? {})) add(id, s);
++  for (const h of state.hallOfFame ?? []) add(h.fighterId, h.stat);
++  // для своїх дівчат журнал боїв повніший, тож беремо його, якщо там більше боїв
++  for (const row of girlsOf(state.myFights ?? [])) {
++    if (row.fights <= (career[row.id]?.fights ?? 0)) continue;
++    delete career[row.id];
++    add(row.id, row);
++  }
++  state.careerStats = career;
+ }
+ 
++export type CareerRow = CareerStat & { id: string; score: number };
++
++export const careerTable = (stats: Record<string, CareerStat>): CareerRow[] =>
++  Object.entries(stats)
++    .map(([id, s]) => ({ ...s, id, score: scoreOf(s) }))
++    .sort((a, b) =>
++      b.score - a.score || b.wins - a.wins || b.knockouts - a.knockouts || a.id.localeCompare(b.id));
++
+ export type SeasonRow = SeasonStat & { id: string; score: number };
+ 
+ export function seasonTable(
+diff --git a/src/core/save.ts b/src/core/save.ts
+index c33114e..52ceb02 100644
+--- a/src/core/save.ts
++++ b/src/core/save.ts
+@@ -1,4 +1,5 @@
+ import { restoreCups } from './trophies';
++import { backfillCareer } from './hall';
+ import { t as tx } from '../i18n.svelte';
+ import { isStarter } from './starters';
+ import type { GameState } from './types';
+@@ -66,6 +67,7 @@ function parse(json: string | null): SaveData | null {
+     }
+     restoreCups(data.game);
+     updateContracts(data.game);
++    backfillCareer(data.game);
+     return data;
+   } catch {
+     return null;
+diff --git a/src/core/types.ts b/src/core/types.ts
+index 29cc94e..469832c 100644
+--- a/src/core/types.ts
++++ b/src/core/types.ts
+@@ -74,6 +74,7 @@ export type GameState = {
+   conflictAfter?: number;                    // тиждень, з якого можливий наступний
+   pleaAfter?: number;                        // те саме для прохань запасних перед боєм
+   seasonStats: Record<string, SeasonStat>;
++  careerStats?: Record<string, CareerStat>;   // те саме за всю гру
+   activityWeek?: number;
+   loyaltyRequest?: string;
+   watched?: string[];                                        // за ким стежиш
+@@ -133,6 +134,9 @@ export type SeasonStat = {
+   knockouts: number; roundsWon: number; roundsLost: number;
+ };
+ 
++// ім’я та фото зберігаються тут, бо вільна агентка може зникнути з гри
++export type CareerStat = SeasonStat & { name: string; portrait: string; country: string };
++
+ export type HallEntry = {
+   season: number;
+   fighterId: string;
+diff --git a/src/i18n.en.ts b/src/i18n.en.ts
+index 02c60e5..576f94e 100644
+--- a/src/i18n.en.ts
++++ b/src/i18n.en.ts
+@@ -209,6 +209,15 @@ export const en: Record<string, string> = {
+   "🏆 Таблиця": "🏆 Table",
+   "📅 Календар": "📅 Calendar",
+   "📜 Матчі": "📜 Matches",
++  "🌟 Топ за всю гру": "🌟 All-time top",
++  "Сезони": "Seasons",
++  "Топ дівчат за всю гру": "Best fighters of all time",
++  "Бали за всі бої ліги в усіх сезонах.": "Points from every league fight in all seasons.",
++  "Ще не було жодного бою.": "No fights yet.",
++  "Показано найкращі {0}.": "Showing the top {0}.",
++  "завершила кар’єру": "retired",
++  "загинула": "died",
++  "покинула лігу": "left the league",
+   "⭐ Зал слави": "⭐ Hall of Fame",
+   "👑 Бій за титул альфи": "👑 Alpha title fight",
+   "🥊 Бій за основу": "🥊 Lineup fight",
+diff --git a/src/ui/AllTimeGirls.svelte b/src/ui/AllTimeGirls.svelte
+new file mode 100644
+index 0000000..9faf67b
+--- /dev/null
++++ b/src/ui/AllTimeGirls.svelte
+@@ -0,0 +1,120 @@
++<script lang="ts">
++  import { t as tr } from '../i18n.svelte';
++  import type { CareerStat, Club, Fighter } from '../core/types';
++  import { careerTable, POINTS } from '../core/hall';
++  import Portrait from './Portrait.svelte';
++
++  let { careerStats, fighters, clubs, myClubId, onprofile }: {
++    careerStats: Record<string, CareerStat>; fighters: Record<string, Fighter>;
++    clubs: Record<string, Club>; myClubId: string; onprofile: (id: string) => void;
++  } = $props();
++
++  const LIMIT = 50;
++  let scope = $state<'all' | 'mine'>('all');
++
++  // місце рахується серед усіх, навіть коли показані лише свої
++  let table = $derived(careerTable(careerStats).map((r, i) => ({ ...r, pos: i + 1 })));
++  let myIds = $derived(new Set(clubs[myClubId].fighterIds));
++  let rows = $derived(scope === 'mine' ? table.filter((r) => myIds.has(r.id)) : table.slice(0, LIMIT));
++  let clubOf = $derived(
++    Object.fromEntries(
++      Object.values(clubs).flatMap((c) => c.fighterIds.map((id) => [id, c.name])),
++    ) as Record<string, string>,
++  );
++
++  const where = (id: string) => {
++    const f = fighters[id];
++    if (!f) return tr('покинула лігу');
++    if (f.dead) return tr('загинула');
++    if (f.retired) return tr('завершила кар’єру');
++    return clubOf[id] ? tr(clubOf[id]) : tr('Вільна агентка');
++  };
++</script>
++
++<h2>{tr('Топ дівчат за всю гру')}</h2>
++<p class="sub">{tr('Бали за всі бої ліги в усіх сезонах.')}</p>
++
++<section class="box">
++  <div class="seg">
++    <button class={{ on: scope === 'all' }} onclick={() => (scope = 'all')}>{tr('Уся ліга')}</button>
++    <button class={{ on: scope === 'mine' }} onclick={() => (scope = 'mine')}>{tr('Мій клуб')}</button>
++  </div>
++
++  {#if rows.length === 0}
++    <p class="muted">{tr('Ще не було жодного бою.')}</p>
++  {:else}
++    <div class="wrap">
++      <table>
++        <thead>
++          <tr>
++            <th>#</th><th class="l">{tr('Бійчиня')}</th>
++            <th>{tr('Бої')}</th><th title={tr('Перемоги')}>{tr('В')}</th><th title={tr('Поразки')}>{tr('П')}</th>
++            <th title={tr('Перемоги нокаутом')}>{tr('Нок.')}</th><th title={tr('Виграні : програні раунди')}>{tr('Раунди')}</th>
++            <th>{tr('Бали')}</th>
++          </tr>
++        </thead>
++        <tbody>
++          {#each rows as r (r.id)}
++            <tr class={{ mine: myIds.has(r.id) }}>
++              <td class="pos">{r.pos}</td>
++              <td class="l">
++                <div class="who">
++                  <Portrait portrait={r.portrait} name={r.name} width={34} height={40} />
++                  <div>
++                    {#if fighters[r.id]}
++                      <button class="link" onclick={() => onprofile(r.id)}>{r.name}</button>
++                    {:else}
++                      <b>{r.name}</b>
++                    {/if}
++                    <small>{where(r.id)}</small>
++                  </div>
++                </div>
++              </td>
++              <td>{r.fights}</td><td>{r.wins}</td><td>{r.losses}</td>
++              <td>{r.knockouts}</td><td>{r.roundsWon}:{r.roundsLost}</td>
++              <td class="pts">{r.score}</td>
++            </tr>
++          {/each}
++        </tbody>
++      </table>
++    </div>
++    {#if scope === 'all' && table.length > LIMIT}<p class="muted">{tr('Показано найкращі {0}.', LIMIT)}</p>{/if}
++  {/if}
++
++  <p class="muted">
++    {tr('Перемога +')}{POINTS.win} {tr('· нокаут додатково +')}{POINTS.knockout} {tr('· виграний раунд +')}{POINTS.roundWon} {tr('· програний раунд')} {POINTS.roundLost} {tr('· поразка')} {POINTS.loss}{tr('. Нокаут вважається рахунком 5:0.')}
++  </p>
++</section>
++
++<style>
++  h2 { margin: 12px 0 0; color: #fff; }
++  .sub { opacity: 0.7; margin: 4px 0 16px; }
++  .muted { opacity: 0.65; margin: 10px 0 0; font-size: 14px; }
++  .box {
++    background: #14141b; border: 1px solid #2c2c38; border-radius: 10px;
++    padding: 18px 20px; text-align: left;
++  }
++  .seg { display: flex; gap: 6px; margin-bottom: 10px; }
++  .seg button {
++    background: #1a1a22; color: inherit; border: 1px solid #2c2c38; border-radius: 6px;
++    padding: 6px 12px; cursor: pointer; font: inherit; font-size: 13px;
++  }
++  .seg button.on { border-color: #e8335d; background: #25141b; }
++  .wrap { overflow-x: auto; }
++  table { width: 100%; border-collapse: collapse; }
++  th {
++    font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.6;
++    padding: 10px; border-bottom: 1px solid #2c2c38; text-align: center;
++  }
++  td { padding: 8px 10px; text-align: center; border-bottom: 1px solid #1e1e28; }
++  .l { text-align: left; }
++  .pos { opacity: 0.6; width: 40px; }
++  .pts { font-weight: bold; font-size: 16px; }
++  tr.mine { background: #25141b; }
++  .who { display: flex; align-items: center; gap: 10px; }
++  .who small { display: block; opacity: 0.55; font-size: 12px; }
++  .link {
++    background: none; border: none; padding: 0; cursor: pointer;
++    color: #e8335d; font: inherit; text-decoration: underline;
++  }
++</style>
+diff --git a/src/ui/Game.svelte b/src/ui/Game.svelte
+index 9b6c460..9e64869 100644
+--- a/src/ui/Game.svelte
++++ b/src/ui/Game.svelte
+@@ -736,6 +736,7 @@
+       fighters={game.fighters}
+       clubs={game.clubs}
+       seasonStats={game.seasonStats}
++      careerStats={game.careerStats ?? {}}
+       hall={game.hallOfFame}
+       season={game.league.season}
+       round={game.league.round}
+diff --git a/src/ui/HallOfFame.svelte b/src/ui/HallOfFame.svelte
+index ada623e..2926a2d 100644
+--- a/src/ui/HallOfFame.svelte
++++ b/src/ui/HallOfFame.svelte
+@@ -1,17 +1,19 @@
+ <script lang="ts">
+   import { t as tx } from '../i18n.svelte';
+   import { t as tr } from '../i18n.svelte';
+-  import type { Club, Fighter, HallEntry, SeasonStat } from '../core/types';
++  import type { CareerStat, Club, Fighter, HallEntry, SeasonStat } from '../core/types';
+   import { seasonTable, MIN_FIGHTS, POINTS } from '../core/hall';
+   import { ARCHETYPES } from '../data/archtypes';
+   import Portrait from './Portrait.svelte';
+   import Stars from './Stars.svelte';
+   import Flag from '../ui/Flag.svelte';
++  import AllTimeGirls from './AllTimeGirls.svelte';
+ 
+-  let { fighters, clubs, seasonStats, hall, season, round, rounds, myClubId, onprofile }: {
++  let { fighters, clubs, seasonStats, careerStats, hall, season, round, rounds, myClubId, onprofile }: {
+     fighters: Record<string, Fighter>;
+     clubs: Record<string, Club>;
+     seasonStats: Record<string, SeasonStat>;
++    careerStats: Record<string, CareerStat>;
+     hall: HallEntry[];
+     season: number;
+     round: number;      // скільки турів уже зіграно
+@@ -20,6 +22,7 @@
+     onprofile: (id: string) => void;
+   } = $props();
+ 
++  let view = $state<'seasons' | 'alltime'>('seasons');
+   let scope = $state<'all' | 'mine'>('all');
+ 
+   let table = $derived(seasonTable(seasonStats, fighters));
+@@ -42,6 +45,14 @@
+   const timesIn = (id: string) => hall.filter((h) => h.fighterId === id).length;
+ </script>
+ 
++<div class="views">
++  <button class={{ on: view === 'seasons' }} onclick={() => (view = 'seasons')}>{tr("Сезони")}</button>
++  <button class={{ on: view === 'alltime' }} onclick={() => (view = 'alltime')}>{tr("🌟 Топ за всю гру")}</button>
++</div>
++
++{#if view === 'alltime'}
++  <AllTimeGirls {careerStats} {fighters} {clubs} {myClubId} {onprofile} />
++{:else}
+ <h2>{tr("Зал слави")}</h2>
+ <p class="sub">{tr("Статистика бійчинь за сезон і найкращі дівчата за всі сезони.")}</p>
+ 
+@@ -158,8 +169,15 @@
+     </div>
+   {/if}
+ </section>
++{/if}
+ 
+ <style>
++  .views { display: flex; gap: 6px; margin: 12px 0; }
++  .views button {
++    background: #1a1a22; color: inherit; border: 1px solid #2c2c38; border-radius: 6px;
++    padding: 6px 14px; cursor: pointer; font: inherit; font-size: 14px;
++  }
++  .views button.on { border-color: #e8335d; background: #25141b; }
+   h2 { margin: 0; }
+   h3 { margin: 0 0 6px; color: #f2c230; font-size: 18px; }
+   .sub { opacity: 0.7; margin: 4px 0 16px; }

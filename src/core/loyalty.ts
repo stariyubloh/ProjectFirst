@@ -23,6 +23,7 @@ export function weeklyLoyalty(state: GameState) {
     // у новому клубі лояльність починається заново
     if (f.loyaltyClub !== club.id) {
       Object.assign(f, { loyaltyClub: club.id, loyalty: base(f), bouts: f.wins + f.losses, idle: 0 });
+      delete f.trust;
       continue;
     }
     const bouts = f.wins + f.losses;
@@ -36,6 +37,9 @@ export function weeklyLoyalty(state: GameState) {
     if (f.morale >= 70) d += 1;
     else if (f.morale < 40) d -= 3;
     if (hasDrive(f, 'money') && f.salary < top) d -= 1;
+    // довіра, здобута в розмовах
+    if ((f.trust ?? 40) >= 70) { moveMorale(f, 1, tx('Довіряє менеджеру')); d += 1; }
+    else if ((f.trust ?? 40) <= 20) moveMorale(f, -1, tx('Не довіряє менеджеру'));
     change(f, d);
   }
 

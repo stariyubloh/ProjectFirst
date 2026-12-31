@@ -24,7 +24,13 @@ export type FightResult = {
   rounds: RoundResult[];    // перебіг по раундах, для вікна бою
 };
 
-export type RoundResult = { winner: 0 | 1; gap: number; ko: boolean };
+// damage: скільки здоров'я втратили [a, b] за раунд (кожна не більше одного разу)
+export type RoundResult = { winner: 0 | 1; gap: number; ko: boolean; damage: [number, number] };
+
+export const MAX_HP = 100;
+const HIT_BASE = 6;            // мінімальна шкода тій, хто програла раунд
+const HIT_PER_GAP = 0.5;       // додаткова шкода за кожну одиницю переваги
+const COUNTER_CHANCE = 0.6;    // шанс, що переможниця раунду теж пропустить удар
 
 export const WIN_ROUNDS = 5;   // бій триває до нокауту або до стількох виграних раундів
 
@@ -57,6 +63,7 @@ export function simulateFight(a: Fighter, b: Fighter, kind: RelationKind | null 
   let scoreA = 0, scoreB = 0;
   const styles: [Style, Style] = [styleA, styleB];
   const rounds: RoundResult[] = [];
+  const hp = [MAX_HP, MAX_HP];
 
 for (let r = 1; scoreA < WIN_ROUNDS && scoreB < WIN_ROUNDS; r++) {
   const pa = power(a) * (1 + (brawl ? 0 : modA) + motiveBonus(a, b, kind, big)) + (Math.random() - 0.5) * 30;
@@ -64,8 +71,18 @@ for (let r = 1; scoreA < WIN_ROUNDS && scoreB < WIN_ROUNDS; r++) {
   const roundWinner = pa > pb ? a : b;
   const roundLoser = roundWinner === a ? b : a;
   const gap = Math.abs(pa - pb);
-  const ko = gap > koThreshold(roundWinner, roundLoser, 28 + koShift(kind));
-  rounds.push({ winner: pa > pb ? 0 : 1, gap, ko });
+  const w = pa > pb ? 0 : 1;
+  const l = w === 0 ? 1 : 0;
+  // архетипи й стосунки роблять удари важчими чи легшими (1 = звичайні)
+  const force = 1 + (28 - koThreshold(roundWinner, roundLoser, 28 + koShift(kind))) * 0.025;
+  const damage: [number, number] = [0, 0];
+  damage[l] = Math.min(hp[l], Math.round((HIT_BASE + gap * HIT_PER_GAP + Math.random() * 4) * force));
+  // зустрічний удар слабший і ніколи не добиває переможницю раунду
+  if (Math.random() < COUNTER_CHANCE) damage[w] = Math.min(hp[w] - 1, Math.round(3 + Math.random() * 5));
+  hp[0] -= damage[0];
+  hp[1] -= damage[1];
+  const ko = hp[l] === 0;   // нокаут лише тоді, коли здоров'я закінчилось
+  rounds.push({ winner: w, gap, ko, damage });
 
   if (ko) {
     log.push(tx('Раунд {0}: {1} нокаутує {2}!', r, roundWinner.name, roundLoser.name));
@@ -102,9 +119,8 @@ export function applyResult(state: GameState, res: FightResult) {
 
   const fw = effectsOf(w.archetype);
   const fl = effectsOf(l.archetype);
-  const mine = new Set(state.clubs[state.playerClubId].fighterIds);
-  const rw = mine.has(w.id) ? rehabFactor(state) : 1;
-  const rl = mine.has(l.id) ? rehabFactor(state) : 1;
+  const rw = rehabFactor(state, w.id);
+  const rl = rehabFactor(state, l.id);
   w.fatigue = Math.min(100, w.fatigue + Math.round(15 * fw.fatigue * rw));
   l.fatigue = Math.min(100, l.fatigue + Math.round(25 * fl.fatigue * rl));
   moveMorale(w, Math.round(8 * fw.moraleWin), tx('Перемога над {0} ({1})', l.name, res.method));

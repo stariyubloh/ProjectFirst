@@ -4,7 +4,7 @@
   import Appearance from './Appearance.svelte';
   import Motives from './Motives.svelte';
   import { seasonSalary } from '../core/transfers';
-  import type { Fighter } from '../core/types';
+  import type { Fighter, GameState } from '../core/types';
   import type { Hierarchy } from '../core/hierarchy';
   import { authorityOf } from '../core/authority';
   import { styleLabels } from '../data/styles';
@@ -20,9 +20,11 @@
 
   import { fansOf } from '../core/press';
   import HerStory from './HerStory.svelte';
+  import TalkWindow from './TalkWindow.svelte';
   import { stressOf, masteryOf } from '../core/staff';
 
-  let { season, onrenew, fighters, fightingId, mains, lineup, wants, onmain, onpick, onlist, onunlist, listed, marketPrice, maxPrice, minSquad, hierarchy, onalpha, onresetalpha, relationsFor }: {
+  let { game, season, onrenew, fighters, fightingId, mains, lineup, wants, onmain, onpick, onlist, onunlist, listed, marketPrice, maxPrice, minSquad, hierarchy, onalpha, onresetalpha, relationsFor }: {
+    game: GameState;
     fighters: Fighter[];
     fightingId: string;
     season: number;
@@ -48,6 +50,7 @@
   let selected = $derived(fighters.find((f) => f.id === selectedId) ?? fighters[0]);
 
   let storyOpen = $state(false);
+  let talkId = $state<string | null>(null);
   let sellId = $state<string | null>(null);
   let price = $state<number | null>(null);
   let valid = $derived(
@@ -183,6 +186,8 @@
         <button class="pick" onclick={() => onalpha(selected.id)} disabled={selected.id === hierarchy.alphaId}>
           {selected.id === hierarchy.alphaId ? tr("👑 Альфа роздягальні") : tr("Зробити альфою")}
         </button>
+        <button class="pick" onclick={() => (talkId = selected.id)}>{tr("💬 Поговорити")}</button>
+        {#if talkId === selected.id}<TalkWindow {game} fighter={selected} onclose={() => (talkId = null)} />{/if}
         <button class="pick" onclick={() => (storyOpen = true)}>{tr("📖 Її історія")}</button>
         {#if storyOpen}<HerStory fighter={selected} onclose={() => (storyOpen = false)} />{/if}
         <div class="release">

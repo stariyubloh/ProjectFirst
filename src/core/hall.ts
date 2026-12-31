@@ -21,6 +21,23 @@ function statOf(state: GameState, id: string): SeasonStat {
   return state.seasonStats[id];
 }
 
+// Статистика за всю гру; ім'я й портрет зберігаємо, щоб не губити тих, хто пішов
+function careerOf(state: GameState, id: string) {
+  const all = (state.career ??= {});
+  const f = state.fighters[id];
+  return (all[id] ??= { ...emptyStat(), name: f.name, portrait: f.portrait });
+}
+
+// У старих збереженнях відомі лише перемоги й поразки кожної дівчини
+export function seedCareer(state: GameState) {
+  if (state.career) return;
+  state.career = {};
+  for (const f of Object.values(state.fighters)) {
+    if (f.wins + f.losses === 0) continue;
+    Object.assign(careerOf(state, f.id), { fights: f.wins + f.losses, wins: f.wins, losses: f.losses });
+  }
+}
+
 // Викликається після кожного бою в applyResult
 export function recordSeasonStats(state: GameState, res: FightResult) {
   const knockout = /нокаут|knockout/i.test(res.method);
@@ -28,11 +45,14 @@ export function recordSeasonStats(state: GameState, res: FightResult) {
   const won = knockout || !m ? 5 : Number(m[1]);    // нокаут вважається рахунком 5:0
   const lost = knockout || !m ? 0 : Number(m[2]);
 
-  const w = statOf(state, res.winnerId);
-  const l = statOf(state, res.loserId);
-  w.fights++; w.wins++; w.roundsWon += won; w.roundsLost += lost;
-  if (knockout) w.knockouts++;
-  l.fights++; l.losses++; l.roundsWon += lost; l.roundsLost += won;
+  // той самий бій іде і в сезонну, і в загальну статистику
+  for (const w of [statOf(state, res.winnerId), careerOf(state, res.winnerId)]) {
+    w.fights++; w.wins++; w.roundsWon += won; w.roundsLost += lost;
+    if (knockout) w.knockouts++;
+  }
+  for (const l of [statOf(state, res.loserId), careerOf(state, res.loserId)]) {
+    l.fights++; l.losses++; l.roundsWon += lost; l.roundsLost += won;
+  }
 }
 
 export type SeasonRow = SeasonStat & { id: string; score: number };

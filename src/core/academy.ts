@@ -5,7 +5,8 @@ import { ovrOf } from './rating';
 import { updateContracts } from './contracts';
 import { logTransfer } from './transferLog';
 import { signFee, MAX_SQUAD, AI_MAX, AI_MIN, type TransferResult } from './transfers';
-import { FACILITIES, MAX_LEVEL } from '../data/facilities';
+import { FACILITIES } from '../data/facilities';
+import { facilitiesOf } from './facilities';
 import { undergroundRoster } from '../data/underground';
 import type { Club, Fighter, GameState, Potential } from './types';
 
@@ -16,8 +17,6 @@ const AI_RESERVE = 20000;
 
 export const academyPrice = (f: Fighter) => signFee(f.salary) + PREMIUM[f.potential];
 export const academyLevel = (state: GameState) => state.facilities.academy ?? 0;
-// суперники розвивають свої академії самі: +1 рівень кожні два сезони
-const botLevel = (state: GameState) => Math.min(MAX_LEVEL, Math.floor((state.league.season - 1) / 2));
 
 function rollPotential(level: number): Potential {
   if (Math.random() * 100 < FACILITIES.academy.effects[level]) return 5;
@@ -56,10 +55,9 @@ function join(state: GameState, club: Club, f: Fighter, price: number) {
 
 // Викликається один раз на початку нового сезону. Повертає рядки для підсумків.
 export function academyIntake(state: GameState): string[] {
-  const level = botLevel(state);
   for (const club of Object.values(state.clubs)) {
     if (club.id === state.playerClubId) continue;
-    const best = intake(state, level).sort((a, b) => b.potential - a.potential || ovrOf(b) - ovrOf(a))[0];
+    const best = intake(state, facilitiesOf(state, club.id).academy).sort((a, b) => b.potential - a.potential || ovrOf(b) - ovrOf(a))[0];
     const size = club.fighterIds.length;
     const wanted = best.potential >= 4 || size < AI_MIN;
     if (wanted && size < AI_MAX && club.money - academyPrice(best) >= AI_RESERVE) {
