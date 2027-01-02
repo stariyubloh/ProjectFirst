@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ovrOf } from '../core/rating';
   import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import type { Fighter } from '../core/types';
@@ -28,8 +29,7 @@
   let shown = $derived(frames.slice(0, step + 1).reverse());
   let fighters = $derived([a, b]);
 
-  const ovr = (f: Fighter) =>
-    Math.round(Object.values(f.stats).reduce((x, y) => x + y, 0) / 5);
+  const ovr = (f: Fighter) => ovrOf(f);
 
   function play(ms: number) {
     delay = ms;

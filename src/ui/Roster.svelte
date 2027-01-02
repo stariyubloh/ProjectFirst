@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { statList, mainSkill, STAT_LABELS, STAT_INFO } from '../data/stats';
   import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import Appearance from './Appearance.svelte';
@@ -13,7 +14,7 @@
   import Portrait from './Portrait.svelte';
   import Flag from './Flag.svelte';
   import Stars from './Stars.svelte';
-  import { ceilingFor, maxStat } from '../core/rating';
+  import { ovrOf, ceilingFor, maxStat } from '../core/rating';
   import { ARCHETYPES } from '../data/archtypes';
   import { KIND_INFO } from '../data/relationKinds';
   import type { RelationLine } from '../core/relations';
@@ -21,6 +22,7 @@
   import { fansOf } from '../core/press';
   import HerStory from './HerStory.svelte';
   import TalkWindow from './TalkWindow.svelte';
+  import StyleAffinities from './StyleAffinities.svelte';
   import { stressOf, masteryOf } from '../core/staff';
 
   let { game, season, onrenew, fighters, fightingId, mains, lineup, wants, onmain, onpick, onlist, onunlist, listed, marketPrice, maxPrice, minSquad, hierarchy, onalpha, onresetalpha, relationsFor }: {
@@ -66,18 +68,10 @@
     sellId = null;
   }
 
-  const statLabels: Record<string, string> = {
-    strength: tr("Сила"), speed: tr("Швидкість"), technique: tr("Техніка"),
-    stamina: tr("Витривалість"), toughness: tr("Міцність"),
-  };
 
-  const ovr = (f: Fighter) =>
-    Math.round(Object.values(f.stats).reduce((a, b) => a + b, 0) / 5);
+  const ovr = (f: Fighter) => ovrOf(f);
   const clamp = (n: number) => Math.max(1, Math.min(99, n));
 
-  // сумісність з основним стилем: зараз і на стелі потенціалу
-  const affinity = (f: Fighter) => clamp(ovr(f) + 8);
-  const affinityMax = (f: Fighter) => clamp(Math.max(ovr(f), ceilingFor(f)) + 8);
 
   const countryCode = (f: Fighter) =>
     rosterData.find((c) => c.country === f.country)?.code ?? '';
@@ -251,9 +245,10 @@
         {@render bar((ovr(selected) / ceilingFor(selected)) * 100, 'good')}
         <h3>{tr("Основні характеристики")}</h3>
         <p class="muted">{tr("Зараз / максимум. Максимуми особисті для кожної дівчини.")}</p>
-        {#each Object.entries(selected.stats) as [key, value]}
+        {#each statList(selected.stats) as [key, value]}
           {@const max = maxStat(selected, key as keyof Fighter['stats'])}
-          <div class="stat"><span>{statLabels[key]}</span>{@render limit(value, max)}</div>
+          <div class="stat"><span>{STAT_LABELS[key]}{#if key === mainSkill(selected.mainStyle)} ★{/if}</span>{@render limit(value, max)}</div>
+          <p class="muted hint">{STAT_INFO[key]}</p>
           <div class="bar ghost">
             <div class="room" style="width: {max}%"></div>
             <div class="fill" style="width: {value}%"></div>
@@ -262,12 +257,8 @@
       </div>
 
       <div>
-        <h3>{tr("Схильність до стилю")}</h3>
-        <p class="muted">{tr("Зараз / максимум")}</p>
-        <div class="aff">
-          <span>{styleLabels[selected.mainStyle]}</span>
-          {@render limit(affinity(selected), affinityMax(selected), true)}
-        </div>
+        <h3>{tr("Схильність до стилів")}</h3>
+        <StyleAffinities fighter={selected} />
       </div>
     </div>
 
@@ -306,6 +297,7 @@
 {/if}
 
 <style>
+  .hint { font-size: 12px; margin: 0 0 4px; }
   .hier { background: #14141b; border: 1px solid #2c2c38; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; }
   .hhead { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
   .hhead span { opacity: 0.6; font-size: 13px; }
@@ -380,10 +372,6 @@
   .fill { height: 100%; background: #e8335d; }
   .fill.good { background: #3fb950; }
   .fill.warn { background: #d29922; }
-  .aff {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 8px 0; border-bottom: 1px solid #2c2c38;
-  }
 
   @media (max-width: 900px) {
     .layout, .cols { grid-template-columns: 1fr; }

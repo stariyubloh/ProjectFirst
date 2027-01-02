@@ -11,6 +11,8 @@
 </script>
 
 <script lang="ts">
+  import { ovrOf } from '../core/rating';
+  import { statList, STAT_LABELS } from '../data/stats';
   import { t } from '../i18n.svelte';
   import type { Fighter, Club } from '../core/types';
   import { styleLabels, type Style } from '../data/styles';
@@ -30,8 +32,7 @@
     onfight: () => void; onnextweek: () => void; onprofile: (id: string) => void;
   } = $props();
 
-  const ovr = (f: Fighter) =>
-    Math.round(Object.values(f.stats).reduce((a, b) => a + b, 0) / 5);
+  const ovr = (f: Fighter) => ovrOf(f);
   const avg = (list: number[]) => Math.round(list.reduce((a, b) => a + b, 0) / list.length);
 
   let selected = $derived(fighters.find((f) => f.id === selectedId) ?? fighters[0]);
@@ -52,9 +53,6 @@
   }
   let mine = $derived(fighters.filter((f) => lineup.includes(f.id)));
   let offStyle = $derived(rules && !!fixture.style && selected.mainStyle !== fixture.style);
-  const statNames: Record<string, string> = {
-    strength: 'Сила', speed: 'Швидкість', technique: 'Техніка', stamina: 'Витривалість', toughness: 'Міцність',
-  };
 </script>
 
 {#snippet corner(f: Fighter, code: string)}
@@ -95,8 +93,8 @@
 
   {#if rules && !fixture.played}
     <div class="intel">
-      {#each Object.entries(opponent.stats) as [key, value]}
-        <span>{t(statNames[key])}<b>{value}</b></span>
+      {#each statList(opponent.stats) as [key, value]}
+        <span>{STAT_LABELS[key]}<b>{value}</b></span>
       {/each}
     </div>
     {#if opponent.mainStyle !== fixture.style}

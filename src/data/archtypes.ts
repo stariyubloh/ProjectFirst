@@ -4,6 +4,7 @@ export type Archetype =
   | 'brawler' | 'veteran' | 'prodigy' | 'ironWall' | 'berserker' | 'glassCannon' | 'wildcard';
 
 type StatKey = 'strength' | 'speed' | 'technique' | 'stamina' | 'toughness';
+const BASE_STATS = ['strength', 'speed', 'technique', 'stamina', 'toughness'] as const;
 
 // Мінімум, який потрібен від бійчині (Fighter підходить)
 type F = {
@@ -130,8 +131,9 @@ export const ARCHETYPES: Record<Archetype, ArchetypeInfo> = {
 
 export const effectsOf = (a: Archetype) => ARCHETYPES[a].fx;
 
-const ovr = (f: { stats: Record<StatKey, number> }) =>
-  Object.values(f.stats).reduce((a, b) => a + b, 0) / 5;
+// лише базові характеристики: нові на бій поки не впливають
+const ovr = (f: { stats: Record<(typeof BASE_STATS)[number], number> }) =>
+  BASE_STATS.reduce((a, k) => a + f.stats[k], 0) / 5;
 
 // Умовні бонуси й штрафи, які залежать від ситуації в бою
 function situational(f: F, opp: F): number {

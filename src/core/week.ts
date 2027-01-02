@@ -109,7 +109,7 @@ function trainingRows(state: GameState): ReportRow[] {
     const gains = Object.entries(state.training.last[id]?.gains ?? {}).map(([key, delta]) => ({
       key: key as StatKey,
       delta: delta as number,
-      value: f.stats[key as StatKey],
+      value: f.stats[key as StatKey]!,
     }));
     if (gains.length) rows.push({ name: f.name, gains });
   }

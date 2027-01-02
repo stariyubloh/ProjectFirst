@@ -6,7 +6,7 @@ import type { GameState, Fighter } from './types';
 import { undergroundRoster } from '../data/underground';
 import { simulateFight, type FightResult } from './fight';
 import { changeAuthority } from './authority';
-import { ovrOf, initMax } from './rating';
+import { ovrOf, initMax, fillStats } from './rating';
 import { signFee, MAX_SQUAD, MIN_SQUAD, type TransferResult } from './transfers';
 import { retire, addAcademyRookie } from './aging';
 import { kindBetween } from './relations';
@@ -69,6 +69,7 @@ export function ladderFighter(place: number, state?: GameState): Fighter & { cod
     f.morale -= Math.max(0, mark.shame.morale - faded);
     f.stress = Math.max(0, mark.shame.stress - faded);
   }
+  fillStats(f);
   f.salary = Math.round(ovrOf(f) ** 2 / 50) * 10;
   return f;
 }

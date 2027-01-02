@@ -22,6 +22,8 @@
   const labels: Record<StatKey, string> = {
     strength: tr("сила"), speed: tr("швидкість"), technique: tr("техніка"),
     stamina: tr("витривалість"), toughness: tr("міцність"),
+    control: tr("контроль"), aggression: tr("агресивність"), composure: tr("холоднокровність"),
+    clinch: tr("клінч"), flexibility: tr("гнучкість"), submission: tr("больові"),
   };
 
   let total = $derived(rows.reduce((s, r) => s + r.gains.reduce((a, g) => a + g.delta, 0), 0));

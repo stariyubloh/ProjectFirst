@@ -8,7 +8,7 @@ import { updateContracts } from './contracts';
 import type { Fixture, MatchRecord } from '../ui/Dashboard.svelte';
 import { undergroundRoster } from '../data/underground';
 
-export const SLOTS = [1, 2] as const;
+export const SLOTS = [1, 2, 3, 4, 5] as const;
 export type Slot = (typeof SLOTS)[number];
 const KEY = (slot: Slot) => `fight-manager-save-${slot}`;
 const OLD_KEY = 'fight-manager-save';   // єдине автозбереження з попередніх версій
@@ -64,6 +64,7 @@ function parse(json: string | null): SaveData | null {
     data.game.relNews ??= [];
     data.game.training ??= { team: 5, plans: {}, last: {} };
     Object.values(data.game.fighters as GameState['fighters']).forEach(initMax);
+    (data.game.academy ?? []).forEach(initMax);
     // у підписаних із підпілля теж силует замість фото
     for (const f of Object.values(data.game.fighters as GameState['fighters'])) {
       if (!f.id.startsWith('ug')) continue;

@@ -28,7 +28,7 @@ export function adapt(f: Fighter, style: Style): Fighter {
   if (f.mainStyle === style) return f;
   const penalty = PENALTY_MIN + Math.floor(Math.random() * (PENALTY_MAX - PENALTY_MIN + 1));
   const stats = { ...f.stats };
-  for (const key of Object.keys(stats) as (keyof typeof stats)[]) stats[key] = Math.max(1, stats[key] - penalty);
+  for (const key of Object.keys(stats) as (keyof typeof stats)[]) stats[key] = Math.max(1, stats[key]! - penalty);
   return { ...f, mainStyle: style, stats };
 }
 

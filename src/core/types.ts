@@ -16,7 +16,9 @@ export type Fighter = {
   dead?: boolean;       // загинула в підпільному бою
   mainStyle: Style;     
   potential: Potential;
-  stats: { strength: number; speed: number; technique: number; stamina: number; toughness: number };
+  stats: { strength: number; speed: number; technique: number; stamina: number; toughness: number;
+           control?: number; aggression?: number; composure?: number;
+           clinch?: number; flexibility?: number; submission?: number };   // дописує fillStats
   morale: number;
   fatigue: number;
   wins: number;
@@ -29,12 +31,15 @@ export type Fighter = {
   releasedWeek?: number;
   loyalty?: number;      // 0..100
   loyaltyClub?: string;
+  coachEdge?: number;    // бонус штабу до сили в матчі (частка)
+  moraleCap?: number;    // стеля моралі з психологом
+  coachBoost?: Partial<Record<import('../data/staff').Role, number>>;   // на скільки штаб уже підняв стелю
   trust?: number;        // довіра до менеджера 0..100
   talk?: { when: string; topics: string[] };   // теми, обговорені цього тижня
   bouts?: number;
   idle?: number;         // тижнів без бою
   injury?: import('./injuries').Injury;
-  maxStats?: Record<StatKey, number>;   // особисті максимуми; з них випливає потенціал
+  maxStats?: Fighter['stats'];          // особисті максимуми; з них випливає потенціал
   fans?: number;      // 0..100
   titles?: string[];
   cups?: { kind: 'solo' | 'team'; season: number; club: string }[];   // здобуті кубки турнірів
@@ -87,6 +92,9 @@ export type GameState = {
   watched?: string[];                                        // за ким стежиш
   interest?: { fighterId: string; buyerId: string; sellerId: string }[]; // угоди, що відбудуться наступного тижня
   staff?: Partial<Record<import('../data/staff').Role, string>>;
+  staffPay?: Partial<Record<import('../data/staff').Role, number>>;   // узгоджена зарплата
+  coachClubs?: Record<string, string | null>;    // тренери, які змінили місце роботи
+  coachRefused?: Record<string, string>;         // тиждень відмови на перемовинах
   cups?: import('./cups').CupState;
   underground?: import('./underground').UndergroundState;
   hallOfFame: HallEntry[];
@@ -96,7 +104,7 @@ export type GameState = {
 };
 
 
-export type StatKey = 'strength' | 'speed' | 'technique' | 'stamina' | 'toughness';
+export type StatKey = 'strength' | 'speed' | 'technique' | 'stamina' | 'toughness' | 'control' | 'aggression' | 'composure' | 'clinch' | 'flexibility' | 'submission';
 export type TrainingFocus = 'general' | StatKey | 'rest';
 export type TrainingPlan = { focus: TrainingFocus; intensity: number | null }; // null = як у команди
 export type TrainingReport = { gains: Partial<Record<StatKey, number>>; fatigue: number };

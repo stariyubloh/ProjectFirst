@@ -24,6 +24,8 @@
   const statLabels: Record<StatKey, string> = {
     strength: tr("Сила"), speed: tr("Швидкість"), technique: tr("Техніка"),
     stamina: tr("Витривалість"), toughness: tr("Міцність"),
+    control: tr("Контроль"), aggression: tr("Агресивність"), composure: tr("Холоднокровність"),
+    clinch: tr("Клінч"), flexibility: tr("Гнучкість"), submission: tr("Больові"),
   };
 
   const focusOptions: { id: TrainingFocus; label: string }[] = [
@@ -33,6 +35,12 @@
     { id: 'technique', label: tr("Техніка") },
     { id: 'stamina', label: tr("Витривалість") },
     { id: 'toughness', label: tr("Міцність") },
+    { id: 'control', label: tr("Контроль") },
+    { id: 'aggression', label: tr("Агресивність") },
+    { id: 'composure', label: tr("Холоднокровність") },
+    { id: 'clinch', label: tr("Клінч") },
+    { id: 'flexibility', label: tr("Гнучкість") },
+    { id: 'submission', label: tr("Больові") },
     { id: 'rest', label: tr("Відпочинок") },
   ];
 

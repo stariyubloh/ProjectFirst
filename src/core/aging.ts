@@ -3,7 +3,8 @@ import { hasDrive } from './motives';
 // Старіння: щосезону +1 рік, після піку спад форми, потім прощальний сезон і завершення кар'єри.
 import type { Fighter, GameState, StatKey } from './types';
 import { countries } from '../data/names';
-import { ovrOf, maxStatsOf, ceilingFor, minStarsFor } from './rating';
+import { fitStyle, ovrOf, maxStatsOf, ceilingFor, minStarsFor } from './rating';
+import { BASE_STATS } from '../data/stats';
 import { rookieFighter } from './world';
 import { MIN_SQUAD } from './transfers';
 import { DECLINE_AGE, FINAL_AGE } from './ages';
@@ -22,7 +23,7 @@ function decline(f: Fighter) {
   if (!points) return;
   const max = maxStatsOf(f);
   // першими здають швидкість і витривалість; техніка тримається майже до 39
-  const weights: [StatKey, number][] = [
+  const weights: [(typeof BASE_STATS)[number], number][] = [
     ['speed', 3], ['stamina', 3], ['strength', 2], ['toughness', 1.5], ['technique', f.age < 39 ? 0.3 : 1],
   ];
   while (points > 0) {
@@ -35,6 +36,7 @@ function decline(f: Fighter) {
     points--;
   }
   f.maxStats = max;
+  fitStyle(f);          // після спаду основний стиль лишається найкращим
   f.potential = minStarsFor(ceilingFor(f));
 }
 

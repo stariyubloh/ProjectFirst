@@ -39,7 +39,7 @@ export function rewardCup(state: GameState, kind: CupKind, season: number, clubI
     f.cups = [...(f.cups ?? []), { kind, season, club: club.name }];
     addFans(f, reward.fans);
     for (const key of Object.keys(f.stats) as (keyof Fighter['stats'])[]) {
-      f.stats[key] = Math.max(f.stats[key], Math.min(maxStat(f, key), f.stats[key] + reward.stat));
+      f.stats[key] = Math.max(f.stats[key]!, Math.min(maxStat(f, key), f.stats[key]! + reward.stat));
     }
   }
   if (clubId === state.playerClubId) club.money += reward.money;

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { statList, STAT_LABELS, STAT_INFO } from '../data/stats';
+  import StyleAffinities from './StyleAffinities.svelte';
   import { t as tx } from '../i18n.svelte';
   import { t as tr } from '../i18n.svelte';
   import Appearance from './Appearance.svelte';
@@ -9,19 +11,13 @@
   import type { Fighter } from '../core/types';
   import { styleLabels } from '../data/styles';
   import Stars from './Stars.svelte';
-  import { ceilingFor } from '../core/rating';
+  import { ovrOf, ceilingFor } from '../core/rating';
   import { ARCHETYPES } from '../data/archtypes';
 
   let { fighter, hidden = false, onclose }: { fighter: Fighter; hidden?: boolean; onclose: () => void } = $props();
 
-  const labels: Record<string, string> = {
-    strength: tr("Сила"), speed: tr("Швидкість"), technique: tr("Техніка"),
-    stamina: tr("Витривалість"), toughness: tr("Міцність"),
-  };
 
-  let ovr = $derived(
-    Math.round(Object.values(fighter.stats).reduce((a, b) => a + b, 0) / 5)
-  );
+  let ovr = $derived(ovrOf(fighter));
 
   // колір заглушки залежить від id, щоб у кожної дівчини був свій
   let hue = $derived(
@@ -71,13 +67,16 @@
     {/each}
 
     <h4>{tr("Характеристики")}</h4>
-    {#each Object.entries(fighter.stats) as [key, value]}
-      <div class="stat">
-        <span class="label">{labels[key]}</span>
+    {#each statList(fighter.stats) as [key, value]}
+      <div class="stat" title={STAT_INFO[key]}>
+        <span class="label">{STAT_LABELS[key]}</span>
         <div class="bar"><div class="fill" style="width: {value}%"></div></div>
         <span class="num">{value}</span>
       </div>
     {/each}
+
+    <h4>{tr("Схильність до стилів")}</h4>
+    <StyleAffinities {fighter} />
 
     <Motives {fighter} />
 

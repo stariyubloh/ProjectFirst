@@ -336,8 +336,8 @@
     nextCupFight();
   }
 
-  function hireStaff(id: string) {
-    const r = hireCoach(game, id);
+  function hireStaff(id: string, share?: number) {
+    const r = hireCoach(game, id, share);
     notice = { text: r.text, ok: r.ok };
   }
 

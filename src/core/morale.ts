@@ -13,7 +13,7 @@ const KEEP_MINE = 300;    // записів у дівчат твого клуб�
 const KEEP_OTHER = 30;    // в інших, щоб збереження не розросталося
 
 export function moveMorale(f: Fighter, delta: number, why: string) {
-  const next = Math.max(0, Math.min(100, Math.round(f.morale + delta)));
+  const next = Math.max(0, Math.min(f.moraleCap ?? 100, Math.round(f.morale + delta)));
   const d = next - f.morale;
   f.morale = next;
   if (!d) return;

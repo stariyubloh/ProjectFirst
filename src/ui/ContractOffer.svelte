@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { statList, STAT_LABELS, STAT_INFO } from '../data/stats';
   import { t as tr } from '../i18n.svelte';
   import type { GameState, Fighter } from '../core/types';
   import { demandOf, defaultRelease, YEARS, type Terms } from '../core/contracts';
@@ -19,14 +20,13 @@
   let release = $state(defaultRelease(start));
   let answer = $state('');
   let d = $derived(demandOf(game, fighter, years, release));
-  const labels = { strength: tr("Сила"), speed: tr("Швидкість"), technique: tr("Техніка"), stamina: tr("Витривалість"), toughness: tr("Міцність") };
 </script>
 
 <div class="overlay">
   <div class="modal" role="dialog" aria-modal="true" aria-label={tr("Пропозиція контракту")}>
     <h3>{fighter.name} · {styleLabels[fighter.mainStyle]} · OVR {ovrOf(fighter)}</h3>
     <div class="stats">
-      {#each Object.entries(fighter.stats) as [k, v]}<span>{labels[k as keyof typeof labels]}: <b>{v}</b></span>{/each}
+      {#each statList(fighter.stats) as [k, v]}<span title={STAT_INFO[k]}>{STAT_LABELS[k]}: <b>{v}</b></span>{/each}
     </div>
     <div class="box">
       {#each d.reasons as r}<p class={r.good ? 'good' : 'bad'}>{r.good ? '▲' : '▼'} {r.text}</p>{/each}

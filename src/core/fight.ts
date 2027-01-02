@@ -34,11 +34,11 @@ const COUNTER_CHANCE = 0.6;    // шанс, що переможниця раун
 
 export const WIN_ROUNDS = 5;   // бій триває до нокауту або до стількох виграних раундів
 
-export const power = (f: Fighter) =>
+export const power = (f: Fighter) => (1 + (f.coachEdge ?? 0)) * (
   f.stats.strength * 0.25 + f.stats.speed * 0.2 + f.stats.technique * 0.3 +
   f.stats.stamina * 0.15 + f.stats.toughness * 0.1 -
   f.fatigue * 0.3 + (f.morale - 50) * 0.1
-  + masteryOf(f) * 0.06 - Math.max(0, stressOf(f) - 50) * 0.15;
+  + masteryOf(f) * 0.06 - Math.max(0, stressOf(f) - 50) * 0.15);
 
 
 const pct = (m: number) => `${m > 0 ? '+' : ''}${Math.round(m * 100)}%`;

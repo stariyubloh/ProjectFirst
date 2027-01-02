@@ -2,12 +2,13 @@ import { t as tx } from '../i18n.svelte';
 import { moveMorale } from './morale';
 import { trainingBoost } from './motives';
 import type { GameState, Fighter, StatKey, TrainingFocus, TrainingPlan, TrainingReport } from './types';
-import { canGrow } from './rating';
+import { canGrow, fitStyle } from './rating';
+import { BASE_STATS, EXTRA_STATS, SKILL_STATS } from '../data/stats';
 import { DECLINE_AGE } from './ages';
 import { ARCHETYPES, effectsOf } from '../data/archtypes';
 import { gymMultiplier, rehabFactor } from './facilities';
 
-export const STAT_KEYS: StatKey[] = ['strength', 'speed', 'technique', 'stamina', 'toughness'];
+export const STAT_KEYS: StatKey[] = [...BASE_STATS];
 const DEFAULT_PLAN: TrainingPlan = { focus: 'general', intensity: null };
 
 // Залежність від інтенсивності 1-10 (їх же використовує інтерфейс для підказок)
@@ -22,11 +23,11 @@ export const doubleChance = (i: number) => Math.min(0.6, 0.1 + Math.max(0, i - 5
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
 
 function pickStat(f: Fighter, focus: TrainingFocus, accuracy: number): StatKey | null {
-  const open = STAT_KEYS.filter((k) => canGrow(f, k));
-  if (open.length === 0) return null;
-  if (focus !== 'general' && focus !== 'rest' && open.includes(focus) && Math.random() < accuracy) {
+  if (focus !== 'general' && focus !== 'rest' && canGrow(f, focus) && Math.random() < accuracy) {
     return focus;
   }
+  const open = STAT_KEYS.filter((k) => canGrow(f, k));
+  if (open.length === 0) return null;
   const bias = ARCHETYPES[f.archetype].bias;
   const pool = bias && open.includes(bias) ? [...open, bias, bias] : open;
   return pool[Math.floor(Math.random() * pool.length)];
@@ -61,9 +62,17 @@ export function trainWeekly(state: GameState) {
           while (points > 0) {
             const key = pickStat(f, plan.focus, focusAccuracy(i));
             if (!key) break;
-            f.stats[key]++;
+            f.stats[key]!++;
             gains[key] = (gains[key] ?? 0) + 1;
             points--;
+          }
+          // нові характеристики й навички ростуть додатково, щоб не сповільнювати базові
+          for (const group of [EXTRA_STATS, SKILL_STATS]) {
+            const extra = group.filter((k) => canGrow(f, k));
+            if (!extra.length || Math.random() >= 0.6) continue;
+            const key = extra[Math.floor(Math.random() * extra.length)];
+            f.stats[key]!++;
+            gains[key] = (gains[key] ?? 0) + 1;
           }
         }
     const load = Math.round(
@@ -72,6 +81,7 @@ export function trainWeekly(state: GameState) {
       f.fatigue = clamp(f.fatigue - 10 + load);
     }
 
+    fitStyle(f);          // спільні активності могли порушити порядок характеристик
     if (own) last[f.id] = { gains, fatigue: f.fatigue - before };
   }
 
